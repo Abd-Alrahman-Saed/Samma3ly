@@ -15,10 +15,10 @@
 | **DEC-002** | Role Architecture, Mode Switching & Offline Continuity | 1 | `APPROVED` | Option B — Dual-role cloud account with in-app mode switcher + Offline Teacher Mode |
 | **DEC-003** | Teacher–Student Connection, Approval & Cardinality | 1 | `APPROVED` | Option A1 (revocable invite code + mandatory teacher approval) + Option B2 (strictly 1 active teacher per student in MVP) |
 | **DEC-004** | Local Student Mapping & Relationship Termination | 1 | `APPROVED` | Option A1 (teacher explicitly links approved online student to existing local student or creates new) + Option B1 (soft-terminate, cancel/delete pending audio, keep published text evaluations read-only) |
-| **DEC-005** | Quran Portion Representation & Pre-Assigned Tasks | 2 | `PENDING` | — |
-| **DEC-006** | Audio Recording Format, Bitrate, Duration & Size Limits | 2 | `PENDING` | — |
-| **DEC-007** | Submission Lifecycle, Withdrawal & Retake Linkage | 2 | `PENDING` | — |
-| **DEC-008** | Evaluation Model, Post-Publication Edits & Versioning | 2 | `PENDING` | — |
+| **DEC-005** | Quran Portion Representation & Pre-Assigned Tasks | 2 | `APPROVED` | Option A2 (canonical 604-page & 240-quarter Madinah Mushaf tables + Surah/Ayah/Full Surah + multi-surah segments) + Option B2 (Teacher-Assigned Recitation Tasks in MVP) |
+| **DEC-006** | Audio Recording Format, Bitrate, Duration & Size Limits | 2 | `APPROVED` | Option A1 (AAC-LC mono `.m4a` targeting 48 kbps, gated by 32 vs 48 kbps real-device Tajweed listening test) + Option B2 (max 15 min / max 10 MB, server-enforced & configurable) |
+| **DEC-007** | Submission Lifecycle, Withdrawal & Retake Linkage | 2 | `APPROVED` | Option A1 (delete drafts, cancel uploads, withdraw unreviewed `submitted` only) + Option B1 (one-tap retake linked via `parent_submission_id` & `attempt_number` after `يُعاد`) |
+| **DEC-008** | Evaluation Model, Post-Publication Edits & Versioning | 2 | `APPROVED` | Option A1 (mandatory `اجتاز`/`يُعاد`, optional 4-criteria `0–10`, optional general notes, 0..N timestamped notes, draft save/resume) + Option B1 (post-publication teacher edits with `edit_version`, `edited_at`, `"تم التعديل"` badge & student notification) |
 | **DEC-009** | Integration With Existing Local Sessions, Progress & Backup | 3 | `PENDING` | — |
 | **DEC-010** | Audio Retention Policy, Unevaluated Audio & Quotas | 3 | `PENDING` | — |
 | **DEC-011** | Notification Strategy (In-App + Realtime vs. FCM Push) | 3 | `PENDING` | — |
@@ -101,103 +101,164 @@
 
 ---
 
-## Package 2 — Core Recitation Workflow (PENDING OWNER DECISION)
+## Package 2 — Core Recitation Workflow (APPROVED)
 
 ### DEC-005 — Quran Portion Representation & Pre-Assigned Recitation Tasks
 - **Business Context:** The repository currently seeds `Surahs` (114 rows with `ayahCount`) and `JuzSurahRanges` (135 rows mapping Juz `1..30` to `surahId/fromAyah/toAyah`), plus `isFullSurah` (`QuranUtils.rangeLabel`). It does **not** contain a Mushaf page table (`1..604`) or a Juz-quarter-to-Ayah mapping table (manual `JuzQuarterProgress` stores only `(juzNumber, quarterIndex)`). Supporting conflicting representations without a canonical model risks mismatches between online submissions, local `SessionMemorizations`/`SessionRevisions`, and `ProgressService`.
-- **Options:**
-  - **Portion Representation:**
-    - **Option A1 (Recommended):** Canonical **Surah + From-Ayah / To-Ayah** (with the existing **"Full Surah"** toggle) as the single structured domain representation in MVP, plus Recitation Type (**حفظ جديد / New Memorization** vs **مراجعة / Revision**) and optional student notes. Optional free-text/metadata hint or post-MVP addition of verified Madinah Mushaf page (`1..604`) & Juz-quarter lookup tables that resolve cleanly into Surah/Ayah ranges.
-    - **Option A2:** Introduce a verified 604-page Madinah Mushaf + 240-quarter lookup dataset in MVP so students can pick by Surah+Ayah, Page range, or Juz/Quarter (each auto-resolving to canonical Surah/Ayah ranges).
-    - **Option A3:** Allow unstructured free-text portion descriptions (e.g., "page 52–54") without canonical Surah/Ayah fields.
-  - **Teacher Pre-Assigned Tasks (Homework/Assignments):**
-    - **Option B1 (Recommended for MVP):** Student-initiated portion selection only in MVP (student chooses what to recite and submits); formal Teacher-Assigned Recitation Tasks deferred to post-MVP to keep MVP scope lean.
-    - **Option B2:** Include Teacher-Assigned Recitation Tasks (with due date + target portion) in MVP, allowing students to submit either against an assignment or ad-hoc.
-- **Advantages / Disadvantages:**
-  - `A1`: 100% reuses existing `Surahs` / `SessionMemorizations` / `SessionRevisions` schema with zero range-conflict bugs and zero risk of unverified page-edition discrepancies (Madinah 15-line vs Indo-Pak vs Warsh). Trade-off: students who think in Mushaf page numbers must pick Surah + Ayah (or mention page in notes) until post-MVP.
-  - `A2`: Better UX for page/quarter memorizers, but requires sourcing, licensing, cross-checking, and seeding a 604-page & 240-quarter Hafs dataset and handling multi-surah page ranges (a single Mushaf page can span 2–3 surahs, which does not fit a single `(surahId, fromAyah, toAyah)` row!).
-  - `B1`: Keeps MVP focused on the core 13-step end-to-end submission/evaluation loop without adding an assignment-management subsystem.
-- **Cost Implications:** `$0` for all options (small static metadata).
-- **Security & Privacy Implications:** None directly; canonical validation prevents malformed Quran ranges server-side.
-- **Impact on Existing Functionality:** `A1` aligns 1:1 with `SessionMemorizations`, `SessionRevisions`, `ProgressService`, and `Goals` (all operate on `(surahId, fromAyah, toAyah)`). `A2` would require multi-segment range support if a page spans multiple surahs.
-- **Recommendation:** **Option A1 + Option B1** (canonical Surah + From/To Ayah + Full-Surah toggle + New Memorization/Revision + optional student notes; Mushaf page/quarter picker and Teacher Assignments deferred post-MVP).
-- **Dependencies:** Depends on `DEC-003`; blocks `DEC-007`, `DEC-008`, `DEC-009`.
-- **Approval Status:** `PENDING`
+- **Options Considered:**
+  - **Portion Representation:** Option A1 (Surah+Ayah + Full Surah only in MVP), **Option A2 (Approved)** (source, verify, and seed canonical Madinah Mushaf 604-page and 240-quarter lookup tables alongside Surah + Ayah / Full Surah selection, supporting multi-surah segments), Option A3 (free-text only).
+  - **Pre-Assigned Tasks:** Option B1 (student-initiated only in MVP), **Option B2 (Approved)** (include Teacher-Assigned Recitation Tasks in MVP alongside ad-hoc student submissions).
+- **Approved Options:** **Option A2 + Option B2**.
+- **Advantages / Disadvantages:** Matches how real Quran circles assign and recite (by Mushaf pages, Hizb quarters, or Surah/Ayah ranges) and gives teachers structured assignment tracking in MVP. Trade-off: increases MVP scope (requires verified 604-page & 240-quarter Hafs lookup tables, multi-surah segment representation, and an assignment lifecycle).
+- **Cost Implications:** `$0` (small static lookup metadata + lightweight assignment rows in Postgres).
+- **Security & Privacy Implications:** Server-side range validation against the canonical Madinah Mushaf reference tables prevents malformed or out-of-bounds Quran references; only an active linked teacher may assign tasks to a student.
+- **Impact on Existing Functionality & Cascading Impacts:**
+  1. **Canonical Resolution Rule:** Every recitation or assignment stores BOTH the user's selection metadata (`selection_mode`: `surah_ayah | full_surah | page_range | juz_quarter`, plus e.g. `from_page..to_page` or `juz_number + from_quarter..to_quarter`) AND the **resolved canonical ordered list of `1..N` `(surah_id, from_ayah, to_ayah)` segments**, eliminating conflicts across representations.
+  2. **Dataset Verification Gate:** The 604-page and 240-quarter Madinah 15-line Hafs lookup tables must be cross-verified programmatically against at least two authoritative open Quran metadata sources (matching the discipline used for `_juzRangeData` in `app_database.dart`).
+  3. **Multi-Surah Local Integration (`DEC-009`):** Because existing `SessionMemorizations` enforces `session_id UNIQUE` (single surah per individual session) while a Mushaf page/quarter can span 2–3 surahs, `DEC-009` must define how multi-surah new-memorization recitations map into local sessions without breaking v1–v10 backup compatibility.
+  4. **Assignment Lifecycle & Termination (`DEC-004`):** Ending a teacher–student relationship must cancel any open/pending assignments (`status = 'cancelled'`) while keeping completed assignment history read-only.
+  5. **Notifications (`DEC-011`):** Adds a mandatory notification event for **"New recitation task assigned by teacher"**.
+- **Dependencies:** Depends on `DEC-003`; blocks `DEC-007`, `DEC-008`, `DEC-009`, `DEC-011`.
+- **Approval Status:** `APPROVED`
+- **Approval Evidence (`2026-12-09`):** Owner stated: *"DEC-005: Approved Option A2 (source, verify, and seed canonical Madinah Mushaf 604-page and 240-quarter lookup tables alongside Surah + Ayah / Full Surah selection, supporting multi-surah segments) and Option B2 (include Teacher-Assigned Recitation Tasks in MVP alongside ad-hoc student submissions)."*
 
 ---
 
 ### DEC-006 — Audio Recording Quality, Bitrate, Max Duration & File-Size Limits
-- **Business Context:** Audio must be clear enough for Quran teachers to assess pronunciation (*makharij*), *ghunnah*, *madd*, and Tajweed rules — yet small enough to stay within Supabase Free's **1 GB storage** and **5 GB/mo egress** caps (BC-001). Android hardware encoders natively support AAC-LC in `.m4a` containers (seekable in `just_audio`), though some devices handle `48 kbps` more reliably and crisply than `32 kbps`.
-- **Options:**
-  - **Audio Format & Bitrate:**
-    - **Option A1 (Recommended):** **AAC-LC mono in `.m4a` container**, target **48 kbps** (at 22.05/24 kHz or 44.1 kHz, ~1.44–1.50 MB per 4-minute recitation), **subject to a mandatory real-device Quran listening validation gate** (testing 32 kbps vs 48 kbps on actual Android hardware before finalizing the runtime constant; fall back to 32 kbps only if listening tests prove indistinguishable Tajweed clarity).
-    - **Option A2:** Lock strictly to **32 kbps** AAC-LC mono `.m4a` (~1.0 MB per 4 min) to maximize free-tier headcount (~83 students at 30d retention).
-    - **Option A3:** **64 kbps** AAC-LC mono `.m4a` (~2.0 MB per 4 min) for higher acoustic margin.
-  - **Duration & File-Size Caps (Configurable, Server-Enforced):**
-    - **Option B1 (Recommended):** **Max 10 minutes** per recording and **max 6 MB** per uploaded file (generous enough for 2–4 Mushaf pages of measured recitation, while blocking accidental 1-hour recordings that would blow storage).
-    - **Option B2:** **Max 15 minutes** and **max 10 MB** per file.
-    - **Option B3:** **Max 5 minutes** and **max 3 MB** per file.
-- **Advantages / Disadvantages:**
-  - `A1` honors the prompt's explicit directive (*"Do not prioritize file size at the expense of acceptable recitation audio quality"*): at 48 kbps, the 15-student pilot still uses only ~270 MB storage (27% of 1 GB) and ~540 MB egress (10.8% of 5 GB), leaving 3.7× storage headroom while materially reducing Tajweed compression artifacts.
-  - `B1` (10 min / 6 MB) prevents abuse and aligns with practical asynchronous recitation lengths (average 4 min; 10 min covers longer revision portions).
-- **Cost Implications:**
-  - Pilot (15 students, 12 rec/mo, 4 min avg, 30d retention): `32 kbps` = 180 MB (18%) · `48 kbps` = 270 MB (27%) · `64 kbps` = 360 MB (36%).
-  - 1 GB storage ceiling at 30d retention: `32 kbps` ≈ 83 students · `48 kbps` ≈ 55 students · `64 kbps` ≈ 41 students (doubled if post-review retention is shortened in `DEC-010`).
-- **Security & Privacy Implications:** Server-enforced MIME/magic-byte validation (`audio/mp4` / `.m4a`) and hard file-size limit prevent storage exhaustion and malicious file uploads.
-- **Impact on Existing Functionality:** None (net-new audio capability; adds `RECORD_AUDIO` permission on Android with explicit runtime rationale).
-- **Recommendation:** **Option A1 + Option B1** (AAC-LC mono `.m4a`, 48 kbps target validated via real-device Quran listening test against 32 kbps; max 10 min / 6 MB server-enforced, configurable).
-- **Dependencies:** Blocks `DEC-007`, `DEC-010` and final Cost & Capacity baseline.
-- **Approval Status:** `PENDING`
+- **Business Context:** Audio must preserve Tajweed clarity (*makharij*, *ghunnah*, *madd*) while respecting Supabase Free's **1 GB storage** and **5 GB/mo egress** caps (BC-001). Android hardware encoders natively support AAC-LC in `.m4a` containers (seekable in `just_audio`), though some devices handle `48 kbps` more reliably and crisply than `32 kbps`.
+- **Options Considered:**
+  - **Format & Bitrate:** **Option A1 (Approved)** (AAC-LC mono `.m4a` targeting 48 kbps, gated by a real-device 32 vs 48 kbps Tajweed listening test), Option A2 (locked 32 kbps), Option A3 (64 kbps).
+  - **Duration & File-Size Caps:** Option B1 (10 min / 6 MB), **Option B2 (Approved)** (max 15 minutes / max 10 MB, server-enforced and configurable), Option B3 (5 min / 3 MB).
+- **Approved Options:** **Option A1 + Option B2**.
+- **Advantages / Disadvantages:** Prioritizes acceptable Tajweed assessment quality over aggressive compression and accommodates longer revision sessions (up to 15 min). Trade-off: higher per-file footprint (~1.5 MB avg for 4 min, up to 10 MB max) shrinks flat-30-day free-tier headcount from ~83 students (`32 kbps`) to **~55 students (`48 kbps`)**, making strict per-user quotas and post-evaluation retention rules (`DEC-010`) essential.
+- **Cost Implications (Cascading Impact on Capacity Analysis):**
+  - Pilot (15 students, 12 rec/mo, 4 min avg): `~270 MB/mo` at 48 kbps (27% of Supabase Free 1 GB storage — 3.7× headroom; ~540 MB egress at 2× remote downloads = 10.8% of 5 GB).
+  - Single worst-case 15-min recording: `~5.4–5.6 MB` at 48 kbps (`~7.2 MB` if device encoder defaults to 64 kbps), cleanly within the 10 MB cap.
+- **Security & Privacy Implications:** Server-enforced MIME/magic-byte check (`audio/mp4` / `.m4a`) and hard configurable 10 MB / 15-min validation prevent storage exhaustion and arbitrary file uploads.
+- **Impact on Existing Functionality:** None (net-new audio capability; adds Android `RECORD_AUDIO` runtime permission with clear Arabic rationale).
+- **Dependencies:** Blocks `DEC-007`, `DEC-010`, and final `COST_AND_CAPACITY_ANALYSIS.md`.
+- **Approval Status:** `APPROVED`
+- **Approval Evidence (`2026-12-09`):** Owner stated: *"DEC-006: Approved Option A1 (AAC-LC mono .m4a targeting 48 kbps, gated by a real-device 32 vs 48 kbps Tajweed listening test) and Option B2 (max 15 minutes / max 10 MB, server-enforced and configurable)."*
 
 ---
 
 ### DEC-007 — Submission Lifecycle, Withdrawal & Retake Linkage
-- **Business Context:** Asynchronous uploads over unreliable mobile networks require a crystal-clear state machine so a submission never appears "delivered" until both metadata and audio are verified on the backend, while clearly defining cancellation/withdrawal rules and how repeated attempts (`يُعاد`) link back to prior submissions.
-- **Options:**
-  - **Student Withdrawal / Cancellation Policy:**
-    - **Option A1 (Recommended):** Students may delete local `draft`s freely, cancel an in-flight `uploading` transfer, and **withdraw a `submitted` recitation ONLY while it is still unreviewed (before the teacher starts evaluating / saves a draft evaluation)**; withdrawing deletes the cloud audio immediately and marks the submission `withdrawn` (or removes it from the teacher's pending queue). Once the teacher begins reviewing (`in_review`) or publishes (`evaluated`), the student cannot withdraw it.
-    - **Option A2:** Once `submitted`, a student can never withdraw — only wait for the teacher to review.
-    - **Option A3:** Students can delete submissions even after evaluation is published.
-  - **Retake / Repeated Attempt Linkage:**
-    - **Option B1 (Recommended):** When a teacher publishes an outcome of **`يُعاد` (Needs Repeat)**, the student gets a one-tap **"إعادة التسميع" (Submit Retake)** action that pre-fills the same Quran portion and links the new submission to the prior submission via `parent_submission_id` (forming an ordered attempt thread: Attempt 1 → Attempt 2 → …), while still permitting normal new submissions at any time.
-    - **Option B2:** Every submission is completely standalone with no parent/attempt link.
-- **Advantages / Disadvantages:**
-  - `A1` saves teacher time when a student accidentally uploads the wrong clip (and reclaims storage immediately), without letting students erase teacher work in progress or tamper with published evaluation history.
-  - `B1` preserves a clear learning progression across retries without complicating the database (single nullable self-FK `parent_submission_id` + `attempt_number`).
-- **Cost Implications:** `A1` immediately deletes withdrawn audio blobs, conserving free-tier storage.
-- **Security & Privacy Implications:** State transitions enforced server-side (preventing a student from withdrawing a submission after `in_review`/`evaluated`, and preventing spoofed delivery states via client-generated idempotency keys + storage verification).
-- **Impact on Existing Functionality:** None directly; maps cleanly onto Samma3ly's existing `RecitationOutcome.repeat` (`يُعاد`) concept.
-- **Recommendation:** **Option A1 + Option B1**.
+- **Business Context:** Asynchronous uploads over unreliable mobile networks require a deterministic state machine so a submission never appears "delivered" until both metadata and audio are validated server-side, alongside clear withdrawal and retake-linkage rules.
+- **Options Considered:**
+  - **Withdrawal Policy:** **Option A1 (Approved)** (delete local drafts freely, cancel in-flight uploads, withdraw `submitted` recitations only while still unreviewed; blocked once `in_review` or `evaluated`), Option A2 (no withdrawal after submission), Option A3 (delete anytime).
+  - **Retake Linkage:** **Option B1 (Approved)** (one-tap retake pre-filling portion and linked via `parent_submission_id` & `attempt_number` after `يُعاد`), Option B2 (standalone submissions).
+- **Approved Options:** **Option A1 + Option B1**.
+- **Advantages / Disadvantages:** Immediately reclaims free-tier audio storage on mistaken uploads while protecting teacher work in progress and published history; builds a clear attempt chain across retries.
+- **Cost Implications:** Immediate cloud audio deletion on withdrawal conserves 1 GB storage quota.
+- **Security & Privacy Implications (Cascading Impact):**
+  1. Server-side state machine enforces valid transitions and idempotency keys (`client_submission_id`) to prevent duplicate submissions or premature "delivered" status.
+  2. When a retake is launched from an assignment-linked submission (`DEC-005` B2), the retake **inherits `assignment_id`** so the assignment tracks through to final completion (`اجتاز`).
+- **Impact on Existing Functionality:** Aligns cleanly with Samma3ly's existing `RecitationOutcome.repeat` (`يُعاد`).
 - **Dependencies:** Depends on `DEC-003`, `DEC-005`, `DEC-006`; blocks `DEC-008`, `DEC-009`, `DEC-010`.
-- **Approval Status:** `PENDING`
+- **Approval Status:** `APPROVED`
+- **Approval Evidence (`2026-12-09`):** Owner stated: *"DEC-007: Approved Option A1 (student can delete drafts, cancel uploads, and withdraw unreviewed submissions only) and Option B1 (one-tap retake linked via parent_submission_id and attempt_number after يُعاد)."*
 
 ---
 
 ### DEC-008 — Evaluation Model, Post-Publication Edits & Versioning
-- **Business Context:** Existing Samma3ly evaluates recitations using 4 criteria (`الحفظ`, `التجويد`, `الطلاقة`, `التشكيل`) on a `0.0–10.0` scale plus an independent quick decision (`اجتاز` / `يُعاد`). Online recitation adds general textual feedback and **timestamped audio notes** (e.g., `00:35 — إدغام بغنة ناقص`, optionally tagged with an Ayah number). We must also decide whether a teacher can edit an evaluation after publishing it to the student.
-- **Options:**
-  - **Evaluation Structure:**
-    - **Option A1 (Recommended):** Reuse the exact existing **4-criteria (`0.0–10.0`) scoring model** (optional/nullable if a teacher only wants to give a quick outcome + notes, or all 4 scored with `finalScore` computed identically via `GradeUtils`) **+** mandatory quick outcome (**`اجتاز`** or **`يُعاد`**) **+** optional general feedback note **+** 0..N **timestamped notes** (`timestamp_ms`, `note_text`, optional `ayah_number`, optional category tag like Tajweed/Hifz/Fluency/Tashkeel). Teachers can save evaluation drafts locally/in-cloud and resume before publishing.
-    - **Option A2:** Require all 4 numeric scores to be non-zero before publishing (no quick outcome-only evaluation).
-  - **Post-Publication Editing & Versioning:**
-    - **Option B1 (Recommended):** Allow the teacher to **edit a published evaluation** (e.g., to fix a typo or score mistake), updating `updated_at` and incrementing an `edit_version` counter (recording `edited_at` / "تم التعديل" badge visible to the student and notifying the student of the update), **without** maintaining a full multi-snapshot version-diff history in MVP.
-    - **Option B2:** Published evaluations are strictly immutable (cannot be edited once published).
-    - **Option B3:** Full immutable snapshot versioning (storing every historical revision of scores and notes).
-- **Advantages / Disadvantages:**
-  - `A1` maintains 100% terminology and scale consistency with existing Samma3ly (`الحفظ / التجويد / الطلاقة / التشكيل`, `0–10`, `اجتاز / يُعاد`) while adding timestamped audio feedback cleanly.
-  - `B1` is pragmatic for real Quran teachers (typos and accidental score taps happen!) while remaining transparent to students (`تم التعديل` + notification) and avoiding unnecessary snapshot complexity in MVP.
-- **Cost Implications:** Negligible text/JSON DB footprint (~1–2 KB per evaluation).
-- **Security & Privacy Implications:** Only the submission's authorized `teacher_id` may author, save drafts of, publish, or edit an evaluation; students have strictly read-only access and only after `status = 'published'`.
-- **Impact on Existing Functionality:** Zero conflicting evaluation scale; integrates seamlessly with `SessionEvaluations` / `SessionRevisions` / `GradeUtils` (exact mapping decided in `DEC-009`).
-- **Recommendation:** **Option A1 + Option B1**.
+- **Business Context:** Existing Samma3ly evaluates on 4 criteria (`الحفظ`, `التجويد`, `الطلاقة`, `التشكيل`) from `0.0–10.0` plus an independent quick outcome (`اجتاز` / `يُعاد`). Online recitation adds general feedback and timestamped audio notes, and must clarify post-publication edit rights.
+- **Options Considered:**
+  - **Evaluation Structure:** **Option A1 (Approved)** (mandatory `اجتاز`/`يُعاد` outcome, optional 4-criteria `0.0–10.0` scores via `GradeUtils`, optional general notes, 0..N timestamped notes, draft save/resume), Option A2 (mandatory numeric scores).
+  - **Post-Publication Edits:** **Option B1 (Approved)** (allow teacher edits after publication with `edit_version` counter, `edited_at`, `"تم التعديل"` badge, and student notification; full snapshot diffs deferred post-MVP), Option B2 (strictly immutable), Option B3 (full snapshot history).
+- **Approved Options:** **Option A1 + Option B1**.
+- **Advantages / Disadvantages:** 100% consistent with existing Samma3ly terminology and scale; pragmatic teacher error-correction with student transparency.
+- **Cost Implications:** Negligible text/JSON DB footprint (~1–2 KB/evaluation).
+- **Security & Privacy Implications (Cascading Impact):**
+  1. Only the submission's authorized `teacher_id` may author, save drafts of, publish, or edit an evaluation; students have strictly read-only access and only after `status = 'published'`.
+  2. If a teacher edits a published evaluation (`DEC-008` B1) that was previously synced into a local teacher `Session` (`DEC-009`), the local session **must be updated idempotently** (never duplicated), and if an outcome flips between `يُعاد` and `اجتاز`, linked assignment status (`DEC-005` B2) must update consistently.
+- **Impact on Existing Functionality:** Zero conflicting evaluation systems; directly extends `GradeUtils` and `RecitationOutcome`.
 - **Dependencies:** Depends on `DEC-005`, `DEC-007`; blocks `DEC-009`, `DEC-011`.
+- **Approval Status:** `APPROVED`
+- **Approval Evidence (`2026-12-09`):** Owner stated: *"DEC-008: Approved Option A1 (mandatory اجتاز/يُعاد outcome, optional 4-criteria 0–10 scores, optional general notes, 0..N timestamped notes, draft save/resume) and Option B1 (allow post-publication teacher edits with edit_version, edited_at, "تم التعديل" badge, and student notification; defer full snapshot history post-MVP)."*
+
+---
+
+## Package 3 — Integration, Retention, Notifications & Privacy (PENDING OWNER DECISION)
+
+### DEC-009 — Integration With Existing Local Sessions, Memorization Progress, Reports & Backup/Restore
+- **Business Context:** Existing Samma3ly stores individual sessions (`Sessions` + `SessionMemorizations` [1:1 `session_id UNIQUE`] + `SessionRevisions` [1:N] + `SessionEvaluations` + `SessionAttendances`), maintains two separate progress systems (`ProgressService`/`MemorizedRanges` computed from sessions vs. manual `JuzQuarterProgress` 240 quarters), builds `ReportsScreen` over `Sessions`, and uses local JSON `BackupService` (currently missing 5 tables). With `DEC-005` A2 (multi-surah segments per recitation) and `DEC-008` B1 (post-publication edits), we must avoid duplicate sessions, conflicting progress truth, or broken backups.
+- **Options:**
+  - **Local Session Generation:**
+    - **Option A1 (Recommended):** **Automatically upsert a linked local individual `Session`** (keyed by `online_submission_id` for idempotency) **only upon teacher evaluation publication** (never on raw student upload), when the online student is linked to a local `Student` (`DEC-004`). Post-publication edits (`DEC-008` B1) idempotently update that same linked session. Multi-surah new-memorization recitations (`DEC-005` A2) are represented cleanly without breaking existing single-surah sessions or v1–v10 backup compatibility.
+    - **Option A2:** **Manual one-tap "Record to Local Session"** action after evaluation publication (teacher opts in per evaluation).
+    - **Option A3:** Keep online recitations completely isolated from local `Sessions` (local reports and student history exclude online recitations).
+  - **Memorization Progress Update (`ProgressService`, `MemorizedRanges`, `JuzQuarterProgress`):**
+    - **Option B1 (Recommended):** **Never advance progress on `يُعاد` (Needs Repeat)** and **never silently auto-mark manual `JuzQuarterProgress` quarters** (preserving the teacher's manual-quarter control). When a **New Memorization** online recitation is published with **`اجتاز` (Passed)**: (a) `ProgressService` naturally reflects the linked local session (per `A1`), AND (b) offer the teacher a quick **confirmation prompt / shortcut** to update `MemorizedRanges` and/or corresponding `JuzQuarterProgress` quarters (using the canonical 240-quarter table from `DEC-005` A2!).
+    - **Option B2:** Automatically mark `MemorizedRanges` and corresponding `JuzQuarterProgress` quarters as completed whenever New Memorization is published with `اجتاز` (no confirmation).
+    - **Option B3:** Never update `ProgressService`, `MemorizedRanges`, or `JuzQuarterProgress` from online recitations.
+  - **Backup & Restore Boundary:**
+    - **Option C1 (Recommended):** Local JSON `BackupService` covers **local offline teacher data only** (explicitly excluding cloud audio files and cloud auth credentials); cloud recitation history lives canonically in cloud PostgreSQL and re-syncs upon sign-in. Local backup/restore must preserve local-to-cloud student/session link metadata cleanly (and the existing 5-table backup gap + transactional restore is flagged as a prerequisite hardening item).
+    - **Option C2:** Bundle downloaded cloud audio files inside local JSON/ZIP backups.
+- **Advantages / Disadvantages:** `A1 + B1 + C1` satisfies Business Objective #13 seamlessly, makes online recitations immediately visible in existing Reports/Dashboard/Student History without double-counting, and avoids silently overriding manual teacher-controlled quarters or bloating local backup files with audio blobs.
+- **Cost Implications:** `$0`.
+- **Security & Privacy Implications:** Local JSON backups never contain cloud OAuth tokens or raw student audio blobs (`C1`).
+- **Impact on Existing Functionality:** Preserves existing manual `JuzQuarterProgress` semantics (`B1`) and backward-compatible local backups (`C1`); ensures online evaluations feed into existing Reports (`A1`).
+- **Recommendation:** **Option A1 + Option B1 + Option C1**.
+- **Dependencies:** Depends on `DEC-004`, `DEC-005`, `DEC-008`.
 - **Approval Status:** `PENDING`
 
 ---
 
-## Package 3 — Integration, Retention, Notifications & Privacy (OUTLINE — NEXT TURN)
+### DEC-010 — Cloud Audio Retention Policy, Unevaluated Audio Rule & Storage/Rate Quotas
+- **Business Context:** Under `DEC-006` (48 kbps target ≈ 1.5 MB / 4 min, max 15 min / 10 MB), Supabase Free's **1 GB storage** holds ~55 active students at flat 30-day retention — or **~100–120+ students** if evaluated cloud audio expires sooner while keeping textual evaluations permanently. Requirement 5.11 prohibits deleting unevaluated recordings without an explicitly approved policy and requires retention enforcement independent of app opens.
+- **Options:**
+  - **Cloud Audio Retention Duration:**
+    - **Option A1 (Recommended — Hybrid Retention):**
+      - **Evaluated recordings:** Auto-delete cloud audio **14 days after evaluation publication** (giving the student 2 weeks to review timestamped audio feedback and optionally save a local copy; textual scores, notes, and timestamps remain permanently).
+      - **Unevaluated (`submitted` / `in_review`) recordings:** Protected from normal short expiry — retained up to **60 days** (with teacher reminder alerts at day 7 & day 14 and a pre-expiry warning to both parties at day 45 so permanently abandoned recordings cannot deadlock the 1 GB storage cap).
+    - **Option A2 (Flat 30-Day Retention):** Auto-delete evaluated cloud audio **30 days after submission**; retain unevaluated recordings up to 60 days (or indefinitely — warning: indefinite retention risks permanent storage exhaustion if a teacher goes inactive).
+    - **Option A3 (Aggressive 7-Day Post-Evaluation):** Auto-delete evaluated cloud audio **7 days after evaluation publication**; retain unevaluated recordings up to 30 days.
+  - **Local Audio Caching & Download:**
+    - **Option B1 (Recommended):** Transparently cache played `.m4a` files in bounded app cache (eliminating repeat cloud egress on teacher replays/seeks), **plus** an explicit **"Save copy to device"** option for student/teacher before cloud expiry (with a clear privacy notice that saved local copies are excluded from cloud deletion and JSON backups).
+    - **Option B2:** Bounded temporary playback cache only; no explicit "Save copy to device" feature.
+  - **Server-Enforced Quotas & Quota-Exhaustion Behavior (BC-001 Guardrails):**
+    - **Option C1 (Recommended):** Enforce configurable server-side quotas:
+      - Per student: max **3 submissions/day**, max **25 submissions/month**, max **5 concurrent unevaluated submissions**, max **10 MB/file** (`DEC-006`).
+      - Global storage circuit breaker: operator alert at **75% (750 MB)**; gracefully block new audio uploads at **90% (900 MB)** with a clear Arabic explanation while keeping all read operations, evaluations, and offline functionality working (zero billable overages).
+    - **Option C2:** Rely exclusively on Supabase platform freeze at 100% (1 GB) without app-level per-student or 90% circuit-breaker limits.
+- **Advantages / Disadvantages:** `A1 + B1 + C1` roughly doubles Supabase Free capacity (~100–120 students at 48 kbps instead of ~55), prevents repeat-playback egress spikes, protects unevaluated recordings fairly without allowing permanent deadlocks, and prevents unexpected platform lockouts.
+- **Cost Implications:** Keeps operation strictly at `$0` (hard-prevents overage/platform lockouts) and maximizes active student headroom on Supabase Free.
+- **Security & Privacy Implications:** Automated server-side scheduled purge (`pg_cron` + Edge Function) enforces data minimization of student voice recordings without waiting for users to open the app.
+- **Impact on Existing Functionality:** None on offline features; offline teacher app stays 100% functional even if cloud storage hits the 90% upload circuit breaker.
+- **Recommendation:** **Option A1 + Option B1 + Option C1**.
+- **Dependencies:** Depends on `DEC-004`, `DEC-006`, `DEC-007`; directly governs `COST_AND_CAPACITY_ANALYSIS.md`.
+- **Approval Status:** `PENDING`
 
-- **DEC-009:** Integration with Existing Local Sessions, Memorization Progress (`ProgressService` vs `JuzQuarterProgress`), Reports & Backup/Restore.
-- **DEC-010:** Cloud Audio Retention Policy, Unevaluated Audio Rule, Local Download/Cache & Per-User/Global Quotas.
-- **DEC-011:** Notification Strategy (In-App + Realtime vs. FCM Push in MVP).
-- **DEC-012:** Minors, Parental Consent, Privacy & Account/Data Deletion Policy.
+---
+
+### DEC-011 — Notification Strategy (In-App + Realtime vs. Background Push Notifications)
+- **Business Context:** Online workflows generate 7 core notification events: (1) connection request, (2) connection accepted/rejected, (3) new teacher-assigned task (`DEC-005` B2), (4) new student submission, (5) published evaluation, (6) edited evaluation (`DEC-008` B1), (7) retake requested (`يُعاد`). Requirement 5.10 mandates that notifications must never be the sole discovery mechanism and the workflow must survive push failures. FCM is verified `$0` on Firebase Spark (no credit card / no Blaze required).
+- **Options:**
+  - **Option A (Recommended):** **3-Layer Zero-Budget Notification Strategy in MVP** — Persistent In-App Notification Feed (authoritative) + Supabase Realtime live UI updates + Background Push Notifications via **FCM (Firebase Spark `$0`)** dispatched from Supabase Edge Functions (with graceful degradation if FCM fails or permission is denied).
+  - **Option B:** Persistent In-App Notification Feed + Supabase Realtime **only** in MVP (defer FCM background push to post-MVP).
+- **Advantages / Disadvantages:** Option A actually eliminates the need for students/teachers to message each other on WhatsApp ("I sent my recitation!") when the app is closed, at `$0` cost. Option B avoids Firebase project setup in MVP but degrades asynchronous responsiveness.
+- **Cost Implications:** `$0` for both options (FCM Spark = `$0`, Supabase Edge Functions = 500K/mo free).
+- **Security & Privacy Implications:** Push payloads contain **metadata only** (no sensitive PII, no audio URLs, no detailed scores/notes on lock screens); device tokens are bound to authenticated user IDs and purged on logout/account deletion.
+- **Impact on Existing Functionality:** Reuses existing Android `POST_NOTIFICATIONS` permission (`AndroidManifest.xml`) and complements local `NotificationService` review/group reminders without replacing them.
+- **Recommendation:** **Option A**.
+- **Dependencies:** Depends on `DEC-002`, `DEC-005`, `DEC-008`.
+- **Approval Status:** `PENDING`
+
+---
+
+### DEC-012 — Minors, Parental Consent & Cloud Account/Data Deletion Policy
+- **Business Context:** Many Quran students are minors (under 13–18) whose voice recordings are personal data and who may not hold a personal Google account (`DEC-001`). Section 6.2 mandates recording consent, data minimization, appropriate treatment of minors, parental consent, and account/recording deletion.
+- **Options:**
+  - **Minors & Parental Consent:**
+    - **Option A1 (Recommended):** During Student onboarding, require explicit **age/guardian acknowledgement** (if the student is a minor, require explicit **parent/guardian consent confirmation** and explicitly support a parent/guardian operating Student Mode via the parent's Google account on behalf of their child), show a concise Arabic **Recording Privacy & Audio Retention Notice** before first recording, and enforce **strict cloud data minimization** (sync only display name, Google auth identity, optional guardian-consent flag, and recitation records — **never** upload local teacher student PII such as phone numbers, home addresses, or parent phone numbers to the cloud).
+    - **Option A2:** Restrict online accounts strictly to users aged 18+ (excludes young Quran students).
+  - **Account & Recording Deletion:**
+    - **Option B1 (Recommended):** Provide an in-app self-service **"حذف حسابي السحابي" (Delete My Online Account)** workflow (with explicit destructive confirmation) that: (1) immediately signs out and revokes tokens/FCM tokens, (2) deletes all cloud audio files owned by the user, (3) terminates all active relationships and cancels pending assignments/submissions, (4) permanently deletes the user's cloud profile and auth account — while **explicitly preserving the teacher's local offline SQLite database** on-device (never wiping offline local records during cloud account deletion).
+    - **Option B2:** Handle account deletion manually via external contact/email instead of self-service in-app.
+- **Advantages / Disadvantages:** `A1 + B1` is practical and ethical for Quran circles with children, minimizes cloud PII exposure, complies with Google Play/modern privacy expectations for future distribution, and keeps local offline teacher data safe from accidental cloud deletion.
+- **Cost Implications:** `$0` (deleting cloud audio/records reduces storage usage).
+- **Security & Privacy Implications:** Strongest data minimization (zero phone/address PII in cloud), verifiable consent audit timestamp, full self-service right-to-erasure for cloud voice data.
+- **Impact on Existing Functionality:** Zero impact on local offline teacher student records (`Students.phone`, `address`, `parentPhone` stay 100% device-local).
+- **Recommendation:** **Option A1 + Option B1**.
+- **Dependencies:** Depends on `DEC-001`, `DEC-002`, `DEC-004`, `DEC-010`.
+- **Approval Status:** `PENDING`
