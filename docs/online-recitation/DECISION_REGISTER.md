@@ -1,15 +1,13 @@
 # Samma3ly — Online Recitation Decision Register
 
 - **Document ID:** DR-001
-- **Status:** All 12 Business Decisions Approved (Gate A Approved — 2026-12-09; Awaiting Gate B BRD Freeze)
+- **Status:** `APPROVED & FROZEN` (`BRD v1.0.0-approved` — `2026-12-09`)
 - **Last Updated:** 2026-12-09
 - **Governance:** Material business decisions are never resolved silently. Every `APPROVED` entry records the exact owner approval and evaluates cascading impacts on prior decisions and requirements.
 
-### Gate A Approval Record
-- **Gate:** Gate A — Discovery and Requirements Elicitation
-- **Status:** `APPROVED`
-- **Date:** `2026-12-09`
-- **Approval Evidence:** Owner stated: *"Gate A Approval: I hereby approve Gate A (Discovery and Requirements Elicitation). Please record Gate A approval and proceed to draft the complete Gate B BRD package."*
+### Gate Approval Records
+- **Gate A — Discovery and Requirements Elicitation:** `APPROVED` (`2026-12-09`) — Owner stated: *"Gate A Approval: I hereby approve Gate A (Discovery and Requirements Elicitation). Please record Gate A approval and proceed to draft the complete Gate B BRD package."*
+- **Gate B — BRD Approval and Freeze (`v1.0.0-approved`):** `APPROVED & FROZEN` (`2026-12-09`) — Owner stated: *"approve Gate B and authorize freezing BRD"*
 
 ---
 

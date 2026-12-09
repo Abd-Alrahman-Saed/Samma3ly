@@ -1,9 +1,9 @@
 # Samma3ly — Online Recitation BRD Planning Handoff
 
 - **Document ID:** HND-001
-- **BRD Version:** `1.0.0-draft` *(to be updated to `1.0.0-approved` immediately upon Gate B owner sign-off)*
+- **Approved BRD Version:** `1.0.0-approved` (`FROZEN`)
 - **Gate A Status:** `APPROVED` (`2026-12-09`)
-- **Gate B Status:** `AWAITING OWNER APPROVAL & FREEZE`
+- **Gate B Status:** `APPROVED & FROZEN` (`2026-12-09`)
 - **Date:** 2026-12-09
 - **Purpose:** Self-contained briefing enabling a coding/architect agent in a **fresh session** to execute the Technical Architecture & Master Implementation Planning phase without relying on prior conversation history.
 
@@ -12,7 +12,7 @@
 ## 1. Approval Status & Evidence
 
 - **Gate A (Discovery, Current State, Feasibility & Decisions `DEC-001`–`DEC-012`):** `APPROVED` (`2026-12-09`) — Owner explicitly approved all 12 decisions in Packages 1–3 and stated: *"I hereby approve Gate A (Discovery and Requirements Elicitation). Please record Gate A approval and proceed to draft the complete Gate B BRD package."*
-- **Gate B (BRD Freeze & Planning Handoff):** `AWAITING OWNER APPROVAL` — **Do NOT begin implementation or technical planning until Gate B status in this document and `BUSINESS_REQUIREMENTS_DOCUMENT.md` reads `APPROVED & FROZEN`.**
+- **Gate B (BRD Approval & Freeze — `v1.0.0-approved`):** `APPROVED & FROZEN` (`2026-12-09`) — Owner explicitly stated: *"approve Gate B and authorize freezing BRD"*. **This BRD package is authorized for Technical Architecture & Master Implementation Planning (Prompt 02).** Any change to frozen constraints (`BC-001`–`BC-005`), decisions (`DEC-001`–`DEC-012`), MVP `Must` scope, or security/privacy/retention invariants requires formal change control (`BUSINESS_REQUIREMENTS_DOCUMENT.md` §27.2).
 
 ---
 

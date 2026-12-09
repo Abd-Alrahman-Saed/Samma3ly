@@ -2,11 +2,12 @@
 # Business Requirements Document (BRD)
 
 - **Document ID:** BRD-001
-- **Version:** `1.0.0-draft`
-- **Status:** `AWAITING GATE B APPROVAL` (Not Yet Frozen)
+- **Version:** `1.0.0-approved`
+- **Status:** `APPROVED & FROZEN` (`2026-12-09`)
 - **Date:** 2026-12-09
 - **Repository Baseline:** `https://github.com/Abd-Alrahman-Saed/Samma3ly` (`main` @ `7cc6c68`, branch `docs-online-recitation-brd`)
 - **Gate A Status:** `APPROVED` (`2026-12-09` — recorded in `DECISION_REGISTER.md`)
+- **Gate B Status:** `APPROVED & FROZEN` (`2026-12-09` — Owner stated: *"approve Gate B and authorize freezing BRD"*)
 - **Companion Authoritative Documents (Single Source of Truth — Do Not Duplicate Conflictingly):**
   - `CURRENT_STATE_ASSESSMENT.md` (CSA-001)
   - `FEASIBILITY_ASSESSMENT.md` (FA-001)
@@ -588,7 +589,7 @@ These are purely technical implementation choices (not business-policy blockers)
 | Gate | Scope | Status | Date | Approval Evidence |
 | :--- | :--- | :---: | :---: | :--- |
 | **Gate A** | Discovery, Current-State Assessment, Feasibility Assessment & Decision Packages 1–3 (`DEC-001`–`DEC-012`) | `APPROVED` | `2026-12-09` | Owner explicitly approved `DEC-001`–`DEC-012` and stated: *"I hereby approve Gate A (Discovery and Requirements Elicitation). Please record Gate A approval and proceed to draft the complete Gate B BRD package."* |
-| **Gate B** | BRD v1.0, Cost & Capacity Analysis, RTM, Validation Review & Planning Handoff Freeze | `AWAITING OWNER APPROVAL` | — | Pending explicit owner sign-off. |
+| **Gate B** | BRD v1.0, Cost & Capacity Analysis, RTM, Validation Review & Planning Handoff Freeze | `APPROVED & FROZEN` | `2026-12-09` | Owner explicitly stated: *"approve Gate B and authorize freezing BRD"* — frozen as `v1.0.0-approved`. |
 
 ### 27.2 Post-Freeze Change Control
 Once Gate B is explicitly approved by the project owner, this BRD is frozen as **`v1.0.0-approved`**. Any subsequent change that alters:

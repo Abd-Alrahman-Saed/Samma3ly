@@ -1,9 +1,9 @@
 # Samma3ly — Requirements Traceability Matrix (RTM)
 
 - **Document ID:** RTM-001
-- **Status:** Draft — Awaiting Gate B BRD Approval & Freeze
+- **Status:** `APPROVED & FROZEN` (`BRD v1.0.0-approved` — `2026-12-09`)
 - **Date:** 2026-12-09
-- **Authoritative Source:** `BUSINESS_REQUIREMENTS_DOCUMENT.md` (`v1.0.0-draft`), `DECISION_REGISTER.md` (`DR-001`)
+- **Authoritative Source:** `BUSINESS_REQUIREMENTS_DOCUMENT.md` (`v1.0.0-approved`), `DECISION_REGISTER.md` (`DR-001`)
 
 ---
 

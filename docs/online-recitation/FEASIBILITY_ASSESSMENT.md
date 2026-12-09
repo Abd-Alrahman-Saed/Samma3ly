@@ -1,7 +1,7 @@
 # Samma3ly — Technical & Financial Feasibility Assessment
 
 - **Document ID:** FA-001
-- **Status:** Gate A Approved — Ready for Gate B BRD Freeze (Cross-Checked Against DEC-001..DEC-012)
+- **Status:** `APPROVED & FROZEN` (`BRD v1.0.0-approved` — `2026-12-09`; Cross-Checked Against `DEC-001`..`DEC-012`)
 - **Date:** 2026-12-09
 - **Verification Date for Provider Limits:** 2026-12-09
 - **Governing Constraint:** **BC-001 (Zero-Budget Operation)** — `$0/mo` recurring cost, no credit card / billing activation, no mandatory paid domain, no mandatory paid VPS, no automatic billable overages.
