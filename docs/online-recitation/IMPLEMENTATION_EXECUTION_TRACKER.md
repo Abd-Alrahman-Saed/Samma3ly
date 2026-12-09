@@ -1,0 +1,124 @@
+# Samma3ly — Online Recitation Platform
+# Implementation Execution Tracker
+
+- **Document ID:** IET-001
+- **Plan Version:** `1.0.0-approved` (`FROZEN`)
+- **Approved BRD Version:** `1.0.0-approved` (`FROZEN`)
+- **Approved Architecture Version:** Gate C Frozen + `v1.0.1` Review Errata (`2026-12-09`)
+- **Current Stage:** `READY_FOR_IMPLEMENTATION`
+- **Next Eligible Task:** `T-001` (Reconcile Pre-Existing Golden Test Baseline & CI Hygiene)
+
+> **Cross-Session Rule:** Every coding agent MUST update this tracker when starting a task (`IN_PROGRESS`), encountering a blocker (`BLOCKED` with reason & unblock condition), or completing a task (`DONE` with objective verification evidence & commit SHA). Never mark a blocked or unverified task `DONE`.
+
+---
+
+## 1. Approval Gates Status
+
+| Gate | Scope | Status | Date | Verbatim Owner Evidence |
+| :--- | :--- | :---: | :---: | :--- |
+| **Gate A** | Discovery, Current State, Feasibility & `DEC-001`–`DEC-012` | `APPROVED` | `2026-12-09` | *"I hereby approve Gate A (Discovery and Requirements Elicitation)..."* |
+| **Gate B** | BRD `v1.0.0-approved` Freeze | `APPROVED & FROZEN` | `2026-12-09` | *"approve Gate B and authorize freezing BRD"* |
+| **Gate C** | Target Architecture, Tech Spec, DB, Security, Migration & ADRs | `APPROVED & FROZEN` | `2026-12-09` | *"approve Gate C"* |
+| **Gate D** | Master Implementation Plan (`MIP-001` v1.0.0-approved), Tasks, Tests, Ops & Handoff | `APPROVED & FROZEN` | `2026-12-09` | *"approve Gate D"* |
+| **Gate E** | Final Implementation Acceptance (Hosted Prod + `E2E-01`–`E2E-14` + Signed APK) | `NOT_STARTED` | — | *Future implementation assignment* |
+
+---
+
+## 2. Manual Owner Actions Tracker (`MAN-001`–`MAN-013`)
+
+| Action ID | Summary | Classification | Earliest Needed | Status | Completed Date & Evidence |
+| :--- | :--- | :--- | :---: | :---: | :--- |
+| `MAN-001` | Local Docker Desktop, Supabase CLI & Deno | `OWNER_REQUIRED` / `AGENT_EXECUTABLE` | Phase 1 (`T-006`) | `PENDING` | — |
+| `MAN-002` | ≥2 Physical Android Devices available | `OWNER_REQUIRED` | Phase 4 (`T-019`) | `PENDING` | — |
+| `MAN-003` | Real-Device Tajweed Listening Sign-Off (`AC-015`, 32 vs 48 kbps) | `OWNER_REQUIRED` | Phase 4 (`T-019`) | `PENDING` | — |
+| `MAN-004` | Supabase Org & Free-Plan Project (`$0`, no card) | `OWNER_REQUIRED` | Phase 7 (`T-032`) | `PENDING` | — |
+| `MAN-005` | Google Cloud Console OAuth Consent + Web/Android Clients | `OWNER_REQUIRED`, `EXTERNAL_APPROVAL_REQUIRED` | Phase 3/7 (`T-032`) | `PENDING` | — |
+| `MAN-006` | Enable Google Provider in Supabase Auth | `OWNER_REQUIRED`, `CREDENTIAL_REQUIRED` | Phase 3/7 (`T-032`) | `PENDING` | — |
+| `MAN-007` | Firebase Spark Project (`$0`) + Android App (`google-services.json`) | `OWNER_REQUIRED` | Phase 6 (`T-030`) | `PENDING` | — |
+| `MAN-008` | Firebase Admin Service Account → Supabase Secret | `OWNER_REQUIRED`, `CREDENTIAL_REQUIRED` | Phase 7 (`T-032`) | `PENDING` | — |
+| `MAN-009` | `CRON_SHARED_SECRET`, `INTERNAL_DISPATCH_SECRET` & Vault `project_url` | `OWNER_REQUIRED`, `CREDENTIAL_REQUIRED` | Phase 7 (`T-032`) | `PENDING` | — |
+| `MAN-010` | GitHub Actions Encrypted Secrets (Ops + Weekly Backup) | `OWNER_REQUIRED`, `CREDENTIAL_REQUIRED` | Phase 7 (`T-032`) | `PENDING` | — |
+| `MAN-011` | Approve Final Arabic Privacy, Guardian & Retention Copy | `OWNER_REQUIRED` | Phase 3/4 (`T-015`) | `PENDING` | — |
+| `MAN-012` | Verify Untracked `android/key.properties` & Release Keystore | `OWNER_REQUIRED`, `CREDENTIAL_REQUIRED` | Phase 7 (`T-034`) | `PENDING` | — |
+| `MAN-013` | Two-Device Hosted UAT (`E2E-01`–`E2E-14`) & GitHub Release Publish | `OWNER_REQUIRED` | Phase 7 (Gate E) | `PENDING` | — |
+
+---
+
+## 3. Master Task Execution Board (`T-001`–`T-034`)
+
+Allowed Statuses: `PENDING`, `IN_PROGRESS`, `BLOCKED`, `IN_REVIEW`, `DONE`.
+
+| Task ID | Phase | Task Title | Dependencies | Manual Prereqs | Status | Commit SHA | Verification Evidence |
+| :--- | :---: | :--- | :--- | :--- | :---: | :---: | :--- |
+| `T-001` | 0 | Reconcile Pre-Existing Golden Test Baseline & CI Hygiene | — | — | `PENDING` | — | — |
+| `T-002` | 0 | Prerequisite `BackupService` 5-Table & Transactional Hardening | `T-001` | — | `PENDING` | — | — |
+| `T-003` | 0 | Core Online Config, Extended `AppError`, SVG Icons & Dependencies | `T-001` | — | `PENDING` | — | — |
+| `T-004` | 0 | Canonical 604-Page & 240-Quarter Madinah Hafs Datasets | `T-001` | — | `PENDING` | — | — |
+| **`CP-0`** | **0** | **Phase 0 Integration & Independent Review Checkpoint** | `T-001`–`T-004` | — | `PENDING` | — | — |
+| `T-005` | 1 | Local Drift `v11` Migration & `SchemaVerifier` (`v1..v11`) | `T-002`,`T-003`,`T-004` | — | `PENDING` | — | — |
+| `T-006` | 1 | Supabase CLI Setup & Core SQL Migrations `0001`–`0004` | `T-004` | `MAN-001` | `PENDING` | — | — |
+| `T-007` | 1 | Cloud RLS Policies, Storage Policies & Anti-Escalation (`0005`) | `T-006` | — | `PENDING` | — | — |
+| `T-008` | 1 | Cloud Atomic `SECURITY DEFINER` RPCs (`0006` — 11 RPCs) | `T-007` | — | `PENDING` | — | — |
+| `T-009` | 1 | Automated `pgTAP` RLS, Storage & RPC Security Denial Suite | `T-008` | — | `PENDING` | — | — |
+| `T-010` | 1 | Edge Fns: `initiate-upload`, `finalize-submission`, `get-audio-url` | `T-008` | `MAN-001` | `PENDING` | — | — |
+| **`CP-1`** | **1** | **Phase 1 Schema & Security Review Checkpoint (`AC-027`)** | `T-005`–`T-010` | — | `PENDING` | — | — |
+| `T-011` | 2 | Edge Fn `lifecycle-action` (Withdraw, Terminate, Account Delete) | `T-010` | — | `PENDING` | — | — |
+| `T-012` | 2 | Edge Fn `dispatch-push` (FCM HTTP v1 Metadata-Only) | `T-010` | — | `PENDING` | — | — |
+| `T-013` | 2 | Edge Fn `retention-sweep`, `0007_pg_cron` & GH Actions Ops | `T-011`,`T-012` | — | `PENDING` | — | — |
+| **`CP-2`** | **2** | **Phase 2 Backend Lifecycle & Ops Review Checkpoint** | `T-011`–`T-013` | — | `PENDING` | — | — |
+| `T-014` | 3 | Pure-Dart Online Domain Entities, Repo Contracts & `QuranPortionResolver` | `T-005` | — | `PENDING` | — | — |
+| `T-015` | 3 | Fail-Safe Bootstrap, Google Sign-In v7, Guardian Consent & Delete UI | `T-011`,`T-014` | `MAN-011` | `PENDING` | — | — |
+| `T-016` | 3 | Dual-Role Mode Switcher, Isolated `StudentShell` & `AppRouter` | `T-015` | — | `PENDING` | — | — |
+| `T-017` | 3 | Invite Code, Approval, 1-to-1 Local Linking & Soft Termination | `T-008`,`T-011`,`T-016` | — | `PENDING` | — | — |
+| `T-018` | 3 | Shared 4-Mode Quran Portion Picker & Teacher-Assigned Tasks | `T-014`,`T-017` | — | `PENDING` | — | — |
+| **`CP-3`** | **3** | **Phase 3 Auth, Dual-Role & Assignments Review Checkpoint** | `T-014`–`T-018` | — | `PENDING` | — | — |
+| `T-019` | 4 | Android Permissions, `record` Gateway & Physical Tajweed Gate (`AC-015`) | `T-003`,`T-014` | `MAN-002`,`MAN-003` | `PENDING` | — | — |
+| `T-020` | 4 | `just_audio` Gateway, 150 MB LRU Cache & "Save Copy to Device" | `T-005`,`T-010`,`T-014` | — | `PENDING` | — | — |
+| `T-021` | 4 | Student Offline Recording Drafts, Preview & Recorder Screen | `T-005`,`T-018`,`T-019`,`T-020` | `MAN-011` | `PENDING` | — | — |
+| `T-022` | 4 | `ResumableAudioUploader` (Direct + TUS) & Upload Orchestrator | `T-010`,`T-020`,`T-021` | — | `PENDING` | — | — |
+| `T-023` | 4 | Student Summary, Paginated History, Withdrawal & Linked Retake | `T-011`,`T-022` | — | `PENDING` | — | — |
+| **`CP-4`** | **4** | **Phase 4 Audio (`AC-015`) & Submission Review Checkpoint** | `T-019`–`T-023` | — | `PENDING` | — | — |
+| `T-024` | 5 | Asynchronous Paginated Teacher Recitation Inbox & Filters | `T-017`,`T-022` | — | `PENDING` | — | — |
+| `T-025` | 5 | Teacher Audio Review, Timestamp Notes, Drafts & Publish/Edit UI | `T-008`,`T-020`,`T-024` | — | `PENDING` | — | — |
+| `T-026` | 5 | Student Published Evaluation Review, Tap-to-Seek & Post-Expiry View | `T-020`,`T-023`,`T-025` | — | `PENDING` | — | — |
+| `T-027` | 5 | `OnlineSessionSyncService`, `ProgressService` `يُعاد` Guard & Shortcut | `T-005`,`T-014`,`T-025` | — | `PENDING` | — | — |
+| `T-028` | 5 | Reports/Dashboard Online Badges & `v11` `BackupService` Boundary | `T-002`,`T-005`,`T-027` | — | `PENDING` | — | — |
+| **`CP-5`** | **5** | **Phase 5 Evaluation & Local Integration Review Checkpoint** | `T-024`–`T-028` | — | `PENDING` | — | — |
+| `T-029` | 6 | Persistent In-App Notification Feed, Unread Badges & Realtime | `T-007`,`T-016`,`T-024`,`T-026` | — | `PENDING` | — | — |
+| `T-030` | 6 | Firebase Android FCM Integration, Token Lifecycle & Deep-Links | `T-012`,`T-015`,`T-029` | `MAN-007` | `PENDING` | — | — |
+| `T-031` | 6 | Operator Health View, Outage UX & Static Secret/APK Audit | `T-008`,`T-013`,`T-029` | — | `PENDING` | — | — |
+| **`CP-6`** | **6** | **Phase 6 Notifications & Security Audit Checkpoint** | `T-029`–`T-031` | — | `PENDING` | — | — |
+| `T-032` | 7 | Hosted Supabase Prod Provisioning, Secrets, Cron & Backup Drill | `T-009`,`T-013`,`T-030`,`T-031` | `MAN-004`–`MAN-010` | `PENDING` | — | — |
+| `T-033` | 7 | Hosted Two-Device E2E Acceptance Suite (`E2E-01`–`E2E-14`) | `T-032` | `MAN-002`,`MAN-013` | `PENDING` | — | — |
+| `T-034` | 7 | Signed Release APK Build, Secret Audit & Gate E Handover | `T-033` | `MAN-012`,`MAN-013` | `PENDING` | — | — |
+
+---
+
+## 4. Gate E Mandatory End-to-End Evidence Checklist (`E2E-01`–`E2E-14`)
+
+*(Populated only during `T-033` against real hosted backend & two physical Android devices — NEVER mocked.)*
+
+| E2E ID | Scenario | Device(s) | Status | Date | Objective Evidence Link / Notes |
+| :--- | :--- | :--- | :---: | :---: | :--- |
+| `E2E-01` | Student Submission | Device B | `NOT_RUN` | — | — |
+| `E2E-02` | Teacher Asynchronous Reception | Device A | `NOT_RUN` | — | — |
+| `E2E-03` | Teacher Evaluation & Cached Playback | Device A | `NOT_RUN` | — | — |
+| `E2E-04` | Evaluation Publication & Local Sync | Device A & B | `NOT_RUN` | — | — |
+| `E2E-05` | Timestamp Navigation (±0.5s) | Device B | `NOT_RUN` | — | — |
+| `E2E-06` | Interrupted Upload & Idempotent Recovery | Device B & A | `NOT_RUN` | — | — |
+| `E2E-07` | Unauthorized Student Access (Negative) | Hosted API | `NOT_RUN` | — | — |
+| `E2E-08` | Teacher Isolation & Self-Link Ban (Negative) | Hosted API + Device A | `NOT_RUN` | — | — |
+| `E2E-09` | Offline Regression (Airplane Mode) | Device A | `NOT_RUN` | — | — |
+| `E2E-10` | In-Place Upgrade (`1.0.0+2` → `2.0.0+3`) | Device A | `NOT_RUN` | — | — |
+| `E2E-11` | Quota Exhaustion & 90% Circuit Breaker (`$0`) | Hosted + Device B | `NOT_RUN` | — | — |
+| `E2E-12` | Retention Enforcement & Post-Expiry Text | Hosted Cron + A & B | `NOT_RUN` | — | — |
+| `E2E-13` | Notification Failure Resilience | Device A & B (Push Off) | `NOT_RUN` | — | — |
+| `E2E-14` | Full Cross-Device Lifecycle (Assign/Retake/End/Delete) | Device A & B | `NOT_RUN` | — | — |
+
+---
+
+## 5. Append-Only Session Execution Log
+
+| Date | Agent / Actor | Branch | Task(s) Touched | Outcome | Notes & Next Eligible Task |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `2026-12-09` | Principal Architect Agent | `docs-online-recitation-brd` | Prompt 02 (Entry Gate, Gate C Frozen, Independent Review 18/18 Resolved, Gate D Frozen) | `READY_FOR_IMPLEMENTATION` | Owner approved Gate C (*"approve Gate C"*) and Gate D (*"approve Gate D"*). Planning assignment complete. Next eligible implementation task: `T-001`. |
