@@ -1,7 +1,7 @@
 # Samma3ly — Technical & Financial Feasibility Assessment
 
 - **Document ID:** FA-001
-- **Status:** Draft (Gate A — Pending Gate A Sign-Off; will be cross-checked at Gate B)
+- **Status:** Gate A Approved — Ready for Gate B BRD Freeze (Cross-Checked Against DEC-001..DEC-012)
 - **Date:** 2026-12-09
 - **Verification Date for Provider Limits:** 2026-12-09
 - **Governing Constraint:** **BC-001 (Zero-Budget Operation)** — `$0/mo` recurring cost, no credit card / billing activation, no mandatory paid domain, no mandatory paid VPS, no automatic billable overages.
@@ -60,15 +60,17 @@ Transforming Samma3ly into an asynchronous online Quran recitation and evaluatio
 ### 4.2 Dual-Role Security Under `DEC-002` (Approved Option B)
 - Because a single cloud account can act as both `teacher` and `student` via an in-app mode switcher, RLS policies **must** authorize every query and storage object by **explicit relationship and record ownership** (`teacher_id = auth.uid()` vs `student_id = auth.uid()`) plus database invariants preventing self-linking (`teacher_id <> student_id`), rather than relying on a single role claim or client-side mode state.
 
-### 4.3 Audio Quality vs. Free-Tier Storage Trade-Off
-- At the pilot assumption (`32 kbps` mono AAC-LC, 4-minute average = `~1.0 MB`), 15 students × 12 recordings/mo = **180 MB/mo** (18% of Supabase's 1 GB storage limit) and **360 MB/mo** egress at 2 remote downloads (7.2% of 5 GB).
-- **Technical Caveat:** Quran Tajweed evaluation requires crisp sibilants, *ghunnah*, *qalqalah*, and *makharij*. Some Android hardware encoders also perform poorly or reject `32 kbps` AAC-LC. Real-device Arabic Quran recitation listening tests at `32 kbps` vs `48 kbps` vs `64 kbps` must be a mandatory acceptance test before launch (governed by `DEC-006`).
-- Even at `48 kbps` (`~1.5 MB` / 4 min) or `64 kbps` (`~2.0 MB` / 4 min), the 15-student pilot uses only **270–360 MB** storage and **540–720 MB** egress — well inside Supabase Free limits.
+### 4.3 Audio Quality vs. Free-Tier Storage Trade-Off (`DEC-006`, `DEC-010`)
+- Under the initial planning baseline (`32 kbps` mono AAC-LC, 4-minute average = `~1.0 MB`), 15 students × 12 recordings/mo = **180 MB/mo** (18% of Supabase's 1 GB storage limit) and **360 MB/mo** egress at 2 remote downloads (7.2% of 5 GB).
+- Under owner-approved **`DEC-006`** (`48 kbps` target, gated by real-device 32 vs. 48 kbps Tajweed listening test; max 15 min / 10 MB) and **`DEC-010`** (hybrid retention: delete evaluated cloud audio 14 days post-publication; protect unevaluated audio up to 60 days; bounded local playback cache + per-student & 90% global upload circuit breaker):
+  - Pilot (15 students, 48 kbps, ~16 days effective cloud residency) consumes only **~144 MB** steady-state storage (**14.4%** of 1 GB — **~6.9× headroom**) and **~270–540 MB/mo** egress (**5.4–10.8%** of 5 GB).
+  - Even under flat 30-day residency at 48 kbps, the pilot consumes **~270 MB** (27% of 1 GB). See `COST_AND_CAPACITY_ANALYSIS.md` for full formulas and 15/50/100/200/500-student projections.
+- **Technical Caveat:** Quran Tajweed evaluation requires crisp sibilants, *ghunnah*, *qalqalah*, and *makharij*. Some Android hardware encoders also perform poorly or reject `32 kbps` AAC-LC. Real-device Arabic Quran recitation listening tests at `32 kbps` vs `48 kbps` are a mandatory acceptance gate (`AC-015`).
 
-### 4.4 Scheduled Retention Without Client Dependence
-- Requirement 5.11 prohibits relying exclusively on users opening the app to enforce audio retention.
-- Supabase Free supports `pg_cron` + `pg_net` (to invoke a cleanup Edge Function that deletes expired storage objects via Storage API and updates DB metadata) **and** GitHub Actions scheduled workflows (free for public repos / 2,000 mins/mo private) can trigger the same secured endpoint as a fallback and keep the project active if needed.
-- Caution: `pg_cron` logs to `cron.job_run_details`; any scheduled job must prune old run logs so they never bloat the 500 MB database limit.
+### 4.4 Scheduled Retention, Teacher Assignments & FCM Push (`DEC-005`, `DEC-010`, `DEC-011`)
+- **Scheduled Retention:** Requirement 5.11 prohibits relying exclusively on users opening the app to enforce audio retention. Supabase Free supports `pg_cron` + `pg_net` (to invoke a cleanup Edge Function that deletes expired storage objects via Storage API and updates DB metadata) **and** GitHub Actions scheduled workflows (free for public repos / 2,000 mins/mo private) can trigger the same secured endpoint as a fallback and prevent 7-day inactivity pauses. Caution: `pg_cron` logs to `cron.job_run_details`; the scheduled job must prune old run logs so they never bloat the 500 MB database limit.
+- **Mushaf 604-Page / 240-Quarter Datasets (`DEC-005` A2) & Assignments (`DEC-005` B2):** Static Hafs Madinah Mushaf lookup tables add <100 KB to local SQLite and cloud Postgres (`$0`), and teacher-assigned recitation task rows are negligible in Postgres (<1 KB/row), keeping BC-001 fully intact while requiring programmatic cross-verification of page/quarter boundaries against two independent authoritative sources.
+- **FCM Background Push (`DEC-011` Option A):** Firebase Cloud Messaging is verified `$0` on the Spark plan (no credit card / no Blaze upgrade) and invoked via FCM HTTP v1 from Supabase Edge Functions (within 500K free invocations/month). Core workflows never depend exclusively on FCM delivery.
 
 ---
 

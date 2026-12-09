@@ -1,7 +1,7 @@
 # Samma3ly — Current State Assessment
 
 - **Document ID:** CSA-001
-- **Status:** Draft (Gate A — Pending Gate A Sign-Off)
+- **Status:** Approved Baseline (Gate A Approved — 2026-12-09)
 - **Date:** 2026-12-09
 - **Repository:** `https://github.com/Abd-Alrahman-Saed/Samma3ly`
 - **Inspected Baseline:** Branch `main` at commit `7cc6c68` (`إصلاح فشل إنشاء/استعادة النسخة الاحتياطية`), documentation branch `docs-online-recitation-brd`

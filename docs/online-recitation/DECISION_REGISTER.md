@@ -1,9 +1,15 @@
 # Samma3ly — Online Recitation Decision Register
 
 - **Document ID:** DR-001
-- **Status:** Living Document (Gate A — Elicitation in Progress)
+- **Status:** All 12 Business Decisions Approved (Gate A Approved — 2026-12-09; Awaiting Gate B BRD Freeze)
 - **Last Updated:** 2026-12-09
 - **Governance:** Material business decisions are never resolved silently. Every `APPROVED` entry records the exact owner approval and evaluates cascading impacts on prior decisions and requirements.
+
+### Gate A Approval Record
+- **Gate:** Gate A — Discovery and Requirements Elicitation
+- **Status:** `APPROVED`
+- **Date:** `2026-12-09`
+- **Approval Evidence:** Owner stated: *"Gate A Approval: I hereby approve Gate A (Discovery and Requirements Elicitation). Please record Gate A approval and proceed to draft the complete Gate B BRD package."*
 
 ---
 
@@ -19,10 +25,10 @@
 | **DEC-006** | Audio Recording Format, Bitrate, Duration & Size Limits | 2 | `APPROVED` | Option A1 (AAC-LC mono `.m4a` targeting 48 kbps, gated by 32 vs 48 kbps real-device Tajweed listening test) + Option B2 (max 15 min / max 10 MB, server-enforced & configurable) |
 | **DEC-007** | Submission Lifecycle, Withdrawal & Retake Linkage | 2 | `APPROVED` | Option A1 (delete drafts, cancel uploads, withdraw unreviewed `submitted` only) + Option B1 (one-tap retake linked via `parent_submission_id` & `attempt_number` after `يُعاد`) |
 | **DEC-008** | Evaluation Model, Post-Publication Edits & Versioning | 2 | `APPROVED` | Option A1 (mandatory `اجتاز`/`يُعاد`, optional 4-criteria `0–10`, optional general notes, 0..N timestamped notes, draft save/resume) + Option B1 (post-publication teacher edits with `edit_version`, `edited_at`, `"تم التعديل"` badge & student notification) |
-| **DEC-009** | Integration With Existing Local Sessions, Progress & Backup | 3 | `PENDING` | — |
-| **DEC-010** | Audio Retention Policy, Unevaluated Audio & Quotas | 3 | `PENDING` | — |
-| **DEC-011** | Notification Strategy (In-App + Realtime vs. FCM Push) | 3 | `PENDING` | — |
-| **DEC-012** | Minors, Parental Consent & Account/Data Deletion Policy | 3 | `PENDING` | — |
+| **DEC-009** | Integration With Existing Local Sessions, Progress & Backup | 3 | `APPROVED` | Option A1 (idempotent auto-upsert linked local Session on publish/edit) + Option B1 (no progress on `يُعاد`; `ProgressService` via linked session on New Mem `اجتاز` + quick confirmation shortcut for `MemorizedRanges`/`JuzQuarterProgress`) + Option C1 (local JSON backup covers local data + link metadata only; 5-table/tx gap flagged as prerequisite hardening) |
+| **DEC-010** | Audio Retention Policy, Unevaluated Audio & Quotas | 3 | `APPROVED` | Option A1 (hybrid retention: delete evaluated cloud audio 14 days post-publication, protect unevaluated up to 60d with reminders/warnings) + Option B1 (bounded local cache + explicit "Save copy to device") + Option C1 (server quotas: 3/day, 25/mo, 5 pending, 10 MB/file + 75% warning & 90% upload circuit breaker) |
+| **DEC-011** | Notification Strategy (In-App + Realtime vs. FCM Push) | 3 | `APPROVED` | Option A — 3-layer zero-budget notifications in MVP (persistent in-app feed + Supabase Realtime + FCM background push via Firebase Spark `$0` & Edge Functions with graceful degradation) |
+| **DEC-012** | Minors, Parental Consent & Account/Data Deletion Policy | 3 | `APPROVED` | Option A1 (age/guardian consent acknowledgement, explicit parent-operated Student Mode via parent Google account, Arabic recording/retention notice, strict cloud data minimization) + Option B1 (self-service in-app "حذف حسابي السحابي" deleting cloud audio/account/links while preserving local offline SQLite teacher data) |
 
 ---
 
@@ -178,87 +184,50 @@
 
 ---
 
-## Package 3 — Integration, Retention, Notifications & Privacy (PENDING OWNER DECISION)
+## Package 3 — Integration, Retention, Notifications & Privacy (APPROVED)
 
 ### DEC-009 — Integration With Existing Local Sessions, Memorization Progress, Reports & Backup/Restore
 - **Business Context:** Existing Samma3ly stores individual sessions (`Sessions` + `SessionMemorizations` [1:1 `session_id UNIQUE`] + `SessionRevisions` [1:N] + `SessionEvaluations` + `SessionAttendances`), maintains two separate progress systems (`ProgressService`/`MemorizedRanges` computed from sessions vs. manual `JuzQuarterProgress` 240 quarters), builds `ReportsScreen` over `Sessions`, and uses local JSON `BackupService` (currently missing 5 tables). With `DEC-005` A2 (multi-surah segments per recitation) and `DEC-008` B1 (post-publication edits), we must avoid duplicate sessions, conflicting progress truth, or broken backups.
-- **Options:**
-  - **Local Session Generation:**
-    - **Option A1 (Recommended):** **Automatically upsert a linked local individual `Session`** (keyed by `online_submission_id` for idempotency) **only upon teacher evaluation publication** (never on raw student upload), when the online student is linked to a local `Student` (`DEC-004`). Post-publication edits (`DEC-008` B1) idempotently update that same linked session. Multi-surah new-memorization recitations (`DEC-005` A2) are represented cleanly without breaking existing single-surah sessions or v1–v10 backup compatibility.
-    - **Option A2:** **Manual one-tap "Record to Local Session"** action after evaluation publication (teacher opts in per evaluation).
-    - **Option A3:** Keep online recitations completely isolated from local `Sessions` (local reports and student history exclude online recitations).
-  - **Memorization Progress Update (`ProgressService`, `MemorizedRanges`, `JuzQuarterProgress`):**
-    - **Option B1 (Recommended):** **Never advance progress on `يُعاد` (Needs Repeat)** and **never silently auto-mark manual `JuzQuarterProgress` quarters** (preserving the teacher's manual-quarter control). When a **New Memorization** online recitation is published with **`اجتاز` (Passed)**: (a) `ProgressService` naturally reflects the linked local session (per `A1`), AND (b) offer the teacher a quick **confirmation prompt / shortcut** to update `MemorizedRanges` and/or corresponding `JuzQuarterProgress` quarters (using the canonical 240-quarter table from `DEC-005` A2!).
-    - **Option B2:** Automatically mark `MemorizedRanges` and corresponding `JuzQuarterProgress` quarters as completed whenever New Memorization is published with `اجتاز` (no confirmation).
-    - **Option B3:** Never update `ProgressService`, `MemorizedRanges`, or `JuzQuarterProgress` from online recitations.
-  - **Backup & Restore Boundary:**
-    - **Option C1 (Recommended):** Local JSON `BackupService` covers **local offline teacher data only** (explicitly excluding cloud audio files and cloud auth credentials); cloud recitation history lives canonically in cloud PostgreSQL and re-syncs upon sign-in. Local backup/restore must preserve local-to-cloud student/session link metadata cleanly (and the existing 5-table backup gap + transactional restore is flagged as a prerequisite hardening item).
-    - **Option C2:** Bundle downloaded cloud audio files inside local JSON/ZIP backups.
-- **Advantages / Disadvantages:** `A1 + B1 + C1` satisfies Business Objective #13 seamlessly, makes online recitations immediately visible in existing Reports/Dashboard/Student History without double-counting, and avoids silently overriding manual teacher-controlled quarters or bloating local backup files with audio blobs.
-- **Cost Implications:** `$0`.
-- **Security & Privacy Implications:** Local JSON backups never contain cloud OAuth tokens or raw student audio blobs (`C1`).
-- **Impact on Existing Functionality:** Preserves existing manual `JuzQuarterProgress` semantics (`B1`) and backward-compatible local backups (`C1`); ensures online evaluations feed into existing Reports (`A1`).
-- **Recommendation:** **Option A1 + Option B1 + Option C1**.
+- **Approved Options:** **Option A1 + Option B1 + Option C1**
+  - **Local Session Generation (`A1`):** Auto-upsert a linked local individual `Session` (idempotently keyed by `online_submission_id`) only upon teacher evaluation publication/edit when the online student is linked locally (`DEC-004`). Multi-surah new-memorization segments (`DEC-005` A2) must be stored cleanly without breaking single-surah sessions or v1–v10 backup compatibility.
+  - **Memorization Progress (`B1`):** Never advance progress on `يُعاد` and never silently auto-mark manual `JuzQuarterProgress` quarters. On New Memorization `اجتاز`, update `ProgressService` via the linked local session and present a quick teacher confirmation shortcut to mark `MemorizedRanges` / `JuzQuarterProgress` quarters.
+  - **Backup & Restore (`C1`):** Local JSON `BackupService` covers offline local teacher data + link metadata only (excluding cloud audio blobs and cloud auth tokens); existing 5-table omission and non-transactional `restore()` are flagged as prerequisite hardening.
+- **Cost / Security / Impact:** `$0`; local backups exclude cloud tokens/audio; online evaluations flow into Reports & Student History without double-counting.
 - **Dependencies:** Depends on `DEC-004`, `DEC-005`, `DEC-008`.
-- **Approval Status:** `PENDING`
+- **Approval Status:** `APPROVED`
+- **Approval Evidence (`2026-12-09`):** Owner stated: *"DEC-009: Approved Option A1 (auto-upsert linked local individual Session idempotently on evaluation publication/edit), Option B1 (never advance progress on يُعاد; update ProgressService via linked session on New Memorization اجتاز and show quick teacher confirmation shortcut to mark MemorizedRanges / JuzQuarterProgress quarters), and Option C1 (local JSON BackupService covers offline local teacher data + link metadata only, excluding cloud audio/auth tokens, with existing 5-table/transactional gap flagged as prerequisite hardening)."*
 
 ---
 
 ### DEC-010 — Cloud Audio Retention Policy, Unevaluated Audio Rule & Storage/Rate Quotas
-- **Business Context:** Under `DEC-006` (48 kbps target ≈ 1.5 MB / 4 min, max 15 min / 10 MB), Supabase Free's **1 GB storage** holds ~55 active students at flat 30-day retention — or **~100–120+ students** if evaluated cloud audio expires sooner while keeping textual evaluations permanently. Requirement 5.11 prohibits deleting unevaluated recordings without an explicitly approved policy and requires retention enforcement independent of app opens.
-- **Options:**
-  - **Cloud Audio Retention Duration:**
-    - **Option A1 (Recommended — Hybrid Retention):**
-      - **Evaluated recordings:** Auto-delete cloud audio **14 days after evaluation publication** (giving the student 2 weeks to review timestamped audio feedback and optionally save a local copy; textual scores, notes, and timestamps remain permanently).
-      - **Unevaluated (`submitted` / `in_review`) recordings:** Protected from normal short expiry — retained up to **60 days** (with teacher reminder alerts at day 7 & day 14 and a pre-expiry warning to both parties at day 45 so permanently abandoned recordings cannot deadlock the 1 GB storage cap).
-    - **Option A2 (Flat 30-Day Retention):** Auto-delete evaluated cloud audio **30 days after submission**; retain unevaluated recordings up to 60 days (or indefinitely — warning: indefinite retention risks permanent storage exhaustion if a teacher goes inactive).
-    - **Option A3 (Aggressive 7-Day Post-Evaluation):** Auto-delete evaluated cloud audio **7 days after evaluation publication**; retain unevaluated recordings up to 30 days.
-  - **Local Audio Caching & Download:**
-    - **Option B1 (Recommended):** Transparently cache played `.m4a` files in bounded app cache (eliminating repeat cloud egress on teacher replays/seeks), **plus** an explicit **"Save copy to device"** option for student/teacher before cloud expiry (with a clear privacy notice that saved local copies are excluded from cloud deletion and JSON backups).
-    - **Option B2:** Bounded temporary playback cache only; no explicit "Save copy to device" feature.
-  - **Server-Enforced Quotas & Quota-Exhaustion Behavior (BC-001 Guardrails):**
-    - **Option C1 (Recommended):** Enforce configurable server-side quotas:
-      - Per student: max **3 submissions/day**, max **25 submissions/month**, max **5 concurrent unevaluated submissions**, max **10 MB/file** (`DEC-006`).
-      - Global storage circuit breaker: operator alert at **75% (750 MB)**; gracefully block new audio uploads at **90% (900 MB)** with a clear Arabic explanation while keeping all read operations, evaluations, and offline functionality working (zero billable overages).
-    - **Option C2:** Rely exclusively on Supabase platform freeze at 100% (1 GB) without app-level per-student or 90% circuit-breaker limits.
-- **Advantages / Disadvantages:** `A1 + B1 + C1` roughly doubles Supabase Free capacity (~100–120 students at 48 kbps instead of ~55), prevents repeat-playback egress spikes, protects unevaluated recordings fairly without allowing permanent deadlocks, and prevents unexpected platform lockouts.
-- **Cost Implications:** Keeps operation strictly at `$0` (hard-prevents overage/platform lockouts) and maximizes active student headroom on Supabase Free.
-- **Security & Privacy Implications:** Automated server-side scheduled purge (`pg_cron` + Edge Function) enforces data minimization of student voice recordings without waiting for users to open the app.
-- **Impact on Existing Functionality:** None on offline features; offline teacher app stays 100% functional even if cloud storage hits the 90% upload circuit breaker.
-- **Recommendation:** **Option A1 + Option B1 + Option C1**.
+- **Business Context:** Under `DEC-006` (48 kbps target ≈ 1.5 MB / 4 min, max 15 min / 10 MB), Supabase Free's **1 GB storage** requires hybrid retention and strict quotas to maintain `$0/month` headroom while protecting unevaluated recordings and preserving textual feedback permanently.
+- **Approved Options:** **Option A1 + Option B1 + Option C1**
+  - **Hybrid Retention (`A1`):** Auto-delete evaluated cloud audio **14 days post-publication** (textual feedback remains permanently); protect unevaluated (`submitted`/`in_review`) audio up to **60 days** with teacher reminders at day 7 & 14 and both-party pre-expiry warning at day 45; purge orphaned uploads after 24h. Enforced server-side independently of app opens.
+  - **Caching & Local Save (`B1`):** Bounded local playback cache (eliminating repeat download egress) + explicit **"Save copy to device"** option before expiry with explicit privacy notice.
+  - **Quotas & Circuit Breaker (`C1`):** Server-enforced configurable per-student limits (**3/day**, **25/rolling 30 days**, **5 concurrent unevaluated**, **10 MB/file**) + global storage circuit breaker (**75% / 750 MB** operator warning; **90% / 900 MB** graceful upload block while reads, evaluations, and offline mode continue).
+- **Cost / Security / Impact:** Keeps operation strictly `$0` with ~93–104 student headroom at 48 kbps (~140–156 at 32 kbps) and zero billable overages.
 - **Dependencies:** Depends on `DEC-004`, `DEC-006`, `DEC-007`; directly governs `COST_AND_CAPACITY_ANALYSIS.md`.
-- **Approval Status:** `PENDING`
+- **Approval Status:** `APPROVED`
+- **Approval Evidence (`2026-12-09`):** Owner stated: *"DEC-010: Approved Option A1 (hybrid retention: delete evaluated cloud audio 14 days post-publication while keeping text feedback forever; protect unevaluated audio up to 60 days with reminders/warnings), Option B1 (bounded local playback cache + explicit "Save copy to device" with privacy notice), and Option C1 (server-enforced quotas: 3/day, 25/mo, 5 concurrent unevaluated, 10 MB/file + 75% warning & 90% upload circuit breaker)."*
 
 ---
 
 ### DEC-011 — Notification Strategy (In-App + Realtime vs. Background Push Notifications)
-- **Business Context:** Online workflows generate 7 core notification events: (1) connection request, (2) connection accepted/rejected, (3) new teacher-assigned task (`DEC-005` B2), (4) new student submission, (5) published evaluation, (6) edited evaluation (`DEC-008` B1), (7) retake requested (`يُعاد`). Requirement 5.10 mandates that notifications must never be the sole discovery mechanism and the workflow must survive push failures. FCM is verified `$0` on Firebase Spark (no credit card / no Blaze required).
-- **Options:**
-  - **Option A (Recommended):** **3-Layer Zero-Budget Notification Strategy in MVP** — Persistent In-App Notification Feed (authoritative) + Supabase Realtime live UI updates + Background Push Notifications via **FCM (Firebase Spark `$0`)** dispatched from Supabase Edge Functions (with graceful degradation if FCM fails or permission is denied).
-  - **Option B:** Persistent In-App Notification Feed + Supabase Realtime **only** in MVP (defer FCM background push to post-MVP).
-- **Advantages / Disadvantages:** Option A actually eliminates the need for students/teachers to message each other on WhatsApp ("I sent my recitation!") when the app is closed, at `$0` cost. Option B avoids Firebase project setup in MVP but degrades asynchronous responsiveness.
-- **Cost Implications:** `$0` for both options (FCM Spark = `$0`, Supabase Edge Functions = 500K/mo free).
-- **Security & Privacy Implications:** Push payloads contain **metadata only** (no sensitive PII, no audio URLs, no detailed scores/notes on lock screens); device tokens are bound to authenticated user IDs and purged on logout/account deletion.
-- **Impact on Existing Functionality:** Reuses existing Android `POST_NOTIFICATIONS` permission (`AndroidManifest.xml`) and complements local `NotificationService` review/group reminders without replacing them.
-- **Recommendation:** **Option A**.
-- **Dependencies:** Depends on `DEC-002`, `DEC-005`, `DEC-008`.
-- **Approval Status:** `PENDING`
+- **Business Context:** Online workflows generate 9 notification event types (requests, approvals/rejections, termination, assignments, submissions, published/edited evaluations, retakes, pending/expiry alerts). Push must never be a single point of failure.
+- **Approved Option:** **Option A** — 3-Layer Zero-Budget Notification Strategy in MVP: Persistent In-App Notification Feed (authoritative) + Supabase Realtime live updates + FCM background push via Firebase Spark (`$0`, no credit card) dispatched from Supabase Edge Functions (metadata-only payloads; graceful degradation if FCM fails or permissions are denied).
+- **Cost / Security / Impact:** `$0`; reuses existing Android `POST_NOTIFICATIONS` permission without replacing local `NotificationService` review/group reminders.
+- **Dependencies:** Depends on `DEC-002`, `DEC-005`, `DEC-008`, `DEC-010`.
+- **Approval Status:** `APPROVED`
+- **Approval Evidence (`2026-12-09`):** Owner stated: *"DEC-011: Approved Option A (3-layer zero-budget notifications in MVP: persistent in-app feed + Supabase Realtime + FCM background push via Firebase Spark $0 & Supabase Edge Functions with graceful degradation)."*
 
 ---
 
 ### DEC-012 — Minors, Parental Consent & Cloud Account/Data Deletion Policy
-- **Business Context:** Many Quran students are minors (under 13–18) whose voice recordings are personal data and who may not hold a personal Google account (`DEC-001`). Section 6.2 mandates recording consent, data minimization, appropriate treatment of minors, parental consent, and account/recording deletion.
-- **Options:**
-  - **Minors & Parental Consent:**
-    - **Option A1 (Recommended):** During Student onboarding, require explicit **age/guardian acknowledgement** (if the student is a minor, require explicit **parent/guardian consent confirmation** and explicitly support a parent/guardian operating Student Mode via the parent's Google account on behalf of their child), show a concise Arabic **Recording Privacy & Audio Retention Notice** before first recording, and enforce **strict cloud data minimization** (sync only display name, Google auth identity, optional guardian-consent flag, and recitation records — **never** upload local teacher student PII such as phone numbers, home addresses, or parent phone numbers to the cloud).
-    - **Option A2:** Restrict online accounts strictly to users aged 18+ (excludes young Quran students).
-  - **Account & Recording Deletion:**
-    - **Option B1 (Recommended):** Provide an in-app self-service **"حذف حسابي السحابي" (Delete My Online Account)** workflow (with explicit destructive confirmation) that: (1) immediately signs out and revokes tokens/FCM tokens, (2) deletes all cloud audio files owned by the user, (3) terminates all active relationships and cancels pending assignments/submissions, (4) permanently deletes the user's cloud profile and auth account — while **explicitly preserving the teacher's local offline SQLite database** on-device (never wiping offline local records during cloud account deletion).
-    - **Option B2:** Handle account deletion manually via external contact/email instead of self-service in-app.
-- **Advantages / Disadvantages:** `A1 + B1` is practical and ethical for Quran circles with children, minimizes cloud PII exposure, complies with Google Play/modern privacy expectations for future distribution, and keeps local offline teacher data safe from accidental cloud deletion.
-- **Cost Implications:** `$0` (deleting cloud audio/records reduces storage usage).
-- **Security & Privacy Implications:** Strongest data minimization (zero phone/address PII in cloud), verifiable consent audit timestamp, full self-service right-to-erasure for cloud voice data.
-- **Impact on Existing Functionality:** Zero impact on local offline teacher student records (`Students.phone`, `address`, `parentPhone` stay 100% device-local).
-- **Recommendation:** **Option A1 + Option B1**.
+- **Business Context:** Many Quran students are minors whose voice recordings are personal data and who may not have personal Google accounts (`DEC-001`).
+- **Approved Options:** **Option A1 + Option B1**
+  - **Minors & Privacy (`A1`):** Explicit age/guardian consent acknowledgement during student onboarding, explicit support for parent-operated Student Mode via a parent's Google account, concise Arabic recording/retention privacy notice prior to first recording, and strict cloud data minimization (never sync local teacher PII such as phone, home address, or parent phone to the cloud).
+  - **Self-Service Deletion (`B1`):** In-app **"حذف حسابي السحابي"** flow with destructive confirmation that revokes tokens/FCM, purges owned cloud audio, ends active links, cancels pending assignments/submissions, and deletes cloud profile/auth — while strictly preserving on-device local offline SQLite teacher data.
+- **Cost / Security / Impact:** `$0`; strongest privacy/minimization posture while protecting teacher offline data (`BC-002`).
 - **Dependencies:** Depends on `DEC-001`, `DEC-002`, `DEC-004`, `DEC-010`.
-- **Approval Status:** `PENDING`
+- **Approval Status:** `APPROVED`
+- **Approval Evidence (`2026-12-09`):** Owner stated: *"DEC-012: Approved Option A1 (age/guardian consent acknowledgement, explicit parent-operated Student Mode via parent Google account, Arabic recording/retention notice, strict cloud data minimization) and Option B1 (self-service in-app "حذف حسابي السحابي" deleting cloud audio/account/links while preserving local offline SQLite teacher data)."*
