@@ -99,6 +99,7 @@ class SettingsScreen extends ConsumerWidget {
                     enabled: true,
                     onTap: () async {
                       final dir = await _backupsDir();
+                      if (!context.mounted) return;
                       final picked = await _pickBackupFile(context, dir);
                       if (picked == null) return;
                       await _shareBackup(picked);
@@ -112,6 +113,7 @@ class SettingsScreen extends ConsumerWidget {
                     enabled: true,
                     onTap: () async {
                       final dir = await _backupsDir();
+                      if (!context.mounted) return;
                       final picked = await _pickBackupFile(context, dir);
                       if (picked == null || !context.mounted) return;
                       final modified = (await picked.stat()).modified;
