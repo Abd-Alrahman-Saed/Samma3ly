@@ -6,7 +6,7 @@
 - **Approved BRD Version:** `1.0.0-approved` (`FROZEN`)
 - **Approved Architecture Version:** Gate C Frozen + `v1.0.1` Review Errata (`2026-12-09`)
 - **Current Stage:** IMPLEMENTING
-- **Next Eligible Task:** T-003 (dependencies and online core)
+- **Next Eligible Task:** T-004 (reference data)
 
 > **Cross-Session Rule:** Every coding agent MUST update this tracker when starting a task (`IN_PROGRESS`), encountering a blocker (`BLOCKED` with reason & unblock condition), or completing a task (`DONE` with objective verification evidence & commit SHA). Never mark a blocked or unverified task `DONE`.
 
@@ -51,9 +51,9 @@ Allowed Statuses: `PENDING`, `IN_PROGRESS`, `BLOCKED`, `IN_REVIEW`, `DONE`.
 | Task ID | Phase | Task Title | Dependencies | Manual Prereqs | Status | Commit SHA | Verification Evidence |
 | :--- | :---: | :--- | :--- | :--- | :---: | :---: | :--- |
 | `T-001` | 0 | Reconcile Pre-Existing Golden Test Baseline & CI Hygiene | — | — | DONE | a21c8a7 | Windows Flutter 3.44.6, exact comparison, 197/197, clean analysis. Hosted CI pending. |
-| `T-002` | 0 | Prerequisite `BackupService` 5-Table & Transactional Hardening | `T-001` | — | DONE | 204717c | 6/6 in-memory backup cases, 203/203 full suite, clean analysis. |
-| `T-003` | 0 | Core Online Config, Extended `AppError`, SVG Icons & Dependencies | `T-001` | — | IN_PROGRESS | — | Dependency resolution pending. |
-| `T-004` | 0 | Canonical 604-Page & 240-Quarter Madinah Hafs Datasets | `T-001` | — | `PENDING` | — | — |
+| `T-002` | 0 | Prerequisite `BackupService` 5-Table & Transactional Hardening | `T-001` | — | DONE | 204717c, 8ee841d | 6/6 in-memory backup cases, 203/203 full suite, clean analysis. |
+| `T-003` | 0 | Core Online Config, Extended `AppError`, SVG Icons & Dependencies | `T-001` | — | DONE | 8213063 + core in this change | Scoped generation, 26/26 focused, 206/206 full, clean analysis. Debug APK passed at dependency step. |
+| `T-004` | 0 | Canonical 604-Page & 240-Quarter Madinah Hafs Datasets | `T-001` | — | IN_PROGRESS | — | Checking Madinah page and quarter boundaries. |
 | **`CP-0`** | **0** | **Phase 0 Integration & Independent Review Checkpoint** | `T-001`–`T-004` | — | `PENDING` | — | — |
 | `T-005` | 1 | Local Drift `v11` Migration & `SchemaVerifier` (`v1..v11`) | `T-002`,`T-003`,`T-004` | — | `PENDING` | — | — |
 | `T-006` | 1 | Supabase CLI Setup & Core SQL Migrations `0001`–`0004` | `T-004` | `MAN-001` | `PENDING` | — | — |

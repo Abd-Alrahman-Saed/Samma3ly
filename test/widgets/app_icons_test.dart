@@ -7,6 +7,12 @@ import 'package:quran_mobile/core/icons/app_icons.dart';
 
 void main() {
   final icons = <String, String>{
+    'microphone': AppIcons.microphone,
+    'play': AppIcons.play,
+    'pause': AppIcons.pause,
+    'stop': AppIcons.stop,
+    'send': AppIcons.send,
+    'cloud': AppIcons.cloud,
     'book': AppIcons.book,
     'person': AppIcons.person,
     'people': AppIcons.people,

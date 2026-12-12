@@ -132,6 +132,14 @@ class AppIcons {
       '<circle cx="7" cy="12" r="2" fill="none" stroke="#000" stroke-width="1.9"/>'
       '<circle cx="17" cy="18" r="2" fill="none" stroke="#000" stroke-width="1.9"/>';
 
+  // Online recitation controls.
+  static const microphone = '<path d="M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zM5 10v1a7 7 0 0 0 14 0v-1M12 18v4M9 22h6" fill="none" stroke="#000" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>';
+  static const play = '<path d="M6 3.5 20 12 6 20.5Z" fill="none" stroke="#000" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>';
+  static const pause = '<path d="M8 4v16M16 4v16" fill="none" stroke="#000" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>';
+  static const stop = '<path d="M5 5h14v14H5z" fill="none" stroke="#000" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>';
+  static const send = '<path d="M3 4l18 8-18 8 3-8zM6 12h15" fill="none" stroke="#000" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>';
+  static const cloud = '<path d="M6 18a4.5 4.5 0 0 1-.4-9A6.5 6.5 0 0 1 18 8a5 5 0 0 1 0 10z" fill="none" stroke="#000" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>';
+
   static const admin = person; // نفس أيقونة الشخص — شاشة الإعداد الأولي
 
   // ثلاث نقاط أفقية — تبويب "المزيد" في الشريط السفلي (بند 3.7)
