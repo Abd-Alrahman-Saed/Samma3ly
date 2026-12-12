@@ -8,6 +8,8 @@ part 'juz_quarter_progress_dao.g.dart';
 class JuzQuarterProgressDao extends DatabaseAccessor<AppDatabase> with _$JuzQuarterProgressDaoMixin {
   JuzQuarterProgressDao(super.db);
 
+  Future<List<JuzQuarterProgressData>> getAll() => select(juzQuarterProgress).get();
+
   /// كل الأرباع المحفوظة لطالب، كأزواج (رقم الجزء، رقم الربع).
   Future<Set<(int juz, int quarter)>> getCompletedByStudent(int studentId) async {
     final rows = await (select(juzQuarterProgress)..where((t) => t.studentId.equals(studentId))).get();

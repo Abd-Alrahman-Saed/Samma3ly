@@ -13,6 +13,9 @@ class GroupDao extends DatabaseAccessor<AppDatabase> with _$GroupDaoMixin {
 
   // Groups
   Future<List<Group>> getAll() => select(groups).get();
+  Future<List<GroupMember>> getAllMembers() => select(groupMembers).get();
+  Future<List<GroupScheduleSlot>> getAllSlots() => select(groupScheduleSlots).get();
+  Future<List<ScheduleException>> getAllExceptions() => select(scheduleExceptions).get();
 
   Future<Group?> getById(int id) => (select(groups)..where((t) => t.id.equals(id))).getSingleOrNull();
 

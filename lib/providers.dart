@@ -129,6 +129,8 @@ final weeklyCalendarServiceProvider = Provider<WeeklyCalendarService>(
 );
 
 final backupServiceProvider = Provider<BackupService>((ref) => BackupService(
+  groupDao: ref.watch(groupDaoProvider),
+  juzQuarterProgressDao: ref.watch(juzQuarterProgressDaoProvider),
   db: ref.watch(appDatabaseProvider),
   userDao: ref.watch(userDaoProvider),
   studentDao: ref.watch(studentDaoProvider),
