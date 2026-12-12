@@ -3,7 +3,10 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_mobile/core/utils/quran_utils.dart';
+import 'package:quran_mobile/data/local/database/seeds/juz_quarter_seed.dart';
 import 'package:quran_mobile/data/local/database/seeds/mushaf_page_seed.dart';
+
+import '../../../helpers/test_database.dart';
 
 void verifySegments(List<List<int>> rows, int total, String digest) {
   var unit = 0;
@@ -44,5 +47,27 @@ void main() {
     expect(mushafPageSeed.take(2), [(1, 1, 1, 1, 7), (2, 1, 2, 1, 5)]);
     expect(mushafPageSeed.where((r) => r.$1 == 604),
         [(604, 1, 112, 1, 4), (604, 2, 113, 1, 5), (604, 3, 114, 1, 6)]);
+  });
+
+  test('240 consecutive quarters match all 30 seeded Juz starts', () async {
+    verifySegments([
+      for (final r in juzQuarterSeed) [r.$1, r.$2, r.$3, r.$4, r.$5, r.$6, r.$7]
+    ], 240, 'ebc17056090c277072c8da22d1d31926edbb44f76e5854fc3193c96e2fd57f1b');
+    final db = openTestDatabase();
+    addTearDown(db.close);
+    final ranges = await db.select(db.juzSurahRanges).get();
+    final starts = <int, (int, int)>{};
+    for (final r in juzQuarterSeed) {
+      expect(r.$2, (r.$1 - 1) ~/ 8 + 1);
+      expect(r.$3, (r.$1 - 1) % 8 + 1);
+      if (r.$3 == 1 && r.$4 == 1) starts[r.$2] = (r.$5, r.$6);
+    }
+    expect(starts, hasLength(30));
+    for (var j = 1; j <= 30; j++) {
+      final first = ranges
+          .where((r) => r.juzNumber == j)
+          .reduce((a, b) => a.surahId < b.surahId ? a : b);
+      expect(starts[j], (first.surahId, first.fromAyah), reason: 'Juz $j');
+    }
   });
 }
