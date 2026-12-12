@@ -26,7 +26,7 @@ android {
         // حقيقي، وإلا اعتبره أندرويد تطبيقاً مختلفاً تماماً (يفرض حذف
         // النسخة القديمة يدوياً، فتُفقَد بيانات المستخدم المحلية).
         applicationId = "com.samma3ly.app"
-        minSdk = flutter.minSdkVersion
+        minSdk = maxOf(flutter.minSdkVersion, 23)
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName

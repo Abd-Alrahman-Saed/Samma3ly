@@ -19,6 +19,18 @@ dependencies:
   # Navigation
   go_router: ^14.2.0
 
+  # Online recitation
+  supabase_flutter: ^2.10.0
+  google_sign_in: ^7.0.0
+  record: ^6.2.0
+  just_audio: ^0.9.46
+  audio_session: ^0.1.25
+  firebase_core: ^3.10.0
+  firebase_messaging: ^15.2.0
+  permission_handler: ^11.4.0
+  connectivity_plus: ^6.1.0
+  http: ^1.2.0
+
   # Database
   # Pinned exactly (not ^) to match drift_dev below — a drift_dev 2.34.0 /
   # drift 2.34.3 mismatch broke `drift_dev schema dump` (drift_dev's
