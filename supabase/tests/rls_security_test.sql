@@ -44,7 +44,7 @@ SELECT is((SELECT count(*) FROM pg_proc WHERE pronamespace = 'public'::regnamesp
   AND left(proname,9) = 'internal_' AND prosecdef AND 'search_path=public, pg_temp' = ANY(proconfig)
   AND has_function_privilege('service_role',oid,'EXECUTE')
   AND NOT has_function_privilege('anon',oid,'EXECUTE')
-  AND NOT has_function_privilege('authenticated',oid,'EXECUTE')),4::bigint,'service-only upload and accounting');
+  AND NOT has_function_privilege('authenticated',oid,'EXECUTE')),6::bigint,'service-only upload, accounting and lifecycle');
 SELECT is_empty($$SELECT proname FROM pg_proc WHERE pronamespace = 'private'::regnamespace
   AND has_function_privilege('authenticated',oid,'EXECUTE')$$,'private helpers inaccessible');
 

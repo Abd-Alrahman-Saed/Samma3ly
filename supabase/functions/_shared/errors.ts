@@ -1,6 +1,7 @@
 const messages: Record<string, string> = {
   UNAUTHENTICATED: "سجّل الدخول من جديد.",
   NO_ACTIVE_LINK: "لا يوجد ارتباط نشط بالمعلم.",
+  ALREADY_IN_REVIEW: "لا يمكن سحب هذا التسميع.",
   ACCESS_DENIED: "غير مسموح بالوصول لهذا التسجيل.",
   AUDIO_EXPIRED: "انتهت صلاحية التسجيل.",
   INVALID_PORTION: "راجع نطاق الآيات المحدد.",
@@ -32,6 +33,8 @@ export function databaseFailure(message: string, finalizing = false): never {
     throw new Failure(429, finalizing ? "QUOTA_EXCEEDED" : message);
   }
   const status: Record<string, number> = {
+    ACCESS_DENIED: 403,
+    ALREADY_IN_REVIEW: 409,
     NO_ACTIVE_LINK: 403,
     INTENT_NOT_FOUND: 404,
     OBJECT_NOT_FOUND: 404,
