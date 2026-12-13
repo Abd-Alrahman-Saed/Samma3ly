@@ -5,8 +5,8 @@
 - **Plan Version:** `1.0.0-approved` (`FROZEN`)
 - **Approved BRD Version:** `1.0.0-approved` (`FROZEN`)
 - **Approved Architecture Version:** Gate C Frozen + `v1.0.1` Review Errata (`2026-12-09`)
-- **Current Stage:** Phase 1 — T-005 DONE locally
-- **Next Eligible Task:** T-006 after MAN-001 is complete.
+- **Current Stage:** Phase 1 — CP-1 DONE locally
+- **Next Eligible Task:** Phase 2 T-011 and T-012.
 
 > **Cross-Session Rule:** Every coding agent MUST update this tracker when starting a task (`IN_PROGRESS`), encountering a blocker (`BLOCKED` with reason & unblock condition), or completing a task (`DONE` with objective verification evidence & commit SHA). Never mark a blocked or unverified task `DONE`.
 
@@ -28,7 +28,7 @@
 
 | Action ID | Summary | Classification | Earliest Needed | Status | Completed Date & Evidence |
 | :--- | :--- | :--- | :---: | :---: | :--- |
-| `MAN-001` | Local Docker Desktop, Supabase CLI & Deno | `OWNER_REQUIRED` / `AGENT_EXECUTABLE` | Phase 1 (`T-006`) | `PENDING` | — |
+| `MAN-001` | Local Docker Desktop, Supabase CLI & Deno | `OWNER_REQUIRED` / `AGENT_EXECUTABLE` | Phase 1 (`T-006`) | `COMPLETED` | 2026-12-13 Docker 29.9.3, Supabase CLI 2.122.1 (TOML), Deno 2.9.9 |
 | `MAN-002` | ≥2 Physical Android Devices available | `OWNER_REQUIRED` | Phase 4 (`T-019`) | `PENDING` | — |
 | `MAN-003` | Real-Device Tajweed Listening Sign-Off (`AC-015`, 32 vs 48 kbps) | `OWNER_REQUIRED` | Phase 4 (`T-019`) | `PENDING` | — |
 | `MAN-004` | Supabase Org & Free-Plan Project (`$0`, no card) | `OWNER_REQUIRED` | Phase 7 (`T-032`) | `PENDING` | — |
@@ -56,12 +56,12 @@ Allowed Statuses: `PENDING`, `IN_PROGRESS`, `BLOCKED`, `IN_REVIEW`, `DONE`.
 | `T-004` | 0 | Canonical 604-Page & 240-Quarter Madinah Hafs Datasets | `T-001` | — | DONE | fdb82e5, d5207a9 | Tanzil and AlQuran Cloud agreed on 604 pages and 240 quarters. 6/6 reference tests. SQL output verified against both digests. |
 | **`CP-0`** | **0** | **Phase 0 Integration & Independent Review Checkpoint** | `T-001`–`T-004` | — | DONE | 91c2bbe | Local integration passed (208/208). Owner waived independent review for CP-0 only on 2026-12-12. Hosted CI unverified. |
 | `T-005` | 1 | Local Drift `v11` Migration & `SchemaVerifier` (`v1..v11`) | `T-002`,`T-003`,`T-004` | — | DONE | 2649e56, 233aada, 14eea04, 7e979c4 | Drift v11, migrations 25/25, owner isolation and references 3/3, session regressions 39/39, full suite 231/231, clean analysis, debug APK PASS. |
-| `T-006` | 1 | Supabase CLI Setup & Core SQL Migrations `0001`–`0004` | `T-004` | `MAN-001` | `PENDING` | — | — |
-| `T-007` | 1 | Cloud RLS Policies, Storage Policies & Anti-Escalation (`0005`) | `T-006` | — | `PENDING` | — | — |
-| `T-008` | 1 | Cloud Atomic `SECURITY DEFINER` RPCs (`0006` — 11 RPCs) | `T-007` | — | `PENDING` | — | — |
-| `T-009` | 1 | Automated `pgTAP` RLS, Storage & RPC Security Denial Suite | `T-008` | — | `PENDING` | — | — |
-| `T-010` | 1 | Edge Fns: `initiate-upload`, `finalize-submission`, `get-audio-url` | `T-008` | `MAN-001` | `PENDING` | — | — |
-| **`CP-1`** | **1** | **Phase 1 Schema & Security Review Checkpoint (`AC-027`)** | `T-005`–`T-010` | — | `PENDING` | — | — |
+| `T-006` | 1 | Supabase CLI Setup & Core SQL Migrations `0001`–`0004` | `T-004` | `MAN-001` | DONE | 2b217c4 | Local start and reset PASS. 18 tables, 114 surahs, 604 pages and 240 quarters matched, profile and bucket checks passed. |
+| `T-007` | 1 | Cloud RLS Policies, Storage Policies & Anti-Escalation (`0005`) | `T-006` | — | DONE | c22463b, cf4e2bc | 18/18 forced RLS, anon 0 privileges, notifications only, signed-only Storage writes. |
+| `T-008` | 1 | Cloud Atomic `SECURITY DEFINER` RPCs (`0006` — 11 RPCs) | `T-007` | — | DONE | 7ea0cca, cf4e2bc, e0ffc10 | 11 authenticated RPCs and 4 service-only helpers verified with fixed search paths. Behavioral coverage in T-009 and T-010. |
+| `T-009` | 1 | Automated `pgTAP` RLS, Storage & RPC Security Denial Suite | `T-008` | — | DONE | cf4e2bc, e0ffc10 | Local pgTAP 216/216 and two concurrent database tests PASS. |
+| `T-010` | 1 | Edge Fns: `initiate-upload`, `finalize-submission`, `get-audio-url` | `T-008` | `MAN-001` | DONE | bf6cedb, e0ffc10 | Local Deno 2/2 and 9 steps PASS. Direct PUT, signed TUS, replay denial, storage deletion, recovery, quotas, TTL and participant access. See Amendment 001. |
+| **`CP-1`** | **1** | **Phase 1 Schema & Security Review Checkpoint (`AC-027`)** | `T-005`–`T-010` | — | DONE | e0ffc10 | INDEPENDENT AI REVIEW PASS. Migration 25/25, Flutter 233/233, pgTAP 216/216, concurrency 2/2, Deno 2/2 with 9 steps. |
 | `T-011` | 2 | Edge Fn `lifecycle-action` (Withdraw, Terminate, Account Delete) | `T-010` | — | `PENDING` | — | — |
 | `T-012` | 2 | Edge Fn `dispatch-push` (FCM HTTP v1 Metadata-Only) | `T-010` | — | `PENDING` | — | — |
 | `T-013` | 2 | Edge Fn `retention-sweep`, `0007_pg_cron` & GH Actions Ops | `T-011`,`T-012` | — | `PENDING` | — | — |
@@ -126,3 +126,17 @@ Allowed Statuses: `PENDING`, `IN_PROGRESS`, `BLOCKED`, `IN_REVIEW`, `DONE`.
 | 2026-12-12 | Codex | feat/online-recitation-phase-0 | CP-0 | DONE | Owner directed local finalization of 91c2bbe without independent review. T-005 is eligible. No merge or publication. |
 | 2026-12-13 | Codex | feat/online-recitation-phase-1 | T-005 | IN_REVIEW | Local Windows verification at 14eea04. Owner confirmed ADR-004, nullable onlineSubmissionId and non-null source defaulting to local. Schema generation, direct v1–v10 upgrades to v11, rollback, isolation, ordered backup and offline tests passed. Debug APK built with existing record_android Kotlin warning. Hosted CI, iOS and real-device upgrade unverified. Human review pending. |
 | 2026-12-13 | Codex | feat/online-recitation-phase-1 | T-005 | DONE | Owner approved Gate C at 7e979c4 and local finalization. No publication. T-006 requires MAN-001. Docker daemon reachable, Supabase CLI and Deno not found on PATH. |
+| 2026-12-13 | Codex | feat/online-recitation-phase-1 | T-006 | IN_PROGRESS | MAN-001 version checks PASS at c875b45. Local Docker only. |
+| 2026-12-13 | Codex | feat/online-recitation-phase-1 | T-006 | DONE | 2b217c4 Local start and reset PASS. 18 tables, 114 surahs, 604 pages and 240 quarters matched, profile and bucket checks passed. |
+| 2026-12-13 | Codex | feat/online-recitation-phase-1 | T-007 | IN_PROGRESS | — Apply and verify forced RLS and Storage policies. |
+| 2026-12-13 | Codex | feat/online-recitation-phase-1 | CP-1 | IN_PROGRESS | 87c2167 Multi-segment editor regression covered. INDEPENDENT AI REVIEW passed on correction. Scoped generation, analysis, migration 25/25, Flutter 233/233 and debug APK PASS. |
+| 2026-12-13 | Codex | feat/online-recitation-phase-1 | T-007 | DONE | c22463b Reset PASS, 18/18 forced RLS, anon 0 privileges, notifications only, 3 Storage policies. Denial suite follows in T-009. |
+| 2026-12-13 | Codex | feat/online-recitation-phase-1 | T-008 | IN_PROGRESS | — Implement and verify atomic RPCs and notification dispatch. |
+| 2026-12-13 | Codex | feat/online-recitation-phase-1 | T-008 | DONE | 7ea0cca Local reset PASS, 11 authenticated RPCs and 3 service-only helpers verified with fixed search paths. Behavioral coverage in T-009 and T-010. |
+| 2026-12-13 | Codex | feat/online-recitation-phase-1 | T-009 | IN_PROGRESS | — Verify role and lifecycle denials with pgTAP. |
+| 2026-12-13 | Codex | feat/online-recitation-phase-1 | T-010 | IN_PROGRESS | — Exercise upload and playback alongside T-009. |
+| 2026-12-13 | Codex | feat/online-recitation-phase-1 | T-009 | IN_REVIEW | cf4e2bc, e0ffc10 Local pgTAP 216/216 and two concurrent database tests PASS after reset. |
+| 2026-12-13 | Codex | feat/online-recitation-phase-1 | T-010 | IN_REVIEW | bf6cedb, e0ffc10 Local Deno 2/2 and 9 steps PASS including signed TUS, idempotency, recovery, quotas and access. |
+| 2026-12-13 | Codex | feat/online-recitation-phase-1 | T-009 | DONE | cf4e2bc, e0ffc10 Local pgTAP 216/216 and two concurrent database tests PASS. |
+| 2026-12-13 | Codex | feat/online-recitation-phase-1 | T-010 | DONE | bf6cedb, e0ffc10 Local Deno 2/2 and 9 steps PASS. Direct PUT, signed TUS, replay denial, storage deletion, recovery, quotas, TTL and participant access. See Amendment 001. |
+| 2026-12-13 | Codex | feat/online-recitation-phase-1 | CP-1 | DONE | OWNER-DELEGATED AUTONOMOUS DECISION. INDEPENDENT AI REVIEW passed on e0ffc10. Local reset 0001–0006 and row parity PASS, 18 forced RLS tables, 11 user RPCs and 4 service-only helpers. Flutter analysis clean, 25/25 migrations, 233/233 tests, Android debug APK PASS. pgTAP 216/216, concurrency 2/2, Deno 2/2 with 9 steps including 7 MiB signed TUS and HEAD resume. [Amendment 001](AMENDMENT_001_UPLOAD.md) applies to FR-030 and T-022. Hosted CI, hosted services, iOS and physical devices not verified. |
