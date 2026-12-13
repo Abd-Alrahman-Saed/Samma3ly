@@ -152,6 +152,11 @@ class _CloudAccountSettingsSectionState
                 onPressed: _busy
                     ? null
                     : () async {
+                        // Activating Student role must pass through onboarding for DEC-012 guardian consent.
+                        if (!profile.isStudent) {
+                          context.push('/online/onboarding');
+                          return;
+                        }
                         setState(() => _busy = true);
                         try {
                           await ref

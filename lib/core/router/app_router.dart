@@ -55,6 +55,16 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         return null;
       }
 
+      if (location.startsWith('/online/teacher')) {
+        if (onlineProfile == null) {
+          return isLoggedIn ? '/settings' : '/setup';
+        }
+        if (!onlineProfile.isTeacher) {
+          return '/online/onboarding';
+        }
+        return null;
+      }
+
       if (location == '/setup') {
         if (isLoggedIn) return '/';
         if (onlineProfile != null) {

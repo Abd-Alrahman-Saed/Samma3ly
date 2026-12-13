@@ -17,6 +17,9 @@ import 'package:quran_mobile/online_providers.dart';
 import 'package:quran_mobile/providers.dart';
 
 class FakeRelationshipRepo implements RelationshipRepository {
+  FakeRelationshipRepo({this.failRespond = false});
+
+  final bool failRespond;
   final List<String> approvedLinkIds = [];
 
   @override
@@ -57,6 +60,9 @@ class FakeRelationshipRepo implements RelationshipRepository {
     required bool approve,
     String? reason,
   }) async {
+    if (failRespond) {
+      throw const AppError.network(message: 'simulated rpc failure');
+    }
     if (approve) approvedLinkIds.add(linkId);
     return TeacherStudentLink(
       id: linkId,
@@ -166,6 +172,54 @@ void main() {
       ),
       throwsA(isA<ConflictError>()),
     );
+
+    // Silent auto-create is rejected when createNew is false and no existingLocalStudentId is selected.
+    await expectLater(
+      svc.approveAndBindLocalStudent(link: otherLink),
+      throwsA(isA<ValidationError>()),
+    );
+
+    // Returning student cannot be silently forked via createNew: true.
+    await expectLater(
+      svc.approveAndBindLocalStudent(
+        link: pendingLink,
+        createNew: true,
+        newLocalStudentName: 'نسخة مكررة',
+      ),
+      throwsA(isA<ConflictError>()),
+    );
+  });
+
+  test('TS-017 regression: failed server approval leaves zero orphan local students', () async {
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+
+    final container = ProviderContainer(
+      overrides: [
+        appDatabaseProvider.overrideWithValue(db),
+        relationshipRepositoryProvider
+            .overrideWithValue(FakeRelationshipRepo(failRespond: true)),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    const link = TeacherStudentLink(
+      id: 'link-fail',
+      teacherId: 't-1',
+      studentId: 'cloud-fail',
+      status: LinkStatus.pending,
+    );
+
+    await expectLater(
+      container.read(relationshipApprovalServiceProvider).approveAndBindLocalStudent(
+            link: link,
+            createNew: true,
+            newLocalStudentName: 'طالب جديد',
+          ),
+      throwsA(isA<NetworkError>()),
+    );
+
+    expect(await container.read(studentDaoProvider).count(), 0);
   });
 
   testWidgets('TS-018: QuranPortionPicker resolves Page 604 multi-surah preview', (tester) async {

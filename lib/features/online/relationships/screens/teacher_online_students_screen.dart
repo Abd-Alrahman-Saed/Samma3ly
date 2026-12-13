@@ -85,7 +85,7 @@ class _TeacherOnlineStudentsScreenState
                   ),
                 ),
               const SizedBox(height: 10),
-              if (returning != null || unlinked.isNotEmpty) ...[
+              if (returning == null && unlinked.isNotEmpty) ...[
                 SwitchListTile(
                   value: createNew,
                   onChanged: (v) => setSheet(() => createNew = v),
@@ -103,18 +103,22 @@ class _TeacherOnlineStudentsScreenState
                       DropdownMenuItem(
                         value: returning.id,
                         child: Text('${returning.fullName} (سجل سابق)'),
-                      ),
-                    for (final s in unlinked)
-                      DropdownMenuItem(
-                        value: s.id,
-                        child: Text(s.fullName),
-                      ),
+                      )
+                    else
+                      for (final s in unlinked)
+                        DropdownMenuItem(
+                          value: s.id,
+                          child: Text(s.fullName),
+                        ),
                   ],
-                  onChanged: (v) => setSheet(() => selectedLocalId = v),
+                  onChanged: returning != null
+                      ? null
+                      : (v) => setSheet(() => selectedLocalId = v),
                 ),
               ] else ...[
                 TextField(
                   controller: nameCtrl,
+                  onChanged: (_) => setSheet(() {}),
                   decoration: const InputDecoration(
                     labelText: 'اسم الطالب المحلي الجديد',
                   ),
@@ -122,7 +126,10 @@ class _TeacherOnlineStudentsScreenState
               ],
               const SizedBox(height: 16),
               ElevatedButton(
-                onPressed: () => Navigator.pop(ctx, true),
+                onPressed: ((createNew && nameCtrl.text.trim().isNotEmpty) ||
+                        (!createNew && selectedLocalId != null))
+                    ? () => Navigator.pop(ctx, true)
+                    : null,
                 child: const Text('تأكيد القبول والربط'),
               ),
             ],
@@ -141,6 +148,7 @@ class _TeacherOnlineStudentsScreenState
       await approvalSvc.approveAndBindLocalStudent(
         link: link,
         existingLocalStudentId: createNew ? null : selectedLocalId,
+        createNew: createNew,
         newLocalStudentName: createNew ? nameCtrl.text.trim() : null,
       );
       ref.invalidate(teacherRelationshipsProvider);

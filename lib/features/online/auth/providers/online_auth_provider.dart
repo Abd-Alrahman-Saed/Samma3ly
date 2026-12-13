@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../domain/entities/online/online_profile.dart';
 import '../../../../online_providers.dart';
+import '../../../auth/providers/auth_provider.dart';
 
 class OnlineAuthNotifier extends StateNotifier<AsyncValue<OnlineProfile?>> {
   OnlineAuthNotifier(this._ref) : super(const AsyncValue.data(null)) {
@@ -58,6 +59,9 @@ class OnlineAuthNotifier extends StateNotifier<AsyncValue<OnlineProfile?>> {
         );
     if (mounted) {
       state = AsyncValue.data(profile);
+      if (isTeacher) {
+        _ref.invalidate(authStateProvider);
+      }
       final targetMode = isStudent && !isTeacher
           ? AppMode.onlineStudent
           : AppMode.onlineTeacher;
@@ -76,6 +80,9 @@ class OnlineAuthNotifier extends StateNotifier<AsyncValue<OnlineProfile?>> {
         );
     if (mounted) {
       state = AsyncValue.data(profile);
+      if (isTeacher == true) {
+        _ref.invalidate(authStateProvider);
+      }
     }
     return profile;
   }

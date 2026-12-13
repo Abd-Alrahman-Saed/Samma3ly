@@ -53,17 +53,46 @@ class RelationshipApprovalService {
   }
 
   /// Approves [link] on server and binds 1-to-1 to either [existingLocalStudentId]
-  /// or a newly created local student named [newLocalStudentName].
-  /// Never uploads local student PII (phone/address) to cloud (`NFR-009`).
+  /// or (when [createNew] is true) a newly created local student named [newLocalStudentName].
+  /// Validates preconditions BEFORE server approval and inserts new local rows
+  /// AFTER server approval so failed RPCs leave zero orphan students (`RULE-006`, `NFR-009`).
   Future<TeacherStudentLink> approveAndBindLocalStudent({
     required TeacherStudentLink link,
     int? existingLocalStudentId,
+    bool createNew = false,
     String? newLocalStudentName,
   }) async {
     final studentDao = ref.read(studentDaoProvider);
-    int localId;
+    final returning = await studentDao.findByCloudStudentId(link.studentId);
 
-    if (existingLocalStudentId != null) {
+    // Pre-validate before calling server RPC.
+    int? targetLocalId;
+    String? validatedNewName;
+
+    if (returning != null) {
+      if (createNew ||
+          (existingLocalStudentId != null &&
+              existingLocalStudentId != returning.id)) {
+        throw const AppError.conflict(
+          message:
+              'هذا الطالب مرتبط سابقاً بسجل محلي موجود؛ يرجى إعادة ربطه بنفس السجل.',
+        );
+      }
+      targetLocalId = returning.id;
+    } else if (createNew) {
+      final trimmed = (newLocalStudentName ?? '').trim();
+      if (trimmed.isEmpty) {
+        throw const AppError.validation(
+          message: 'يرجى إدخال اسم الطالب المحلي الجديد.',
+        );
+      }
+      validatedNewName = trimmed;
+    } else {
+      if (existingLocalStudentId == null) {
+        throw const AppError.validation(
+          message: 'يرجى اختيار طالب محلي أو تفعيل خيار إنشاء طالب جديد.',
+        );
+      }
       final existing = await studentDao.getById(existingLocalStudentId);
       if (existing == null) {
         throw const AppError.validation(message: 'الطالب المحلي غير موجود.');
@@ -74,27 +103,23 @@ class RelationshipApprovalService {
           message: 'هذا الطالب المحلي مرتبط بالفعل بحساب سحابي آخر.',
         );
       }
-      localId = existing.id;
-    } else {
-      final trimmed = (newLocalStudentName ?? link.studentDisplayName ?? '').trim();
-      if (trimmed.isEmpty) {
-        throw const AppError.validation(
-          message: 'يرجى اختيار طالب محلي أو إدخال اسم طالب جديد.',
-        );
-      }
-      localId = await studentDao.insert(
-        StudentsCompanion.insert(
-          fullName: trimmed,
-          age: 0,
-          phone: '',
-          address: '',
-        ),
-      );
+      targetLocalId = existing.id;
     }
 
+    // Approve on server first so failed RPC never leaves an orphan local student.
     final approved = await ref
         .read(relationshipRepositoryProvider)
         .respondConnectionRequest(linkId: link.id, approve: true);
+
+    final localId = targetLocalId ??
+        await studentDao.insert(
+          StudentsCompanion.insert(
+            fullName: validatedNewName!,
+            age: 0,
+            phone: '',
+            address: '',
+          ),
+        );
 
     await studentDao.linkCloudStudent(
       localStudentId: localId,

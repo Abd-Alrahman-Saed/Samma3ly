@@ -190,7 +190,7 @@ class SupabaseRelationshipRepo implements RelationshipRepository {
       if (status != null) {
         query = query.eq('status', status.name);
       }
-      final rows = await query.order('created_at', ascending: false);
+      final rows = await query.order('requested_at', ascending: false);
       return rows.map<TeacherStudentLink>(_linkFromRow).toList();
     } catch (e) {
       throw SupabaseErrorMapper.map(e);
@@ -209,7 +209,7 @@ class SupabaseRelationshipRepo implements RelationshipRepository {
           )
           .eq('student_id', uid)
           .inFilter('status', ['active', 'pending'])
-          .order('created_at', ascending: false)
+          .order('requested_at', ascending: false)
           .limit(1)
           .maybeSingle();
       if (row == null) return null;
@@ -230,7 +230,7 @@ class SupabaseRelationshipRepo implements RelationshipRepository {
             '*, student:profiles!teacher_student_links_student_id_fkey(display_name), teacher:profiles!teacher_student_links_teacher_id_fkey(display_name)',
           )
           .eq('student_id', uid)
-          .order('created_at', ascending: false);
+          .order('requested_at', ascending: false);
       return rows.map<TeacherStudentLink>(_linkFromRow).toList();
     } catch (e) {
       throw SupabaseErrorMapper.map(e);
@@ -254,11 +254,11 @@ class SupabaseRelationshipRepo implements RelationshipRepository {
       teacherDisplayName: teacherMap?['display_name'] as String?,
       rejectionReason: row['rejection_reason'] as String?,
       endedBy: row['ended_by'] as String?,
-      createdAt: row['created_at'] != null
-          ? DateTime.tryParse(row['created_at'] as String)
+      createdAt: row['requested_at'] != null
+          ? DateTime.tryParse(row['requested_at'] as String)
           : null,
-      approvedAt: row['approved_at'] != null
-          ? DateTime.tryParse(row['approved_at'] as String)
+      approvedAt: status == LinkStatus.active && row['responded_at'] != null
+          ? DateTime.tryParse(row['responded_at'] as String)
           : null,
       endedAt: row['ended_at'] != null
           ? DateTime.tryParse(row['ended_at'] as String)

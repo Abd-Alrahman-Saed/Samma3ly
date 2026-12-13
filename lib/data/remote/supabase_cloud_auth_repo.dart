@@ -1,7 +1,9 @@
+import 'package:drift/drift.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/errors/app_error.dart';
 import '../../domain/entities/online/online_profile.dart';
 import '../../domain/repositories/online/cloud_auth_repository.dart';
+import '../local/database/app_database.dart';
 import '../local/database/daos/audio_cache_dao.dart';
 import '../local/database/daos/recitation_draft_dao.dart';
 import '../local/database/daos/student_dao.dart';
@@ -135,9 +137,10 @@ class SupabaseCloudAuthRepo implements CloudAuthRepository {
         'display_name': trimmed,
         'is_teacher': isTeacher,
         'is_student': isStudent,
-        'is_minor_self_declared': isMinorSelfDeclared,
+        'is_minor': isMinorSelfDeclared,
+        'guardian_consent_confirmed': guardianConsentConfirmed,
         if (guardianConsentConfirmed)
-          'guardian_consent_confirmed_at': DateTime.now().toUtc().toIso8601String(),
+          'guardian_consent_at': DateTime.now().toUtc().toIso8601String(),
       };
       final row = await client
           .from('profiles')
@@ -146,12 +149,9 @@ class SupabaseCloudAuthRepo implements CloudAuthRepository {
           .select()
           .single();
 
-      // Link local offline teacher row if present and teacher role is active.
+      // Ensure a local teacher row exists and is linked when teacher role is active.
       if (isTeacher) {
-        final localUsers = await _userDao.getAll();
-        if (localUsers.isNotEmpty) {
-          await _userDao.setCloudUserId(localUsers.first.id, uid);
-        }
+        await _ensureLocalTeacherLinked(uid: uid, displayName: trimmed);
       }
 
       return _profileFromRow(row);
@@ -196,10 +196,10 @@ class SupabaseCloudAuthRepo implements CloudAuthRepository {
           .select()
           .single();
       if (isTeacher == true) {
-        final localUsers = await _userDao.getAll();
-        if (localUsers.isNotEmpty) {
-          await _userDao.setCloudUserId(localUsers.first.id, uid);
-        }
+        await _ensureLocalTeacherLinked(
+          uid: uid,
+          displayName: (row['display_name'] as String?) ?? 'معلم سمعلي',
+        );
       }
       return _profileFromRow(row);
     } catch (e) {
@@ -257,6 +257,26 @@ class SupabaseCloudAuthRepo implements CloudAuthRepository {
     await signOut();
   }
 
+  Future<void> _ensureLocalTeacherLinked({
+    required String uid,
+    required String displayName,
+  }) async {
+    final localUsers = await _userDao.getAll();
+    if (localUsers.isNotEmpty) {
+      await _userDao.setCloudUserId(localUsers.first.id, uid);
+    } else {
+      await _userDao.insert(
+        UsersCompanion.insert(
+          username: 'teacher',
+          passwordHash: 'cloud_google',
+          fullName: displayName,
+          role: const Value('teacher'),
+          cloudUserId: Value(uid),
+        ),
+      );
+    }
+  }
+
   OnlineProfile _profileFromRow(Map<String, dynamic> row) {
     return OnlineProfile(
       id: row['id'] as String,
@@ -264,9 +284,9 @@ class SupabaseCloudAuthRepo implements CloudAuthRepository {
       isTeacher: (row['is_teacher'] as bool?) ?? false,
       isStudent: (row['is_student'] as bool?) ?? false,
       isOperator: (row['is_operator'] as bool?) ?? false,
-      isMinorSelfDeclared: (row['is_minor_self_declared'] as bool?) ?? false,
-      guardianConsentConfirmedAt: row['guardian_consent_confirmed_at'] != null
-          ? DateTime.tryParse(row['guardian_consent_confirmed_at'] as String)
+      isMinorSelfDeclared: (row['is_minor'] as bool?) ?? false,
+      guardianConsentConfirmedAt: row['guardian_consent_at'] != null
+          ? DateTime.tryParse(row['guardian_consent_at'] as String)
           : null,
       createdAt: row['created_at'] != null
           ? DateTime.tryParse(row['created_at'] as String)

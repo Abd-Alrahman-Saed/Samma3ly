@@ -56,7 +56,9 @@ class SupabaseAssignmentRepo implements AssignmentRepository {
                 'is_full_surah': s.isFullSurah,
               },
           ],
-          'p_due_date': dueDate?.toUtc().toIso8601String().split('T').first,
+          'p_due_date': dueDate == null
+              ? null
+              : '${dueDate.year.toString().padLeft(4, '0')}-${dueDate.month.toString().padLeft(2, '0')}-${dueDate.day.toString().padLeft(2, '0')}',
           'p_instructions': instructions?.trim().isEmpty == true
               ? null
               : instructions?.trim(),
