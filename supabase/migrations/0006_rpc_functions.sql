@@ -661,7 +661,14 @@ BEGIN
       expected_size_bytes,duration_sec,metadata_json) VALUES (i.client_submission_id,i.student_id,
       i.teacher_id,i.link_id,i.storage_path,i.expected_size_bytes,i.duration_sec,i.metadata_json);
   ELSIF i.status <> 'uploading' OR i.expires_at <= now() THEN
-    UPDATE upload_intents SET status = 'uploading', expires_at = now() + interval '24 hours'
+    -- An earlier quarantine DELETE may still be in flight. Never let it
+    -- address the next generation of bytes for this idempotency key.
+    IF i.status = 'failed' THEN
+      i.storage_path := p_student_id::text || '/' || p_client_submission_id::text
+        || '-' || gen_random_uuid()::text || '.m4a';
+    END IF;
+    UPDATE upload_intents SET storage_path = i.storage_path, status = 'uploading',
+      expires_at = now() + interval '24 hours'
       WHERE client_submission_id = i.client_submission_id;
   END IF;
   RETURN jsonb_build_object('already_finalized',false,'storage_path',i.storage_path,

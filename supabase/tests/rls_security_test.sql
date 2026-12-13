@@ -226,8 +226,9 @@ UPDATE upload_intents SET expires_at = now() WHERE client_submission_id = pg_tem
 SELECT is(internal_prepare_upload(pg_temp.uid('student_a'),pg_temp.uid('expired'),
   64,5,pg_temp.val('metadata')::jsonb)->>'storage_path',pg_temp.val('expired_path'),'expired retry reuses identity');
 UPDATE upload_intents SET status = 'failed' WHERE client_submission_id = pg_temp.uid('expired');
-SELECT is(internal_prepare_upload(pg_temp.uid('student_a'),pg_temp.uid('expired'),
-  64,5,pg_temp.val('metadata')::jsonb)->>'storage_path',pg_temp.val('expired_path'),'cleaned failure retry');
+SELECT isnt(internal_prepare_upload(pg_temp.uid('student_a'),pg_temp.uid('expired'),
+  64,5,pg_temp.val('metadata')::jsonb)->>'storage_path',pg_temp.val('expired_path'),'failed retry rotates object path');
+SELECT pg_temp.keep('expired_path',storage_path) FROM upload_intents WHERE client_submission_id=pg_temp.uid('expired');
 UPDATE upload_intents SET expires_at = now() WHERE client_submission_id = pg_temp.uid('expired');
 UPDATE quota_config SET max_submissions_per_day = 1 WHERE id = 1;
 SELECT throws_ok($$SELECT internal_prepare_upload(pg_temp.uid('student_a'),pg_temp.uid('retake'),

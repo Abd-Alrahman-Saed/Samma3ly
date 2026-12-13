@@ -343,7 +343,7 @@ Deno.test("TS-010 local upload pipeline", async (t) => {
     await t.step(
       "Retry after interruption between quarantine and deletion",
       async () => {
-        const { body, path } = await upload(new Uint8Array(96));
+        const { body, path } = await upload(new Uint8Array(silence.length));
         const ids = {
           p_student_id: student.id,
           p_client_submission_id: body.client_submission_id,
@@ -368,14 +368,35 @@ Deno.test("TS-010 local upload pipeline", async (t) => {
           "Cleanup retry left an object",
         );
         const retry = await start(body);
-        check(retry.storage_path === path, "Retry lost upload identity");
+        const replacement = field(retry, "storage_path");
+        paths.push(replacement);
+        check(
+          replacement !== path &&
+            replacement.startsWith(
+              student.id + "/" + body.client_submission_id + "-",
+            ),
+          "Quarantined path reused",
+        );
+        const put = await send(field(retry, "signed_upload_url"), {
+          method: "PUT",
+          headers: { "Content-Type": "audio/mp4" },
+          body: silence,
+        });
+        await put.body?.cancel();
+        check(put.ok, "New generation upload");
+        const result = await finalize(body.client_submission_id);
+        check(!(await bucket.remove([path])).error, "Late deletion request");
+        const saved = data(
+          await bucket.download(replacement),
+          "New generation lost after late delete",
+        );
+        check(saved.size === silence.length, "Replacement size");
         data(
-          await admin.from("upload_intents").update({
-            expires_at: new Date(Date.now() - 1000).toISOString(),
-          })
-            .eq("client_submission_id", body.client_submission_id).select()
-            .single(),
-          "Expire test reservation",
+          await admin.from("recitation_submissions").delete().eq(
+            "id",
+            field(result, "submission_id"),
+          ).select("id").single(),
+          "Remove recovery fixture before quota tests",
         );
       },
     );
