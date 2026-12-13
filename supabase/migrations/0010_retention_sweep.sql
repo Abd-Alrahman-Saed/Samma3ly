@@ -69,7 +69,11 @@ BEGIN
     WHERE status IN ('submitted', 'in_review')
       AND audio_status = 'available'
       AND audio_expires_at > now()
-      AND reminder_stage < 45
+      AND (
+        (reminder_stage < 45 AND submitted_at <= now() - interval '45 days')
+        OR (reminder_stage < 14 AND submitted_at <= now() - interval '14 days')
+        OR (reminder_stage < 7 AND submitted_at <= now() - interval '7 days')
+      )
     ORDER BY submitted_at ASC
     LIMIT lim
     FOR UPDATE SKIP LOCKED
@@ -113,10 +117,15 @@ BEGIN
     SELECT client_submission_id, storage_path, status
     FROM upload_intents
     WHERE (status = 'uploading' AND expires_at <= now())
-       OR (status = 'failed' AND EXISTS (
-            SELECT 1 FROM storage.objects o
-            WHERE o.bucket_id = 'recitations' AND o.name = upload_intents.storage_path
-          ))
+       OR (status = 'failed'
+           AND EXISTS (
+             SELECT 1 FROM storage.objects o
+             WHERE o.bucket_id = 'recitations' AND o.name = upload_intents.storage_path
+           )
+           AND NOT EXISTS (
+             SELECT 1 FROM private.audio_deletions d
+             WHERE d.path = upload_intents.storage_path AND d.checked_at IS NULL
+           ))
     ORDER BY created_at ASC
     LIMIT lim
     FOR UPDATE SKIP LOCKED

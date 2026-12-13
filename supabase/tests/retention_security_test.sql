@@ -1,6 +1,6 @@
 BEGIN;
 SET LOCAL search_path = public, extensions, pg_temp;
-SELECT plan(6);
+SELECT plan(10);
 SET LOCAL ROLE authenticated;
 SELECT throws_ok('SELECT internal_retention_plan(50)', '42501', NULL, 'no authenticated retention plan');
 SELECT throws_ok('SELECT internal_retention_finish(''{}''::jsonb)', '42501', NULL, 'no authenticated retention finish');
@@ -9,5 +9,10 @@ SELECT throws_ok('SELECT private.prune_ops_logs()', '42501', NULL, 'no authentic
 SET LOCAL ROLE anon;
 SELECT throws_ok('SELECT internal_retention_plan(50)', '42501', NULL, 'no anon retention plan');
 SELECT throws_ok('SELECT internal_retention_finish(''{}''::jsonb)', '42501', NULL, 'no anon retention finish');
+SELECT throws_ok('SELECT private.invoke_retention_sweep()', '42501', NULL, 'no anon cron invoke');
+SELECT throws_ok('SELECT private.prune_ops_logs()', '42501', NULL, 'no anon log prune');
+SET LOCAL ROLE service_role;
+SELECT throws_ok('SELECT private.invoke_retention_sweep()', '42501', NULL, 'no service_role cron invoke');
+SELECT throws_ok('SELECT private.prune_ops_logs()', '42501', NULL, 'no service_role log prune');
 SELECT * FROM finish();
 ROLLBACK;

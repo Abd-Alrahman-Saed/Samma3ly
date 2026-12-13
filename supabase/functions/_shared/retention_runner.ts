@@ -1,4 +1,4 @@
-import { response } from "./errors.ts";
+import { errorResponse, response } from "./errors.ts";
 import { authorized } from "./internal.ts";
 import { rpc, storage } from "./supabase_admin.ts";
 
@@ -56,48 +56,52 @@ export async function runRetentionSweep(
     return response({ code: "INVALID_REQUEST" }, 422);
   }
 
-  const plan = await deps.callRpc("internal_retention_plan", {
-    p_batch_limit: batchLimit,
-  }) as RetentionPlan;
+  try {
+    const plan = await deps.callRpc("internal_retention_plan", {
+      p_batch_limit: batchLimit,
+    }) as RetentionPlan;
 
-  let deletedObjects = 0;
-  let deleteErrors = 0;
-  const attempted: string[] = [];
+    let deletedObjects = 0;
+    let deleteErrors = 0;
+    const attempted: string[] = [];
 
-  for (const path of plan.paths ?? []) {
-    try {
-      await deps.deletePath(path);
-      attempted.push(path);
-    } catch {
-      deleteErrors++;
+    for (const path of plan.paths ?? []) {
+      try {
+        await deps.deletePath(path);
+        attempted.push(path);
+      } catch {
+        deleteErrors++;
+      }
     }
-  }
 
-  if (attempted.length > 0) {
-    deletedObjects = await deps.callRpc("internal_confirm_deletion", {
-      p_paths: attempted,
-    }) as number;
-    if (deletedObjects < attempted.length) {
-      deleteErrors += attempted.length - deletedObjects;
+    if (attempted.length > 0) {
+      deletedObjects = await deps.callRpc("internal_confirm_deletion", {
+        p_paths: attempted,
+      }) as number;
+      if (deletedObjects < attempted.length) {
+        deleteErrors += attempted.length - deletedObjects;
+      }
     }
+
+    const summary = {
+      evaluated_expired: plan.evaluated_expired,
+      unevaluated_expired: plan.unevaluated_expired,
+      reminders_sent: plan.reminders_sent,
+      orphans_queued: plan.orphans_queued,
+      deleted_objects: deletedObjects,
+      delete_errors: deleteErrors,
+    };
+
+    const finish = await deps.callRpc("internal_retention_finish", {
+      p_summary: summary,
+    }) as RetentionFinish;
+
+    return response({
+      status: deleteErrors > 0 ? "partial" : "ok",
+      ...summary,
+      ...finish,
+    });
+  } catch (e) {
+    return errorResponse(e);
   }
-
-  const summary = {
-    evaluated_expired: plan.evaluated_expired,
-    unevaluated_expired: plan.unevaluated_expired,
-    reminders_sent: plan.reminders_sent,
-    orphans_queued: plan.orphans_queued,
-    deleted_objects: deletedObjects,
-    delete_errors: deleteErrors,
-  };
-
-  const finish = await deps.callRpc("internal_retention_finish", {
-    p_summary: summary,
-  }) as RetentionFinish;
-
-  return response({
-    status: deleteErrors > 0 ? "partial" : "ok",
-    ...summary,
-    ...finish,
-  });
 }

@@ -66,29 +66,29 @@ jobs:
     steps:
       - name: Verify backup secrets are configured
         env:
-          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          SUPABASE_DB_BACKUP_URL: ${{ secrets.SUPABASE_DB_BACKUP_URL }}
           BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
         run: |
-          if [ -z "$SUPABASE_DB_URL" ] || [ -z "$BACKUP_ENCRYPTION_KEY" ]; then
-            echo "Required secrets SUPABASE_DB_URL / BACKUP_ENCRYPTION_KEY are not configured."
+          if [ -z "$SUPABASE_DB_BACKUP_URL" ] || [ -z "$BACKUP_ENCRYPTION_KEY" ]; then
+            echo "Required secrets SUPABASE_DB_BACKUP_URL / BACKUP_ENCRYPTION_KEY are not configured."
             exit 1
           fi
 
-      - name: Install PostgreSQL 15 client tools
+      - name: Install PostgreSQL client tools
         run: |
           set -euo pipefail
           sudo apt-get update -qq
-          sudo apt-get install -y -qq postgresql-client-15 openssl
+          sudo apt-get install -y -qq postgresql-client openssl
 
       - name: Run pg_dump and encrypt with AES-256-CBC PBKDF2
         env:
-          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          SUPABASE_DB_BACKUP_URL: ${{ secrets.SUPABASE_DB_BACKUP_URL }}
           BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
         run: |
           set -euo pipefail
           STAMP=$(date -u +"%Y%m%dT%H%M%SZ")
           OUT_FILE="samma3ly-db-backup-${STAMP}.dump.enc"
-          pg_dump "$SUPABASE_DB_URL" \
+          pg_dump "$SUPABASE_DB_BACKUP_URL" \
             --format=custom \
             --no-owner \
             --no-acl \

@@ -243,6 +243,28 @@ Deno.test("TS-013 retention-sweep auth, expiry, reminders, orphans, 75% warning 
     );
 
     await t.step(
+      "Reminder batching does not starve newer submissions behind already-reminded rows",
+      async () => {
+        const newerDue = await submission(l, "submitted", {
+          submitted_at: days(7.5),
+          audio_expires_at: days(-52.5),
+        });
+        const res = await runRetentionSweep(
+          sweepRequest(secret, "POST", JSON.stringify({ batch_limit: 1 })),
+          secret,
+        );
+        check(res.status === 200, "Batch limit 1 sweep HTTP 200");
+        const report = await res.json();
+        check(report.reminders_sent === 1, "Newer due submission reminded");
+        check(
+          (await row("recitation_submissions", newerDue.sid))
+            .reminder_stage === 7,
+          "Newer submission advanced to stage 7 despite older stage-7/14 rows",
+        );
+      },
+    );
+
+    await t.step(
       "Trigger daily-deduped 75% storage warning for operators",
       async () => {
         // Lower storage_limit_bytes so remaining test blobs exceed 75%.
