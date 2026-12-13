@@ -5,11 +5,14 @@ import 'data/audio/record_audio_recorder_gateway.dart';
 import 'data/local/database/daos/audio_cache_dao.dart';
 import 'data/local/database/daos/quran_reference_dao.dart';
 import 'data/local/database/daos/recitation_draft_dao.dart';
+import 'data/remote/fcm_push_adapter.dart';
 import 'data/remote/google_oauth_adapter.dart';
 import 'data/remote/resumable_audio_uploader.dart';
 import 'data/remote/supabase_assignment_repo.dart';
 import 'data/remote/supabase_cloud_auth_repo.dart';
 import 'data/remote/supabase_evaluation_repo.dart';
+import 'data/remote/supabase_notification_repo.dart';
+import 'data/remote/supabase_realtime_manager.dart';
 import 'data/remote/supabase_relationship_repo.dart';
 import 'data/remote/supabase_submission_repo.dart';
 import 'data/repositories/online/local_recitation_draft_repo.dart';
@@ -19,6 +22,7 @@ import 'domain/repositories/online/audio_player_gateway.dart';
 import 'domain/repositories/online/audio_recorder_gateway.dart';
 import 'domain/repositories/online/cloud_auth_repository.dart';
 import 'domain/repositories/online/evaluation_repository.dart';
+import 'domain/repositories/online/online_notification_repository.dart';
 import 'domain/repositories/online/recitation_draft_repository.dart';
 import 'domain/repositories/online/relationship_repository.dart';
 import 'domain/repositories/online/submission_repository.dart';
@@ -53,6 +57,31 @@ final googleOAuthGatewayProvider = Provider<GoogleOAuthGateway>(
   (ref) => GoogleOAuthAdapter(),
 );
 
+final supabaseRealtimeManagerProvider = Provider<SupabaseRealtimeManager>((ref) {
+  final manager = SupabaseRealtimeManager()..attachLifecycleObserver();
+  ref.onDispose(() {
+    manager.dispose();
+  });
+  return manager;
+});
+
+final onlineNotificationRepositoryProvider =
+    Provider<OnlineNotificationRepository>(
+  (ref) => SupabaseNotificationRepo(
+    realtimeManager: ref.watch(supabaseRealtimeManagerProvider),
+  ),
+);
+
+final fcmPushAdapterProvider = Provider<FcmPushAdapter>((ref) {
+  final adapter = FcmPushAdapter(
+    notificationRepo: ref.watch(onlineNotificationRepositoryProvider),
+  );
+  ref.onDispose(() {
+    adapter.dispose();
+  });
+  return adapter;
+});
+
 final cloudAuthRepositoryProvider = Provider<CloudAuthRepository>(
   (ref) => SupabaseCloudAuthRepo(
     googleOAuth: ref.watch(googleOAuthGatewayProvider),
@@ -60,6 +89,10 @@ final cloudAuthRepositoryProvider = Provider<CloudAuthRepository>(
     studentDao: ref.watch(studentDaoProvider),
     draftDao: ref.watch(recitationDraftDaoProvider),
     audioCacheDao: ref.watch(audioCacheDaoProvider),
+    onBeforeSignOut: () async {
+      await ref.read(fcmPushAdapterProvider).unregisterCurrentToken();
+      await ref.read(supabaseRealtimeManagerProvider).syncUser(null);
+    },
   ),
 );
 

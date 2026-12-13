@@ -7,6 +7,12 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Apply Google Services ONLY when android/app/google-services.json is present
+// so local dev builds, offline APK builds, and CI succeed without Firebase config (FR-059 / T-030).
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 android {
     namespace = "com.samma3ly.app"
     compileSdk = flutter.compileSdkVersion

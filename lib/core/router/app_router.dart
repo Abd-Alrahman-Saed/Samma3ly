@@ -9,8 +9,10 @@ import 'package:quran_mobile/features/online/assignments/screens/teacher_assignm
 import 'package:quran_mobile/features/online/auth/screens/online_onboarding_screen.dart';
 import 'package:quran_mobile/features/online/auth/screens/student_shell_screens.dart';
 import 'package:quran_mobile/features/online/evaluation/screens/teacher_evaluation_screen.dart';
+import 'package:quran_mobile/features/online/notifications/screens/notifications_screen.dart';
 import 'package:quran_mobile/features/online/recording/screens/student_recorder_screen.dart';
 import 'package:quran_mobile/features/online/relationships/screens/teacher_online_students_screen.dart';
+import 'package:quran_mobile/features/online/settings/operator_health_screen.dart';
 import 'package:quran_mobile/features/online/submissions/screens/student_evaluation_detail_screen.dart';
 import 'package:quran_mobile/features/online/submissions/screens/student_submissions_screen.dart';
 import 'package:quran_mobile/features/online/submissions/screens/submission_summary_screen.dart';
@@ -67,6 +69,20 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         }
         if (!onlineProfile.isTeacher) {
           return '/online/onboarding';
+        }
+        return null;
+      }
+
+      if (location == '/online/notifications') {
+        if (onlineProfile == null) {
+          return isLoggedIn ? '/settings' : '/setup';
+        }
+        return null;
+      }
+
+      if (location == '/online/operator-health') {
+        if (onlineProfile == null || !onlineProfile.isOperator) {
+          return isLoggedIn ? '/' : '/setup';
         }
         return null;
       }
@@ -145,10 +161,12 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/online/notifications',
         name: 'onlineNotifications',
-        builder: (_, __) => const OnlineSectionPlaceholderScreen(
-          title: 'الإشعارات السحابية',
-          subtitle: 'جميع تنبيهات التسميع والارتباط والتقييم.',
-        ),
+        builder: (_, __) => const NotificationsScreen(),
+      ),
+      GoRoute(
+        path: '/online/operator-health',
+        name: 'onlineOperatorHealth',
+        builder: (_, __) => const OperatorHealthScreen(),
       ),
       ShellRoute(
         builder: (_, state, child) =>

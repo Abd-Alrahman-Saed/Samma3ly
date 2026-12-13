@@ -65,8 +65,26 @@ class NotificationService {
 
   static final NotificationService instance = NotificationService._();
 
+  static const String onlinePushChannelId = 'samma3ly_online_push';
+  static const int onlinePushIdBase = 900000000;
+
   final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
   bool _initialized = false;
+  void Function(String payload)? _onSelectPayload;
+
+  /// Registers a callback invoked when the user taps a local notification
+  /// carrying a route payload (e.g., foreground online push notifications).
+  void setOnSelectPayload(void Function(String payload)? handler) {
+    _onSelectPayload = handler;
+  }
+
+  /// Computes a deterministic notification ID in the `900000000+` range
+  /// so online push notifications never collide with local review reminders
+  /// (`MemorizedRanges.id`) or `GroupNotificationPlanner` (`1,000,000+`).
+  static int onlinePushNotificationId(String key) {
+    final hash = key.hashCode & 0x05F5E0FF; // bounded < 100,000,000
+    return onlinePushIdBase + hash;
+  }
 
   Future<void> init() async {
     if (_initialized) return;
@@ -85,6 +103,12 @@ class NotificationService {
     );
     await _plugin.initialize(
       settings: const InitializationSettings(android: androidSettings, iOS: iosSettings),
+      onDidReceiveNotificationResponse: (response) {
+        final payload = response.payload;
+        if (payload != null && payload.isNotEmpty) {
+          _onSelectPayload?.call(payload);
+        }
+      },
     );
     _initialized = true;
   }
@@ -209,6 +233,37 @@ class NotificationService {
     );
     for (final entry in plan) {
       await _plugin.cancel(id: entry.id);
+    }
+  }
+
+  /// Displays a foreground online push notification on its dedicated channel
+  /// (`samma3ly_online_push`) using IDs in the `900000000+` range (`T-030`).
+  Future<void> showOnlinePushNotification({
+    required String dedupeKey,
+    required String title,
+    required String body,
+    String? routePayload,
+  }) async {
+    if (!_initialized) return;
+    try {
+      await _plugin.show(
+        id: onlinePushNotificationId(dedupeKey),
+        title: title,
+        body: body,
+        notificationDetails: const NotificationDetails(
+          android: AndroidNotificationDetails(
+            onlinePushChannelId,
+            'إشعارات التسميع الأونلاين',
+            channelDescription: 'تنبيهات التسميع والمهام والتقييمات السحابية',
+            importance: Importance.high,
+            priority: Priority.high,
+          ),
+          iOS: DarwinNotificationDetails(),
+        ),
+        payload: routePayload,
+      );
+    } catch (e) {
+      debugPrint('Failed to show online push notification: $e');
     }
   }
 }

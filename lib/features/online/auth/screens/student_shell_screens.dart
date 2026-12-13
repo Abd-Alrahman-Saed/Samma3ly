@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/mode_switcher_bar.dart';
+import '../../../../core/widgets/online_status_banner.dart';
 import '../../../../core/widgets/student_shell.dart';
+import '../../notifications/screens/notifications_screen.dart';
 import '../../relationships/widgets/student_connection_card.dart';
 import '../providers/online_auth_provider.dart';
 import '../widgets/cloud_account_settings_section.dart';
@@ -21,10 +24,35 @@ class StudentHomePlaceholderScreen extends ConsumerWidget {
           children: [
             const ModeSwitcherBar(),
             if (profile?.hasDualRole == true) const SizedBox(height: 12),
-            Text(
-              'مرحباً ${profile?.displayName ?? "يا طالب القرآن"}',
-              style: Theme.of(context).textTheme.headlineSmall,
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'مرحباً ${profile?.displayName ?? "يا طالب القرآن"}',
+                    style: Theme.of(context).textTheme.headlineSmall,
+                  ),
+                ),
+                InkWell(
+                  onTap: () => context.push('/online/notifications'),
+                  borderRadius: BorderRadius.circular(12),
+                  child: const Padding(
+                    padding: EdgeInsets.all(8),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.notifications_outlined,
+                          color: StudentShell.studentAccent,
+                        ),
+                        SizedBox(width: 4),
+                        UnreadNotificationBadge(),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
+            const OnlineStatusBanner(),
             const SizedBox(height: 8),
             Container(
               padding: const EdgeInsets.all(16),

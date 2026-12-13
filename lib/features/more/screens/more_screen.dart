@@ -5,6 +5,7 @@ import 'package:quran_mobile/core/icons/app_icons.dart';
 import 'package:quran_mobile/core/theme/app_colors.dart';
 import 'package:quran_mobile/core/widgets/mode_switcher_bar.dart';
 import 'package:quran_mobile/features/online/auth/providers/online_auth_provider.dart';
+import 'package:quran_mobile/features/online/notifications/screens/notifications_screen.dart';
 
 /// Item 3.7 (nav restructure) — the "المزيد" tab: everything that doesn't
 /// get one of the 4 primary tabs (اليوم/الحلقات/الطلاب/التقارير). None of
@@ -82,9 +83,18 @@ class _OnlineMoreSection extends ConsumerWidget {
         _MoreRow(
           icon: AppIcons.bell,
           label: 'الإشعارات السحابية',
+          trailing: const UnreadNotificationBadge(),
           onTap: () => context.push('/online/notifications'),
         ),
         const SizedBox(height: 8),
+        if (profile.isOperator) ...[
+          _MoreRow(
+            icon: AppIcons.chart,
+            label: 'صحة النظام السحابي',
+            onTap: () => context.push('/online/operator-health'),
+          ),
+          const SizedBox(height: 8),
+        ],
       ],
     );
   }
@@ -93,9 +103,15 @@ class _OnlineMoreSection extends ConsumerWidget {
 class _MoreRow extends StatelessWidget {
   final String icon;
   final String label;
+  final Widget? trailing;
   final VoidCallback onTap;
 
-  const _MoreRow({required this.icon, required this.label, required this.onTap});
+  const _MoreRow({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.trailing,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -113,6 +129,10 @@ class _MoreRow extends StatelessWidget {
               AppIcon(icon, size: 17, color: AppColors.primary),
               const SizedBox(width: 12),
               Expanded(child: Text(label, style: const TextStyle(fontFamily: 'Cairo', fontSize: 13.5, fontWeight: FontWeight.w700, color: AppColors.textPrimary))),
+              if (trailing != null) ...[
+                trailing!,
+                const SizedBox(width: 8),
+              ],
               const AppIcon(AppIcons.chevronLeft, size: 15, color: AppColors.textMuted),
             ],
           ),

@@ -147,6 +147,14 @@ class _CloudAccountSettingsSectionState
                     : const Text('تسجيل الدخول بحساب جوجل'),
               ),
           ] else ...[
+            if (profile.isOperator) ...[
+              OutlinedButton.icon(
+                onPressed: _busy ? null : () => context.push('/online/operator-health'),
+                icon: const Icon(Icons.monitor_heart_outlined, size: 18),
+                label: const Text('صحة النظام السحابي (المشغّل)'),
+              ),
+              const SizedBox(height: 8),
+            ],
             if (!profile.hasDualRole)
               OutlinedButton(
                 onPressed: _busy
