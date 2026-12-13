@@ -213,28 +213,31 @@ CREATE POLICY recitation_objects_select ON storage.objects
       WHERE i.student_id = (SELECT auth.uid()) AND i.storage_path = objects.name
         AND i.status = 'uploading' AND i.expires_at > now() AND l.status = 'active'));
 
+-- Signed PUT and TUS are authorized by Storage using a server-issued
+-- capability. An ordinary user JWT must never grant an alternative write path.
 DROP POLICY IF EXISTS recitation_objects_insert ON storage.objects;
-CREATE POLICY recitation_objects_insert ON storage.objects
-  FOR INSERT TO authenticated
-  WITH CHECK (bucket_id = 'recitations' AND (storage.foldername(name))[1] = (SELECT auth.uid())::text
-    AND EXISTS (
-      SELECT FROM public.upload_intents i JOIN public.teacher_student_links l ON l.id = i.link_id
-      WHERE i.student_id = (SELECT auth.uid()) AND i.storage_path = objects.name
-        AND i.status = 'uploading' AND i.expires_at > now() AND l.status = 'active'));
-
+CREATE POLICY recitation_objects_insert ON storage.objects AS RESTRICTIVE
+  FOR INSERT TO authenticated WITH CHECK (bucket_id <> 'recitations');
 DROP POLICY IF EXISTS recitation_objects_update ON storage.objects;
-CREATE POLICY recitation_objects_update ON storage.objects
-  FOR UPDATE TO authenticated
-  USING (bucket_id = 'recitations' AND (storage.foldername(name))[1] = (SELECT auth.uid())::text
-    AND EXISTS (
-      SELECT FROM public.upload_intents i JOIN public.teacher_student_links l ON l.id = i.link_id
-      WHERE i.student_id = (SELECT auth.uid()) AND i.storage_path = objects.name
-        AND i.status = 'uploading' AND i.expires_at > now() AND l.status = 'active'))
-  WITH CHECK (bucket_id = 'recitations' AND (storage.foldername(name))[1] = (SELECT auth.uid())::text
-    AND EXISTS (
-      SELECT FROM public.upload_intents i JOIN public.teacher_student_links l ON l.id = i.link_id
-      WHERE i.student_id = (SELECT auth.uid()) AND i.storage_path = objects.name
-        AND i.status = 'uploading' AND i.expires_at > now() AND l.status = 'active'));
+CREATE POLICY recitation_objects_update ON storage.objects AS RESTRICTIVE
+  FOR UPDATE TO authenticated USING (bucket_id <> 'recitations')
+  WITH CHECK (bucket_id <> 'recitations');
+
+-- Recheck after a concurrent publication. FK key-share alone does not
+-- serialize with an UPDATE of non-key columns such as status.
+CREATE OR REPLACE FUNCTION public.guard_draft_note() RETURNS trigger
+LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
+BEGIN
+  IF current_user = 'authenticated' THEN
+    PERFORM 1 FROM recitation_evaluations
+      WHERE id = NEW.evaluation_id AND teacher_id = auth.uid() AND status = 'draft' FOR SHARE;
+    IF NOT FOUND THEN RAISE insufficient_privilege USING MESSAGE = 'DRAFT_REQUIRED'; END IF;
+  END IF;
+  RETURN NEW;
+END $$;
+REVOKE ALL ON FUNCTION public.guard_draft_note() FROM PUBLIC, anon, authenticated;
+CREATE OR REPLACE TRIGGER trg_guard_draft_note BEFORE INSERT OR UPDATE ON public.evaluation_timestamp_notes
+  FOR EACH ROW EXECUTE FUNCTION public.guard_draft_note();
 
 DO $$
 BEGIN

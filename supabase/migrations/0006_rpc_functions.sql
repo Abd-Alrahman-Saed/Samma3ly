@@ -539,6 +539,8 @@ DECLARE
   attempt integer := 1;
   q quota_config;
   used bigint;
+  reserved bigint;
+  outstanding integer;
   daily integer;
   monthly integer;
   pending integer;
@@ -595,16 +597,29 @@ BEGIN
   END IF;
 
   SELECT cached_storage_bytes INTO STRICT used FROM ops_heartbeat WHERE id = 1 FOR UPDATE;
+  -- Signed transfers can consume the entire bucket per-object allowance.
+  -- Reserve that maximum, net of bytes already present, for every live path.
+  SELECT count(*) FILTER (WHERE u.student_id = i.student_id),
+    coalesce(sum(greatest(10485760 - coalesce((o.metadata->>'size')::bigint,0),0)),0)
+    INTO outstanding, reserved FROM upload_intents u LEFT JOIN storage.objects o
+      ON o.bucket_id = 'recitations' AND o.name = u.storage_path
+    WHERE u.status = 'uploading' AND u.expires_at > now()
+      AND u.client_submission_id <> i.client_submission_id;
+  SELECT greatest(used,coalesce(sum((metadata->>'size')::bigint),0)) INTO used
+    FROM storage.objects WHERE bucket_id = 'recitations';
+  IF NOT EXISTS (SELECT FROM storage.objects WHERE bucket_id = 'recitations' AND name = i.storage_path)
+    THEN reserved := reserved + 10485760; END IF;
   IF used * 100 >= q.storage_limit_bytes * q.circuit_breaker_pct
+    OR (used + reserved) * 100 > q.storage_limit_bytes * q.circuit_breaker_pct
     THEN RAISE EXCEPTION 'STORAGE_CIRCUIT_BREAKER'; END IF;
   SELECT count(*) FILTER (WHERE submitted_at >= date_trunc('day',now(),'UTC')),
     count(*) FILTER (WHERE submitted_at >= now() - interval '30 days'),
     count(*) FILTER (WHERE status IN ('submitted','in_review'))
     INTO daily, monthly, pending FROM recitation_submissions
     WHERE student_id = i.student_id AND status NOT IN ('withdrawn','cancelled');
-  IF daily >= q.max_submissions_per_day THEN RAISE EXCEPTION 'QUOTA_DAILY'; END IF;
-  IF monthly >= q.max_submissions_per_30d THEN RAISE EXCEPTION 'QUOTA_MONTHLY'; END IF;
-  IF pending >= q.max_pending_submissions THEN RAISE EXCEPTION 'QUOTA_PENDING'; END IF;
+  IF daily + outstanding >= q.max_submissions_per_day THEN RAISE EXCEPTION 'QUOTA_DAILY'; END IF;
+  IF monthly + outstanding >= q.max_submissions_per_30d THEN RAISE EXCEPTION 'QUOTA_MONTHLY'; END IF;
+  IF pending + outstanding >= q.max_pending_submissions THEN RAISE EXCEPTION 'QUOTA_PENDING'; END IF;
   RETURN attempt;
 END $$;
 
@@ -624,7 +639,10 @@ BEGIN
   IF FOUND THEN
     IF i.student_id IS DISTINCT FROM p_student_id OR i.metadata_json IS DISTINCT FROM p_metadata
       OR i.expected_size_bytes IS DISTINCT FROM p_size_bytes OR i.duration_sec IS DISTINCT FROM p_duration_sec
-      OR i.status <> 'uploading' OR i.expires_at <= now() THEN RAISE EXCEPTION 'INTENT_CONFLICT'; END IF;
+      OR i.status = 'completed' THEN RAISE EXCEPTION 'INTENT_CONFLICT'; END IF;
+    IF i.status = 'failed' AND EXISTS (SELECT FROM storage.objects
+      WHERE bucket_id = 'recitations' AND name = i.storage_path)
+      THEN RAISE EXCEPTION 'INTENT_CONFLICT'; END IF;
   ELSE
     i.client_submission_id := p_client_submission_id;
     i.student_id := p_student_id;
@@ -642,8 +660,13 @@ BEGIN
     INSERT INTO upload_intents(client_submission_id,student_id,teacher_id,link_id,storage_path,
       expected_size_bytes,duration_sec,metadata_json) VALUES (i.client_submission_id,i.student_id,
       i.teacher_id,i.link_id,i.storage_path,i.expected_size_bytes,i.duration_sec,i.metadata_json);
+  ELSIF i.status <> 'uploading' OR i.expires_at <= now() THEN
+    UPDATE upload_intents SET status = 'uploading', expires_at = now() + interval '24 hours'
+      WHERE client_submission_id = i.client_submission_id;
   END IF;
-  RETURN jsonb_build_object('already_finalized',false,'storage_path',i.storage_path);
+  RETURN jsonb_build_object('already_finalized',false,'storage_path',i.storage_path,
+    'object_present',EXISTS (SELECT FROM storage.objects
+      WHERE bucket_id = 'recitations' AND name = i.storage_path));
 END $$;
 
 CREATE FUNCTION public.internal_finalize_submission(p_student_id uuid, p_client_submission_id uuid,
@@ -688,8 +711,8 @@ BEGIN
     FROM jsonb_array_elements(m->'segments') WITH ORDINALITY AS items(v,n);
   UPDATE recitation_assignments SET status = 'submitted',updated_at = now() WHERE id = (m->>'assignment_id')::uuid;
   UPDATE upload_intents SET status = 'completed' WHERE client_submission_id = i.client_submission_id;
-  UPDATE ops_heartbeat SET cached_storage_bytes = cached_storage_bytes + p_actual_size_bytes,updated_at = now()
-    WHERE id = 1;
+  -- A scheduled recomputation may already include the staged bytes.
+  PERFORM public.internal_recompute_storage_bytes();
   INSERT INTO notifications(recipient_id,type,title_ar,body_ar,entity_type,entity_id,dedupe_key)
     VALUES(i.teacher_id,'submission_received','تسميع جديد','وصل تسميع جديد للمراجعة.',
       'submission',done,'submission_received:' || done);
@@ -761,3 +784,33 @@ BEGIN
       CASE WHEN left(f.proname,4) = 'rpc_' THEN 'authenticated' ELSE 'service_role' END);
   END LOOP;
 END $$;
+
+-- Keep storage.objects outside the exposed schemas. Only the Edge service
+-- can snapshot a live object or quarantine the same version after inspection.
+CREATE FUNCTION public.internal_upload_object(p_student_id uuid, p_client_submission_id uuid,
+  p_reject_version text DEFAULT NULL) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+DECLARE
+  i upload_intents;
+  obj storage.objects;
+  done uuid;
+BEGIN
+  SELECT * INTO i FROM upload_intents WHERE student_id = p_student_id
+    AND client_submission_id = p_client_submission_id FOR UPDATE;
+  SELECT id INTO done FROM recitation_submissions WHERE student_id = p_student_id
+    AND client_submission_id = p_client_submission_id;
+  IF FOUND THEN RETURN jsonb_build_object('submission_id',done,'already_finalized',true); END IF;
+  IF i.client_submission_id IS NULL OR i.status NOT IN ('uploading','failed') OR (i.status = 'uploading' AND i.expires_at <= now()) THEN
+    RAISE EXCEPTION 'INTENT_NOT_FOUND';
+  END IF;
+  SELECT * INTO obj FROM storage.objects WHERE bucket_id = 'recitations' AND name = i.storage_path FOR UPDATE;
+  IF NOT FOUND OR obj.version IS NULL THEN RAISE EXCEPTION 'OBJECT_NOT_FOUND'; END IF;
+  IF p_reject_version IS NOT NULL THEN
+    IF p_reject_version <> obj.version THEN RAISE EXCEPTION 'OBJECT_CHANGED'; END IF;
+    UPDATE upload_intents SET status = 'failed' WHERE client_submission_id = p_client_submission_id;
+  END IF;
+  RETURN jsonb_build_object('storage_path',i.storage_path,'version',obj.version,'cleanup_required',i.status = 'failed',
+    'size',(obj.metadata->>'size')::bigint,'expected',i.expected_size_bytes);
+END $$;
+REVOKE ALL ON FUNCTION public.internal_upload_object(uuid,uuid,text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.internal_upload_object(uuid,uuid,text) TO service_role;
