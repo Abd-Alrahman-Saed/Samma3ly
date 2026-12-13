@@ -4,10 +4,12 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/errors/app_error.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_snackbar.dart';
+import '../../../../core/widgets/online_status_banner.dart';
 import '../../../../domain/entities/online/quran_portion.dart';
 import '../../../../domain/entities/online/recitation_submission.dart';
 import '../../../../domain/services/online/audio_retention_formatter.dart';
 import '../../../../online_providers.dart';
+import '../../notifications/providers/notifications_provider.dart';
 
 class TeacherInboxScreen extends ConsumerStatefulWidget {
   const TeacherInboxScreen({super.key});
@@ -110,11 +112,18 @@ class _TeacherInboxScreenState extends ConsumerState<TeacherInboxScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<int>(teacherInboxRefreshTickProvider, (prev, next) {
+      if (prev != null && prev != next && mounted) {
+        _loadInitial();
+      }
+    });
+
     return Scaffold(
       backgroundColor: AppColors.appBackground,
       appBar: AppBar(title: const Text('صندوق التسميع الأونلاين')),
       body: Column(
         children: [
+          const OnlineStatusBanner(),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
             child: Wrap(

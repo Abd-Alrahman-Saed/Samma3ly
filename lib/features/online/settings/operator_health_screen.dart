@@ -154,7 +154,7 @@ class _OperatorHealthScreenState extends ConsumerState<OperatorHealthScreen> {
     final h = _health;
     if (h == null) return const SizedBox.shrink();
 
-    final storageMb = (h.totalStorageBytes / (1024 * 1024)).toStringAsFixed(2);
+    final storageMb = (h.totalStorageBytes / 1000000).toStringAsFixed(2);
     final pctLabel = '${h.storagePct.toStringAsFixed(1)}%';
     final cbText = AudioRetentionFormatter.formatCircuitBreakerBanner(
       h.circuitBreakerState,

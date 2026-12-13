@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/errors/app_error.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/online_status_banner.dart';
 import '../../../../domain/entities/online/online_notification.dart';
 import '../notification_deep_link.dart';
@@ -64,8 +65,17 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         actions: [
           if (state.unreadCount > 0)
             TextButton(
-              onPressed: () =>
-                  ref.read(notificationsProvider.notifier).markAllAsRead(),
+              onPressed: () async {
+                final ok = await ref
+                    .read(notificationsProvider.notifier)
+                    .markAllAsRead();
+                if (!ok && context.mounted) {
+                  AppSnackbar.error(
+                    context,
+                    'تعذر تحديث حالة الإشعارات حالياً. تحقق من الاتصال وحاول مجدداً.',
+                  );
+                }
+              },
               child: const Text('تحديد الكل كمقروء'),
             ),
         ],

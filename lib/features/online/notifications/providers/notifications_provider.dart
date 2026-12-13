@@ -3,6 +3,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../domain/entities/online/online_notification.dart';
 import '../../../../domain/repositories/online/online_notification_repository.dart';
 import '../../../../online_providers.dart';
+import '../../assignments/screens/student_assignments_screen.dart';
+import '../../assignments/screens/teacher_assignments_screen.dart';
+import '../../relationships/providers/relationship_provider.dart';
+
+/// Incremented whenever a Realtime notification signals new/updated teacher
+/// inbox activity (`submission_received`, `pending_review_reminder`, `relationship_ended`).
+final teacherInboxRefreshTickProvider = StateProvider<int>((ref) => 0);
+
+/// Incremented whenever a Realtime notification signals updated student
+/// submission/evaluation state (`evaluation_published`, `evaluation_edited`,
+/// `retake_requested`, `audio_expiry_warning`).
+final studentSubmissionsRefreshTickProvider = StateProvider<int>((ref) => 0);
 
 class NotificationsState {
   const NotificationsState({
@@ -42,23 +54,31 @@ class NotificationsState {
 }
 
 class NotificationsNotifier extends StateNotifier<NotificationsState> {
-  NotificationsNotifier(this._repo) : super(const NotificationsState()) {
+  NotificationsNotifier(
+    this._repo, {
+    void Function(OnlineNotification incoming)? onIncomingEvent,
+  })  : _onIncomingEvent = onIncomingEvent,
+        super(const NotificationsState()) {
     _sub = _repo.watchIncomingNotifications().listen(_onIncoming);
   }
 
   static const int pageSize = 20;
 
   final OnlineNotificationRepository _repo;
+  final void Function(OnlineNotification incoming)? _onIncomingEvent;
   StreamSubscription<OnlineNotification>? _sub;
 
   void _onIncoming(OnlineNotification incoming) {
     if (!mounted) return;
     final alreadyExists = state.items.any((n) => n.id == incoming.id);
-    if (alreadyExists) return;
-    state = state.copyWith(
-      items: [incoming, ...state.items],
-      unreadCount: incoming.isRead ? state.unreadCount : state.unreadCount + 1,
-    );
+    if (!alreadyExists) {
+      state = state.copyWith(
+        items: [incoming, ...state.items],
+        unreadCount:
+            incoming.isRead ? state.unreadCount : state.unreadCount + 1,
+      );
+    }
+    _onIncomingEvent?.call(incoming);
   }
 
   Future<void> refresh() async {
@@ -140,18 +160,31 @@ class NotificationsNotifier extends StateNotifier<NotificationsState> {
     }
   }
 
-  Future<void> markAllAsRead() async {
+  /// Marks all notifications as read. Returns `true` on success; reverts
+  /// optimistic state and returns `false` if the server call fails.
+  Future<bool> markAllAsRead() async {
+    final prevItems = state.items;
+    final prevUnread = state.unreadCount;
     final now = DateTime.now().toUtc();
     state = state.copyWith(
       items: state.items
           .map((n) => n.isRead ? n : n.copyWith(readAt: now))
           .toList(),
       unreadCount: 0,
+      clearError: true,
     );
     try {
       await _repo.markAllAsRead();
+      return true;
     } catch (e) {
-      if (mounted) state = state.copyWith(error: e);
+      if (mounted) {
+        state = state.copyWith(
+          items: prevItems,
+          unreadCount: prevUnread,
+          error: e,
+        );
+      }
+      return false;
     }
   }
 
@@ -162,10 +195,51 @@ class NotificationsNotifier extends StateNotifier<NotificationsState> {
   }
 }
 
+/// Invalidates/refreshes matching online domain providers when a Realtime
+/// notification arrives (`T-029`, `FR-057`).
+void invalidateOnlineProvidersForNotification(
+  Ref ref,
+  OnlineNotification notification,
+) {
+  switch (notification.type) {
+    case NotificationEventType.connectionRequested:
+    case NotificationEventType.connectionApproved:
+    case NotificationEventType.connectionRejected:
+    case NotificationEventType.relationshipEnded:
+      ref.invalidate(teacherRelationshipsProvider);
+      ref.invalidate(studentActiveLinkProvider);
+      ref.invalidate(studentAssignmentsProvider);
+      ref.invalidate(teacherAssignmentsProvider);
+      ref.read(teacherInboxRefreshTickProvider.notifier).state++;
+      ref.read(studentSubmissionsRefreshTickProvider.notifier).state++;
+    case NotificationEventType.assignmentCreated:
+      ref.invalidate(studentAssignmentsProvider);
+      ref.invalidate(teacherAssignmentsProvider);
+    case NotificationEventType.submissionReceived:
+    case NotificationEventType.pendingReviewReminder:
+      ref.read(teacherInboxRefreshTickProvider.notifier).state++;
+      ref.invalidate(teacherAssignmentsProvider);
+    case NotificationEventType.evaluationPublished:
+    case NotificationEventType.evaluationEdited:
+    case NotificationEventType.retakeRequested:
+      ref.read(studentSubmissionsRefreshTickProvider.notifier).state++;
+      ref.invalidate(studentAssignmentsProvider);
+    case NotificationEventType.audioExpiryWarning:
+      ref.read(teacherInboxRefreshTickProvider.notifier).state++;
+      ref.read(studentSubmissionsRefreshTickProvider.notifier).state++;
+    case NotificationEventType.storageQuotaWarning:
+      break;
+  }
+}
+
 final notificationsProvider =
     StateNotifierProvider<NotificationsNotifier, NotificationsState>((ref) {
   final repo = ref.watch(onlineNotificationRepositoryProvider);
-  final notifier = NotificationsNotifier(repo);
+  final notifier = NotificationsNotifier(
+    repo,
+    onIncomingEvent: (incoming) =>
+        invalidateOnlineProvidersForNotification(ref, incoming),
+  );
   final profile = ref.watch(onlineProfileProvider);
   if (profile != null) {
     unawaited(notifier.refreshUnreadCountOnly());

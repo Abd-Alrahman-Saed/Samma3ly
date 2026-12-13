@@ -90,7 +90,7 @@ void main() {
     testWidgets('displays storage metrics, circuit breaker banner, and pending count for operator', (tester) async {
       final repo = _OperatorHealthRepo(
         OperatorHealth(
-          totalStorageBytes: 920 * 1024 * 1024,
+          totalStorageBytes: 920 * 1000 * 1000,
           storagePct: 92.0,
           circuitBreakerState: CircuitBreakerState.paused,
           pendingSubmissions: 14,

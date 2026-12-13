@@ -4,11 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_mobile/core/services/notification_service.dart';
 import 'package:quran_mobile/data/remote/fcm_push_adapter.dart';
+import 'package:quran_mobile/data/remote/supabase_realtime_manager.dart';
 import 'package:quran_mobile/domain/entities/online/online_notification.dart';
 import 'package:quran_mobile/domain/entities/online/online_profile.dart';
 import 'package:quran_mobile/domain/entities/online/quota_status.dart';
 import 'package:quran_mobile/domain/repositories/online/online_notification_repository.dart';
 import 'package:quran_mobile/features/online/notifications/notification_deep_link.dart';
+import 'package:quran_mobile/features/online/notifications/providers/notifications_provider.dart';
 import 'package:quran_mobile/features/online/notifications/screens/notifications_screen.dart';
 import 'package:quran_mobile/online_providers.dart';
 
@@ -23,6 +25,7 @@ class _FakeNotificationRepo implements OnlineNotificationRepository {
   final List<String> unregisteredTokens = [];
   final List<String> markedReadIds = [];
   bool markedAllRead = false;
+  bool failMarkAll = false;
 
   @override
   Future<int> countUnread() async => items.where((n) => !n.isRead).length;
@@ -47,6 +50,7 @@ class _FakeNotificationRepo implements OnlineNotificationRepository {
 
   @override
   Future<void> markAllAsRead() async {
+    if (failMarkAll) throw Exception('network_offline');
     markedAllRead = true;
     final now = DateTime.now().toUtc();
     for (var i = 0; i < items.length; i++) {
@@ -380,6 +384,125 @@ void main() {
       await tester.pumpAndSettle();
       expect(repo.markedAllRead, isTrue);
       expect(find.text('تحديد الكل كمقروء'), findsNothing);
+    });
+
+    test('NotificationsNotifier paginates 20/page, marks single item read, and reverts markAllAsRead on failure', () async {
+      final now = DateTime.utc(2026, 12, 14, 12, 0);
+      final items = List.generate(
+        25,
+        (i) => OnlineNotification(
+          id: 'n-$i',
+          recipientId: 'u-1',
+          type: NotificationEventType.submissionReceived,
+          titleAr: 'إشعار $i',
+          bodyAr: 'تفاصيل $i',
+          createdAt: now.subtract(Duration(minutes: i)),
+        ),
+      );
+      final repo = _FakeNotificationRepo(initial: items);
+      final notifier = NotificationsNotifier(repo);
+
+      await notifier.refresh();
+      expect(notifier.state.items.length, 20);
+      expect(notifier.state.hasMore, isTrue);
+      expect(notifier.state.unreadCount, 25);
+
+      await notifier.loadMore();
+      expect(notifier.state.items.length, 25);
+      expect(notifier.state.hasMore, isFalse);
+
+      await notifier.markAsRead('n-0');
+      expect(repo.markedReadIds, ['n-0']);
+      expect(notifier.state.unreadCount, 24);
+      expect(notifier.state.items.first.isRead, isTrue);
+
+      // Reverts optimistic markAllAsRead on server failure
+      repo.failMarkAll = true;
+      final ok = await notifier.markAllAsRead();
+      expect(ok, isFalse);
+      expect(notifier.state.unreadCount, 24);
+      expect(notifier.state.error, isNotNull);
+
+      notifier.dispose();
+    });
+
+    test('Realtime incoming notification bumps inbox/submissions refresh ticks', () async {
+      final repo = _FakeNotificationRepo();
+      const profile = OnlineProfile(
+        id: 'u-1',
+        displayName: 'أحمد',
+        isTeacher: true,
+        isStudent: true,
+      );
+      final container = ProviderContainer(
+        overrides: [
+          onlineNotificationRepositoryProvider.overrideWithValue(repo),
+          onlineProfileProvider.overrideWith((ref) => profile),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      // Activate notificationsProvider
+      container.read(notificationsProvider);
+      expect(container.read(teacherInboxRefreshTickProvider), 0);
+      expect(container.read(studentSubmissionsRefreshTickProvider), 0);
+
+      repo.incoming.add(
+        OnlineNotification(
+          id: 'rt-1',
+          recipientId: 'u-1',
+          type: NotificationEventType.submissionReceived,
+          titleAr: 'تسميع جديد',
+          bodyAr: 'تفاصيل',
+          createdAt: DateTime.utc(2026, 12, 14, 13, 0),
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(container.read(teacherInboxRefreshTickProvider), 1);
+
+      repo.incoming.add(
+        OnlineNotification(
+          id: 'rt-2',
+          recipientId: 'u-1',
+          type: NotificationEventType.evaluationPublished,
+          titleAr: 'تم نشر التقييم',
+          bodyAr: 'تفاصيل',
+          createdAt: DateTime.utc(2026, 12, 14, 13, 1),
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(container.read(studentSubmissionsRefreshTickProvider), 1);
+    });
+
+    test('SupabaseRealtimeManager parses rows and degrades silently when unconfigured', () async {
+      final parsed = SupabaseRealtimeManager.parseNotificationRow({
+        'id': 'id-1',
+        'recipient_id': 'u-1',
+        'type': 'retake_requested',
+        'title_ar': 'مطلوب إعادة التسميع',
+        'body_ar': 'يرجى إعادة التسميع',
+        'entity_type': 'submission',
+        'entity_id': 'sub-7',
+        'read_at': null,
+        'created_at': '2026-12-14T10:00:00Z',
+      });
+      expect(parsed, isNotNull);
+      expect(parsed!.type, NotificationEventType.retakeRequested);
+      expect(parsed.entityId, 'sub-7');
+      expect(parsed.isRead, isFalse);
+
+      expect(
+        SupabaseRealtimeManager.parseNotificationRow({'id': 'bad'}),
+        isNull,
+      );
+
+      final manager = SupabaseRealtimeManager();
+      await manager.syncUser('u-1');
+      expect(manager.isSubscribed, isFalse);
+      manager.didChangeAppLifecycleState(AppLifecycleState.paused);
+      manager.didChangeAppLifecycleState(AppLifecycleState.resumed);
+      await manager.syncUser(null);
+      await manager.dispose();
     });
   });
 }

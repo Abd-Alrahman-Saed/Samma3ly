@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/mode_switcher_bar.dart';
-import '../../../../core/widgets/online_status_banner.dart';
 import '../../../../core/widgets/student_shell.dart';
 import '../../notifications/screens/notifications_screen.dart';
 import '../../relationships/widgets/student_connection_card.dart';
@@ -52,7 +51,6 @@ class StudentHomePlaceholderScreen extends ConsumerWidget {
                 ),
               ],
             ),
-            const OnlineStatusBanner(),
             const SizedBox(height: 8),
             Container(
               padding: const EdgeInsets.all(16),

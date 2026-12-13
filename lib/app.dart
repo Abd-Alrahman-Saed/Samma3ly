@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/services/notification_service.dart';
 import 'core/theme/app_theme.dart';
 import 'core/router/app_router.dart';
+import 'features/online/notifications/providers/notifications_provider.dart';
 import 'online_providers.dart';
 
 /// القسم ح.8: الوضع الداكن أُزيل — التطبيق فاتح دائماً بغضّ النظر عن إعداد
@@ -18,12 +19,34 @@ class QuranApp extends ConsumerStatefulWidget {
 }
 
 class _QuranAppState extends ConsumerState<QuranApp> {
-  bool _initialPushHandled = false;
+  bool _initialPushQueried = false;
+  String? _pendingPushRoute;
 
   void _navigateToRoute(String route) {
     if (route.isEmpty || !mounted) return;
-    final router = ref.read(goRouterProvider);
-    router.push(route);
+    final profile = ref.read(onlineProfileProvider);
+    if (profile == null) {
+      // Cold-start race guard (MAJOR-1): defer until onlineProfileProvider hydrates
+      // and goRouterProvider rebuilds with authenticated routes.
+      _pendingPushRoute = route;
+      return;
+    }
+    _pendingPushRoute = null;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref.read(goRouterProvider).push(route);
+    });
+  }
+
+  void _flushPendingPushRoute() {
+    final pending = _pendingPushRoute;
+    if (pending == null || !mounted) return;
+    if (ref.read(onlineProfileProvider) == null) return;
+    _pendingPushRoute = null;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref.read(goRouterProvider).push(pending);
+    });
   }
 
   @override
@@ -44,9 +67,12 @@ class _QuranAppState extends ConsumerState<QuranApp> {
         await fcm.syncUser(profile.id);
       }
 
-      if (!_initialPushHandled && mounted) {
-        _initialPushHandled = true;
-        await fcm.handleInitialMessage();
+      if (!_initialPushQueried && mounted) {
+        _initialPushQueried = true;
+        final initialRoute = await fcm.handleInitialMessage();
+        if (initialRoute != null && ref.read(onlineProfileProvider) != null) {
+          _flushPendingPushRoute();
+        }
       }
     });
   }
@@ -60,6 +86,13 @@ class _QuranAppState extends ConsumerState<QuranApp> {
   @override
   Widget build(BuildContext context) {
     final router = ref.watch(goRouterProvider);
+    final profile = ref.watch(onlineProfileProvider);
+
+    // Keep notificationsProvider mounted while signed in so Realtime events
+    // invalidate inbox/assignments/submissions providers globally (T-029).
+    if (profile != null) {
+      ref.watch(notificationsProvider);
+    }
 
     ref.listen(onlineProfileProvider, (previous, next) {
       final prevId = previous?.id;
@@ -67,6 +100,9 @@ class _QuranAppState extends ConsumerState<QuranApp> {
       if (prevId != nextId) {
         unawaited(ref.read(supabaseRealtimeManagerProvider).syncUser(nextId));
         unawaited(ref.read(fcmPushAdapterProvider).syncUser(nextId));
+      }
+      if (next != null) {
+        _flushPendingPushRoute();
       }
     });
 

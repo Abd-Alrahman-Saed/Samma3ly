@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../icons/app_icons.dart';
 import '../theme/app_colors.dart';
+import 'online_status_banner.dart';
 
 int studentShellTabIndex(String location) {
   if (location.startsWith('/student/assignments')) return 1;
@@ -37,7 +38,15 @@ class StudentShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final current = studentShellTabIndex(location);
     return Scaffold(
-      body: child,
+      body: Column(
+        children: [
+          const SafeArea(
+            bottom: false,
+            child: OnlineStatusBanner(),
+          ),
+          Expanded(child: child),
+        ],
+      ),
       bottomNavigationBar: Container(
         decoration: const BoxDecoration(
           color: AppColors.cardBg,

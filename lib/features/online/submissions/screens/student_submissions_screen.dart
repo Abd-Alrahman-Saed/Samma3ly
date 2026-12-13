@@ -10,6 +10,7 @@ import '../../../../domain/entities/online/recitation_draft.dart';
 import '../../../../domain/entities/online/recitation_submission.dart';
 import '../../../../online_providers.dart';
 import '../../assignments/screens/student_assignments_screen.dart';
+import '../../notifications/providers/notifications_provider.dart';
 
 class StudentSubmissionsScreen extends ConsumerStatefulWidget {
   const StudentSubmissionsScreen({super.key});
@@ -150,6 +151,12 @@ class _StudentSubmissionsScreenState
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<int>(studentSubmissionsRefreshTickProvider, (prev, next) {
+      if (prev != null && prev != next && mounted) {
+        _loadInitial();
+      }
+    });
+
     return Scaffold(
       backgroundColor: AppColors.appBackground,
       appBar: AppBar(title: const Text('تسميعاتي')),
