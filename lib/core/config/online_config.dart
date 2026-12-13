@@ -4,6 +4,8 @@ abstract final class OnlineConfig {
   static const supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
   static const googleWebClientId =
       String.fromEnvironment('GOOGLE_WEB_CLIENT_ID');
+  static const audioBitrateBps =
+      int.fromEnvironment('AUDIO_BITRATE_BPS', defaultValue: 48000);
 
   static bool get isConfigured => hasCredentials(supabaseUrl, supabaseAnonKey);
 
