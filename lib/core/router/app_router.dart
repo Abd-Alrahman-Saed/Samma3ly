@@ -168,9 +168,14 @@ final goRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/student/submit-summary',
             name: 'studentSubmitSummary',
-            builder: (_, state) => SubmissionSummaryScreen(
-              draft: state.extra as RecitationDraft,
-            ),
+            builder: (_, state) {
+              if (state.extra is! RecitationDraft) {
+                return const StudentSubmissionsScreen();
+              }
+              return SubmissionSummaryScreen(
+                draft: state.extra as RecitationDraft,
+              );
+            },
           ),
           GoRoute(
             path: '/student/submissions',

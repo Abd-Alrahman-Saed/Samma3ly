@@ -66,6 +66,7 @@ abstract class RecitationSubmission with _$RecitationSubmission {
     DateTime? reviewStartedAt,
     DateTime? evaluatedAt,
     DateTime? updatedAt,
+    String? publishedOutcome,
   }) = _RecitationSubmission;
 
   const RecitationSubmission._();
@@ -75,6 +76,8 @@ abstract class RecitationSubmission with _$RecitationSubmission {
   bool get isPending =>
       status == SubmissionStatus.submitted ||
       status == SubmissionStatus.inReview;
+  bool get canRetake =>
+      status == SubmissionStatus.evaluated && publishedOutcome == 'يُعاد';
 
   factory RecitationSubmission.fromJson(Map<String, dynamic> json) =>
       _$RecitationSubmissionFromJson(json);

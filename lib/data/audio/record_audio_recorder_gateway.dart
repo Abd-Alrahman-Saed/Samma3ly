@@ -14,6 +14,8 @@ import 'device_storage_checker.dart';
 abstract interface class RecorderBackend {
   Future<bool> hasPermission();
   Future<bool> requestPermission();
+  Future<bool> isPermissionPermanentlyDenied();
+  Stream<void> watchInterruptions();
   Future<void> start({
     required String path,
     required int bitRate,
@@ -32,6 +34,8 @@ class PluginRecorderBackend implements RecorderBackend {
       : _recorder = recorder ?? AudioRecorder();
 
   final AudioRecorder _recorder;
+  final _interruptionController = StreamController<void>.broadcast();
+  StreamSubscription<AudioInterruptionEvent>? _sessionSub;
 
   @override
   Future<bool> hasPermission() async {
@@ -46,6 +50,15 @@ class PluginRecorderBackend implements RecorderBackend {
   }
 
   @override
+  Future<bool> isPermissionPermanentlyDenied() async {
+    final status = await Permission.microphone.status;
+    return status.isPermanentlyDenied;
+  }
+
+  @override
+  Stream<void> watchInterruptions() => _interruptionController.stream;
+
+  @override
   Future<void> start({
     required String path,
     required int bitRate,
@@ -54,6 +67,12 @@ class PluginRecorderBackend implements RecorderBackend {
     final session = await AudioSession.instance;
     await session.configure(const AudioSessionConfiguration.speech());
     await session.setActive(true);
+    await _sessionSub?.cancel();
+    _sessionSub = session.interruptionEventStream.listen((event) {
+      if (event.begin && !_interruptionController.isClosed) {
+        _interruptionController.add(null);
+      }
+    });
     await _recorder.start(
       RecordConfig(
         encoder: AudioEncoder.aacLc,
@@ -88,7 +107,11 @@ class PluginRecorderBackend implements RecorderBackend {
   }
 
   @override
-  Future<void> dispose() => _recorder.dispose();
+  Future<void> dispose() async {
+    await _sessionSub?.cancel();
+    await _interruptionController.close();
+    await _recorder.dispose();
+  }
 }
 
 class RecordAudioRecorderGateway implements AudioRecorderGateway {
@@ -101,7 +124,11 @@ class RecordAudioRecorderGateway implements AudioRecorderGateway {
     this.maxSizeBytes = 10 * 1024 * 1024,
     this.tickInterval = const Duration(milliseconds: 250),
   })  : _backend = backend ?? PluginRecorderBackend(),
-        _storageChecker = storageChecker ?? DeviceStorageChecker();
+        _storageChecker = storageChecker ?? DeviceStorageChecker() {
+    _interruptionSub = _backend.watchInterruptions().listen((_) {
+      handleInterruption();
+    });
+  }
 
   final RecorderBackend _backend;
   final DeviceStorageChecker _storageChecker;
@@ -115,6 +142,8 @@ class RecordAudioRecorderGateway implements AudioRecorderGateway {
   final _durationController = StreamController<Duration>.broadcast();
   final _amplitudeController = StreamController<double>.broadcast();
   final _warningController = StreamController<bool>.broadcast();
+  final _autoStoppedController = StreamController<RecordingResult>.broadcast();
+  StreamSubscription<void>? _interruptionSub;
 
   RecorderState _state = RecorderState.idle;
   Duration _elapsed = Duration.zero;
@@ -137,10 +166,17 @@ class RecordAudioRecorderGateway implements AudioRecorderGateway {
   Stream<bool> watchDurationWarning() => _warningController.stream;
 
   @override
+  Stream<RecordingResult> watchAutoStopped() => _autoStoppedController.stream;
+
+  @override
   Future<bool> hasPermission() => _backend.hasPermission();
 
   @override
   Future<bool> requestPermission() => _backend.requestPermission();
+
+  @override
+  Future<bool> isPermissionPermanentlyDenied() =>
+      _backend.isPermissionPermanentlyDenied();
 
   @override
   Future<void> start({required String targetPath, int? bitrateBps}) async {
@@ -205,12 +241,20 @@ class RecordAudioRecorderGateway implements AudioRecorderGateway {
       }
 
       if (_elapsed >= maxDuration && !_stopping) {
-        await pause();
+        try {
+          final finalized = await stop();
+          if (!_autoStoppedController.isClosed) {
+            _autoStoppedController.add(finalized);
+          }
+        } catch (_) {
+          // Stop already cleaned up temp file and reset state.
+        }
       }
     });
   }
 
   /// Safe handler for OS audio interruptions or app backgrounding (`AC-013`).
+  @override
   Future<void> handleInterruption() async {
     if (_state == RecorderState.recording) {
       await pause();
@@ -327,10 +371,12 @@ class RecordAudioRecorderGateway implements AudioRecorderGateway {
   @override
   Future<void> dispose() async {
     _timer?.cancel();
+    await _interruptionSub?.cancel();
     await _backend.dispose();
     await _stateController.close();
     await _durationController.close();
     await _amplitudeController.close();
     await _warningController.close();
+    await _autoStoppedController.close();
   }
 }

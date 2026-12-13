@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/errors/app_error.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../domain/entities/online/quran_portion.dart';
@@ -69,11 +70,14 @@ class _SubmissionSummaryScreenState
       }
     } catch (e) {
       if (mounted) {
+        final msg = e is AppError
+            ? e.message
+            : 'تعذر إرسال التسميع. تحقق من الاتصال وحاول مجدداً.';
         setState(() {
           _uploading = false;
-          _error = e.toString();
+          _error = msg;
         });
-        AppSnackbar.error(context, e);
+        AppSnackbar.error(context, msg);
       }
     } finally {
       _cancelToken = null;

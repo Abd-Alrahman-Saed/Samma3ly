@@ -16,6 +16,10 @@ class MethodChannelStorageSpaceProvider implements StorageSpaceProvider {
     } on MissingPluginException {
       // Non-Android / unit test environments without platform plugin.
       return DeviceStorageChecker.minRequiredBytes;
+    } on PlatformException {
+      throw const AppError.audio(
+        message: 'تعذر فحص المساحة المتاحة على الجهاز. حاول مرة أخرى.',
+      );
     }
   }
 }

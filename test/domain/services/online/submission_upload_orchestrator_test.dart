@@ -66,6 +66,8 @@ class FakeSubmissionRepo implements SubmissionRepository {
     token: 'tok',
   );
   AppError? initError;
+  bool failFirstInitWithIntentConflict = false;
+  int initCalls = 0;
   int finalizeCalls = 0;
 
   @override
@@ -80,6 +82,12 @@ class FakeSubmissionRepo implements SubmissionRepository {
     String? parentSubmissionId,
     String? studentNotes,
   }) async {
+    initCalls++;
+    if (failFirstInitWithIntentConflict && initCalls == 1) {
+      throw const AppError.conflict(
+        message: 'INTENT_CONFLICT: جاري تنظيف محاولة رفع سابقة.',
+      );
+    }
     if (initError != null) throw initError!;
     return nextInit;
   }
@@ -89,6 +97,9 @@ class FakeSubmissionRepo implements SubmissionRepository {
     required String clientSubmissionId,
   }) async {
     finalizeCalls++;
+    if (failFirstInitWithIntentConflict && finalizeCalls == 1) {
+      throw const AppError.validation(message: 'INVALID_AUDIO_FORMAT');
+    }
     return 'sub-final-$clientSubmissionId';
   }
 
@@ -358,5 +369,60 @@ void main() {
     expect(sid, 'existing-sub-99');
     expect(transfer.directCalls, 0);
     expect(subRepo.finalizeCalls, 0);
+  });
+
+  test('TS-022: INTENT_CONFLICT triggers quarantine finalize cleanup and re-initiates cleanly', () async {
+    final draft = await makeDraft('c-quarantine');
+    final subRepo = FakeSubmissionRepo()
+      ..failFirstInitWithIntentConflict = true;
+    final transfer = FakeTransferGateway();
+
+    final orch = SubmissionUploadOrchestrator(
+      submissionRepo: subRepo,
+      draftRepo: draftRepo,
+      uploader: transfer,
+      audioCacheRepo: FakeAudioCacheRepo(),
+    );
+
+    final sid = await orch.submitDraft(
+      draft: draft,
+      teacherId: 't-1',
+      linkId: 'l-1',
+    );
+    expect(sid, 'sub-final-c-quarantine');
+    expect(subRepo.initCalls, 2);
+    expect(subRepo.finalizeCalls, 2);
+    expect(transfer.directCalls, 1);
+  });
+
+  test('TS-022: TUS mode invokes uploadTus and persists tusUploadUrl', () async {
+    final draft = await makeDraft('c-tus');
+    final subRepo = FakeSubmissionRepo()
+      ..nextInit = const UploadInitiationResult(
+        alreadyFinalized: false,
+        uploadMode: 'tus',
+        signedUploadUrl: 'https://example.invalid/storage/v1/upload/resumable/sign',
+        storagePath: 's1/c-tus.m4a',
+        token: 'signed-tok',
+      );
+    final transfer = FakeTransferGateway();
+    String? savedUrl;
+
+    final orch = SubmissionUploadOrchestrator(
+      submissionRepo: subRepo,
+      draftRepo: draftRepo,
+      uploader: transfer,
+      audioCacheRepo: FakeAudioCacheRepo(),
+      saveTusUrl: (_, __, url) async => savedUrl = url,
+    );
+
+    final sid = await orch.submitDraft(
+      draft: draft,
+      teacherId: 't-1',
+      linkId: 'l-1',
+    );
+    expect(sid, 'sub-final-c-tus');
+    expect(transfer.tusCalls, 1);
+    expect(savedUrl, 'https://example.invalid/tus/session-1');
   });
 }

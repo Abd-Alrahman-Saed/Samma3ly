@@ -38,6 +38,7 @@ mixin _$RecitationSubmission {
   DateTime? get reviewStartedAt;
   DateTime? get evaluatedAt;
   DateTime? get updatedAt;
+  String? get publishedOutcome;
 
   /// Create a copy of RecitationSubmission
   /// with the given fields replaced by the non-null parameter values.
@@ -98,7 +99,9 @@ mixin _$RecitationSubmission {
             (identical(other.evaluatedAt, evaluatedAt) ||
                 other.evaluatedAt == evaluatedAt) &&
             (identical(other.updatedAt, updatedAt) ||
-                other.updatedAt == updatedAt));
+                other.updatedAt == updatedAt) &&
+            (identical(other.publishedOutcome, publishedOutcome) ||
+                other.publishedOutcome == publishedOutcome));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -128,12 +131,13 @@ mixin _$RecitationSubmission {
         submittedAt,
         reviewStartedAt,
         evaluatedAt,
-        updatedAt
+        updatedAt,
+        publishedOutcome
       ]);
 
   @override
   String toString() {
-    return 'RecitationSubmission(id: $id, clientSubmissionId: $clientSubmissionId, linkId: $linkId, teacherId: $teacherId, studentId: $studentId, studentDisplayName: $studentDisplayName, teacherDisplayName: $teacherDisplayName, assignmentId: $assignmentId, parentSubmissionId: $parentSubmissionId, attemptNumber: $attemptNumber, portion: $portion, studentNotes: $studentNotes, status: $status, audioStoragePath: $audioStoragePath, audioSizeBytes: $audioSizeBytes, audioDurationSec: $audioDurationSec, audioMimeType: $audioMimeType, audioStatus: $audioStatus, audioExpiresAt: $audioExpiresAt, reminderStage: $reminderStage, submittedAt: $submittedAt, reviewStartedAt: $reviewStartedAt, evaluatedAt: $evaluatedAt, updatedAt: $updatedAt)';
+    return 'RecitationSubmission(id: $id, clientSubmissionId: $clientSubmissionId, linkId: $linkId, teacherId: $teacherId, studentId: $studentId, studentDisplayName: $studentDisplayName, teacherDisplayName: $teacherDisplayName, assignmentId: $assignmentId, parentSubmissionId: $parentSubmissionId, attemptNumber: $attemptNumber, portion: $portion, studentNotes: $studentNotes, status: $status, audioStoragePath: $audioStoragePath, audioSizeBytes: $audioSizeBytes, audioDurationSec: $audioDurationSec, audioMimeType: $audioMimeType, audioStatus: $audioStatus, audioExpiresAt: $audioExpiresAt, reminderStage: $reminderStage, submittedAt: $submittedAt, reviewStartedAt: $reviewStartedAt, evaluatedAt: $evaluatedAt, updatedAt: $updatedAt, publishedOutcome: $publishedOutcome)';
   }
 }
 
@@ -167,7 +171,8 @@ abstract mixin class $RecitationSubmissionCopyWith<$Res> {
       DateTime submittedAt,
       DateTime? reviewStartedAt,
       DateTime? evaluatedAt,
-      DateTime? updatedAt});
+      DateTime? updatedAt,
+      String? publishedOutcome});
 
   $QuranPortionCopyWith<$Res> get portion;
 }
@@ -209,6 +214,7 @@ class _$RecitationSubmissionCopyWithImpl<$Res>
     Object? reviewStartedAt = freezed,
     Object? evaluatedAt = freezed,
     Object? updatedAt = freezed,
+    Object? publishedOutcome = freezed,
   }) {
     return _then(_self.copyWith(
       id: null == id
@@ -307,6 +313,10 @@ class _$RecitationSubmissionCopyWithImpl<$Res>
           ? _self.updatedAt
           : updatedAt // ignore: cast_nullable_to_non_nullable
               as DateTime?,
+      publishedOutcome: freezed == publishedOutcome
+          ? _self.publishedOutcome
+          : publishedOutcome // ignore: cast_nullable_to_non_nullable
+              as String?,
     ));
   }
 
@@ -438,7 +448,8 @@ extension RecitationSubmissionPatterns on RecitationSubmission {
             DateTime submittedAt,
             DateTime? reviewStartedAt,
             DateTime? evaluatedAt,
-            DateTime? updatedAt)?
+            DateTime? updatedAt,
+            String? publishedOutcome)?
         $default, {
     required TResult orElse(),
   }) {
@@ -469,7 +480,8 @@ extension RecitationSubmissionPatterns on RecitationSubmission {
             _that.submittedAt,
             _that.reviewStartedAt,
             _that.evaluatedAt,
-            _that.updatedAt);
+            _that.updatedAt,
+            _that.publishedOutcome);
       case _:
         return orElse();
     }
@@ -514,7 +526,8 @@ extension RecitationSubmissionPatterns on RecitationSubmission {
             DateTime submittedAt,
             DateTime? reviewStartedAt,
             DateTime? evaluatedAt,
-            DateTime? updatedAt)
+            DateTime? updatedAt,
+            String? publishedOutcome)
         $default,
   ) {
     final _that = this;
@@ -544,7 +557,8 @@ extension RecitationSubmissionPatterns on RecitationSubmission {
             _that.submittedAt,
             _that.reviewStartedAt,
             _that.evaluatedAt,
-            _that.updatedAt);
+            _that.updatedAt,
+            _that.publishedOutcome);
       case _:
         throw StateError('Unexpected subclass');
     }
@@ -588,7 +602,8 @@ extension RecitationSubmissionPatterns on RecitationSubmission {
             DateTime submittedAt,
             DateTime? reviewStartedAt,
             DateTime? evaluatedAt,
-            DateTime? updatedAt)?
+            DateTime? updatedAt,
+            String? publishedOutcome)?
         $default,
   ) {
     final _that = this;
@@ -618,7 +633,8 @@ extension RecitationSubmissionPatterns on RecitationSubmission {
             _that.submittedAt,
             _that.reviewStartedAt,
             _that.evaluatedAt,
-            _that.updatedAt);
+            _that.updatedAt,
+            _that.publishedOutcome);
       case _:
         return null;
     }
@@ -652,7 +668,8 @@ class _RecitationSubmission extends RecitationSubmission {
       required this.submittedAt,
       this.reviewStartedAt,
       this.evaluatedAt,
-      this.updatedAt})
+      this.updatedAt,
+      this.publishedOutcome})
       : super._();
   factory _RecitationSubmission.fromJson(Map<String, dynamic> json) =>
       _$RecitationSubmissionFromJson(json);
@@ -708,6 +725,8 @@ class _RecitationSubmission extends RecitationSubmission {
   final DateTime? evaluatedAt;
   @override
   final DateTime? updatedAt;
+  @override
+  final String? publishedOutcome;
 
   /// Create a copy of RecitationSubmission
   /// with the given fields replaced by the non-null parameter values.
@@ -773,7 +792,9 @@ class _RecitationSubmission extends RecitationSubmission {
             (identical(other.evaluatedAt, evaluatedAt) ||
                 other.evaluatedAt == evaluatedAt) &&
             (identical(other.updatedAt, updatedAt) ||
-                other.updatedAt == updatedAt));
+                other.updatedAt == updatedAt) &&
+            (identical(other.publishedOutcome, publishedOutcome) ||
+                other.publishedOutcome == publishedOutcome));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -803,12 +824,13 @@ class _RecitationSubmission extends RecitationSubmission {
         submittedAt,
         reviewStartedAt,
         evaluatedAt,
-        updatedAt
+        updatedAt,
+        publishedOutcome
       ]);
 
   @override
   String toString() {
-    return 'RecitationSubmission(id: $id, clientSubmissionId: $clientSubmissionId, linkId: $linkId, teacherId: $teacherId, studentId: $studentId, studentDisplayName: $studentDisplayName, teacherDisplayName: $teacherDisplayName, assignmentId: $assignmentId, parentSubmissionId: $parentSubmissionId, attemptNumber: $attemptNumber, portion: $portion, studentNotes: $studentNotes, status: $status, audioStoragePath: $audioStoragePath, audioSizeBytes: $audioSizeBytes, audioDurationSec: $audioDurationSec, audioMimeType: $audioMimeType, audioStatus: $audioStatus, audioExpiresAt: $audioExpiresAt, reminderStage: $reminderStage, submittedAt: $submittedAt, reviewStartedAt: $reviewStartedAt, evaluatedAt: $evaluatedAt, updatedAt: $updatedAt)';
+    return 'RecitationSubmission(id: $id, clientSubmissionId: $clientSubmissionId, linkId: $linkId, teacherId: $teacherId, studentId: $studentId, studentDisplayName: $studentDisplayName, teacherDisplayName: $teacherDisplayName, assignmentId: $assignmentId, parentSubmissionId: $parentSubmissionId, attemptNumber: $attemptNumber, portion: $portion, studentNotes: $studentNotes, status: $status, audioStoragePath: $audioStoragePath, audioSizeBytes: $audioSizeBytes, audioDurationSec: $audioDurationSec, audioMimeType: $audioMimeType, audioStatus: $audioStatus, audioExpiresAt: $audioExpiresAt, reminderStage: $reminderStage, submittedAt: $submittedAt, reviewStartedAt: $reviewStartedAt, evaluatedAt: $evaluatedAt, updatedAt: $updatedAt, publishedOutcome: $publishedOutcome)';
   }
 }
 
@@ -844,7 +866,8 @@ abstract mixin class _$RecitationSubmissionCopyWith<$Res>
       DateTime submittedAt,
       DateTime? reviewStartedAt,
       DateTime? evaluatedAt,
-      DateTime? updatedAt});
+      DateTime? updatedAt,
+      String? publishedOutcome});
 
   @override
   $QuranPortionCopyWith<$Res> get portion;
@@ -887,6 +910,7 @@ class __$RecitationSubmissionCopyWithImpl<$Res>
     Object? reviewStartedAt = freezed,
     Object? evaluatedAt = freezed,
     Object? updatedAt = freezed,
+    Object? publishedOutcome = freezed,
   }) {
     return _then(_RecitationSubmission(
       id: null == id
@@ -985,6 +1009,10 @@ class __$RecitationSubmissionCopyWithImpl<$Res>
           ? _self.updatedAt
           : updatedAt // ignore: cast_nullable_to_non_nullable
               as DateTime?,
+      publishedOutcome: freezed == publishedOutcome
+          ? _self.publishedOutcome
+          : publishedOutcome // ignore: cast_nullable_to_non_nullable
+              as String?,
     ));
   }
 

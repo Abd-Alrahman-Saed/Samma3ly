@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -30,7 +31,8 @@ class StudentRecorderScreen extends ConsumerStatefulWidget {
       _StudentRecorderScreenState();
 }
 
-class _StudentRecorderScreenState extends ConsumerState<StudentRecorderScreen> {
+class _StudentRecorderScreenState extends ConsumerState<StudentRecorderScreen>
+    with WidgetsBindingObserver {
   static const _privacyPrefKey = 'samma3ly_recording_privacy_accepted_v1';
   static const _uuid = Uuid();
 
@@ -42,6 +44,7 @@ class _StudentRecorderScreenState extends ConsumerState<StudentRecorderScreen> {
   double _amplitude = 0.0;
   bool _durationWarning = false;
   RecordingResult? _recorded;
+  String? _currentDraftId;
   AudioPlaybackState _playbackState = const AudioPlaybackState();
 
   final _subs = <StreamSubscription<dynamic>>[];
@@ -49,6 +52,7 @@ class _StudentRecorderScreenState extends ConsumerState<StudentRecorderScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _portion = widget.args?.portion;
     _loadPrivacyFlag();
     final recorder = ref.read(audioRecorderGatewayProvider);
@@ -65,9 +69,31 @@ class _StudentRecorderScreenState extends ConsumerState<StudentRecorderScreen> {
     _subs.add(recorder.watchDurationWarning().listen((w) {
       if (mounted) setState(() => _durationWarning = w);
     }));
+    _subs.add(recorder.watchAutoStopped().listen((result) async {
+      if (!mounted) return;
+      setState(() {
+        _recorded = result;
+        _currentDraftId ??= _uuid.v4();
+      });
+      await ref.read(audioPlayerGatewayProvider).loadFile(result.filePath);
+      if (mounted) {
+        AppSnackbar.success(
+          context,
+          'تم إيقاف التسجيل تلقائياً عند الوصول للحد الأقصى (15 دقيقة).',
+        );
+      }
+    }));
     _subs.add(player.watchState().listen((s) {
       if (mounted) setState(() => _playbackState = s);
     }));
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      ref.read(audioRecorderGatewayProvider).handleInterruption();
+    }
   }
 
   Future<void> _loadPrivacyFlag() async {
@@ -88,6 +114,10 @@ class _StudentRecorderScreenState extends ConsumerState<StudentRecorderScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    if (_recorderState != RecorderState.idle) {
+      ref.read(audioRecorderGatewayProvider).cancel();
+    }
     for (final s in _subs) {
       s.cancel();
     }
@@ -111,7 +141,24 @@ class _StudentRecorderScreenState extends ConsumerState<StudentRecorderScreen> {
       final path = await _nextDraftFilePath();
       await ref.read(audioRecorderGatewayProvider).start(targetPath: path);
     } catch (e) {
-      if (mounted) AppSnackbar.error(context, e);
+      if (!mounted) return;
+      final permanentlyDenied = await ref
+          .read(audioRecorderGatewayProvider)
+          .isPermissionPermanentlyDenied();
+      if (!mounted) return;
+      if (permanentlyDenied) {
+        final open = await showConfirmDialog(
+          context,
+          title: 'صلاحية الميكروفون مطلوبة',
+          message:
+              'تم رفض صلاحية الميكروفون بشكل دائم. يرجى تفعيلها من إعدادات التطبيق للتمكن من التسجيل.',
+          confirmLabel: 'فتح الإعدادات',
+          cancelLabel: 'إلغاء',
+        );
+        if (open) await openAppSettings();
+        return;
+      }
+      AppSnackbar.error(context, e);
     }
   }
 
@@ -119,7 +166,10 @@ class _StudentRecorderScreenState extends ConsumerState<StudentRecorderScreen> {
     try {
       final result = await ref.read(audioRecorderGatewayProvider).stop();
       if (!mounted) return;
-      setState(() => _recorded = result);
+      setState(() {
+        _recorded = result;
+        _currentDraftId ??= _uuid.v4();
+      });
       await ref.read(audioPlayerGatewayProvider).loadFile(result.filePath);
     } catch (e) {
       if (mounted) AppSnackbar.error(context, e);
@@ -146,6 +196,7 @@ class _StudentRecorderScreenState extends ConsumerState<StudentRecorderScreen> {
     }
     setState(() {
       _recorded = null;
+      _currentDraftId = null;
       _elapsed = Duration.zero;
       _durationWarning = false;
     });
@@ -157,10 +208,11 @@ class _StudentRecorderScreenState extends ConsumerState<StudentRecorderScreen> {
     final portion = _portion;
     if (profile == null || recorded == null || portion == null) return null;
 
+    _currentDraftId ??= _uuid.v4();
     final link = ref.read(studentActiveLinkProvider).valueOrNull;
     final now = DateTime.now().toUtc();
     final draft = RecitationDraft(
-      clientSubmissionId: _uuid.v4(),
+      clientSubmissionId: _currentDraftId!,
       ownerCloudUserId: profile.id,
       linkId: link?.id,
       assignmentId: widget.args?.assignmentId,

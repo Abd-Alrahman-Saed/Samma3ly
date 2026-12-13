@@ -103,17 +103,42 @@ class SubmissionUploadOrchestrator {
       if (token.isCancelled) throw const UploadCancelledException();
       onProgress?.call(0.05);
 
-      final init = await _submissionRepo.initiateUpload(
-        clientSubmissionId: draft.clientSubmissionId,
-        teacherId: teacherId,
-        linkId: linkId,
-        portion: draft.portion,
-        expectedSizeBytes: draft.audioSizeBytes,
-        durationSec: draft.audioDurationSec,
-        assignmentId: draft.assignmentId,
-        parentSubmissionId: draft.parentSubmissionId,
-        studentNotes: draft.studentNotes,
-      );
+      UploadInitiationResult init;
+      try {
+        init = await _submissionRepo.initiateUpload(
+          clientSubmissionId: draft.clientSubmissionId,
+          teacherId: teacherId,
+          linkId: linkId,
+          portion: draft.portion,
+          expectedSizeBytes: draft.audioSizeBytes,
+          durationSec: draft.audioDurationSec,
+          assignmentId: draft.assignmentId,
+          parentSubmissionId: draft.parentSubmissionId,
+          studentNotes: draft.studentNotes,
+        );
+      } on ConflictError catch (e) {
+        if (!e.message.contains('INTENT_CONFLICT')) rethrow;
+        // Amendment 001: retry finalize once to finish interrupted quarantine deletion,
+        // then re-initiate to obtain a fresh generation storage_path.
+        try {
+          await _submissionRepo.finalizeSubmission(
+            clientSubmissionId: draft.clientSubmissionId,
+          );
+        } on ValidationError {
+          // Expected 422 INVALID_AUDIO_FORMAT after quarantine cleanup completes.
+        }
+        init = await _submissionRepo.initiateUpload(
+          clientSubmissionId: draft.clientSubmissionId,
+          teacherId: teacherId,
+          linkId: linkId,
+          portion: draft.portion,
+          expectedSizeBytes: draft.audioSizeBytes,
+          durationSec: draft.audioDurationSec,
+          assignmentId: draft.assignmentId,
+          parentSubmissionId: draft.parentSubmissionId,
+          studentNotes: draft.studentNotes,
+        );
+      }
 
       if (token.isCancelled) throw const UploadCancelledException();
 
@@ -163,12 +188,14 @@ class SubmissionUploadOrchestrator {
         onProgress?.call(1.0);
       }
 
-      // Promote local uploaded .m4a directly into LRU cache for 0-egress self-replay!
-      await _audioCacheRepo.promoteLocalFile(
-        ownerCloudUserId: draft.ownerCloudUserId,
-        submissionId: submissionId,
-        sourceFilePath: draft.localAudioPath,
-      );
+      // Best-effort promotion into LRU cache for 0-egress self-replay (never fail finalized submission).
+      try {
+        await _audioCacheRepo.promoteLocalFile(
+          ownerCloudUserId: draft.ownerCloudUserId,
+          submissionId: submissionId,
+          sourceFilePath: draft.localAudioPath,
+        );
+      } catch (_) {}
 
       await _draftRepo.delete(
         clientSubmissionId: draft.clientSubmissionId,

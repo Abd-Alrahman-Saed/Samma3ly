@@ -39,6 +39,7 @@ _RecitationSubmission _$RecitationSubmissionFromJson(
       updatedAt: json['updatedAt'] == null
           ? null
           : DateTime.parse(json['updatedAt'] as String),
+      publishedOutcome: json['publishedOutcome'] as String?,
     );
 
 Map<String, dynamic> _$RecitationSubmissionToJson(
@@ -68,6 +69,7 @@ Map<String, dynamic> _$RecitationSubmissionToJson(
       'reviewStartedAt': instance.reviewStartedAt?.toIso8601String(),
       'evaluatedAt': instance.evaluatedAt?.toIso8601String(),
       'updatedAt': instance.updatedAt?.toIso8601String(),
+      'publishedOutcome': instance.publishedOutcome,
     };
 
 const _$SubmissionStatusEnumMap = {

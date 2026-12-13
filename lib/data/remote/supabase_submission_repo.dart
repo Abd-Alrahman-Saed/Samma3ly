@@ -155,7 +155,7 @@ class SupabaseSubmissionRepo implements SubmissionRepository {
       final row = await client
           .from('recitation_submissions')
           .select(
-            '*, segments:recitation_submission_segments(*), student:profiles!recitation_submissions_student_id_fkey(display_name), teacher:profiles!recitation_submissions_teacher_id_fkey(display_name)',
+            '*, segments:recitation_submission_segments(*), evaluation:recitation_evaluations(recitation_outcome, status), student:profiles!recitation_submissions_student_id_fkey(display_name), teacher:profiles!recitation_submissions_teacher_id_fkey(display_name)',
           )
           .eq('id', submissionId)
           .maybeSingle();
@@ -177,7 +177,7 @@ class SupabaseSubmissionRepo implements SubmissionRepository {
       var query = client
           .from('recitation_submissions')
           .select(
-            '*, segments:recitation_submission_segments(*), student:profiles!recitation_submissions_student_id_fkey(display_name), teacher:profiles!recitation_submissions_teacher_id_fkey(display_name)',
+            '*, segments:recitation_submission_segments(*), evaluation:recitation_evaluations(recitation_outcome, status), student:profiles!recitation_submissions_student_id_fkey(display_name), teacher:profiles!recitation_submissions_teacher_id_fkey(display_name)',
           )
           .eq('student_id', uid);
       if (status != null) query = query.eq('status', _statusToDb(status));
@@ -204,7 +204,7 @@ class SupabaseSubmissionRepo implements SubmissionRepository {
       var query = client
           .from('recitation_submissions')
           .select(
-            '*, segments:recitation_submission_segments(*), student:profiles!recitation_submissions_student_id_fkey(display_name), teacher:profiles!recitation_submissions_teacher_id_fkey(display_name)',
+            '*, segments:recitation_submission_segments(*), evaluation:recitation_evaluations(recitation_outcome, status), student:profiles!recitation_submissions_student_id_fkey(display_name), teacher:profiles!recitation_submissions_teacher_id_fkey(display_name)',
           )
           .eq('teacher_id', uid);
       if (status != null) query = query.eq('status', _statusToDb(status));
@@ -227,30 +227,34 @@ class SupabaseSubmissionRepo implements SubmissionRepository {
     final uid = _requireUid(client);
     try {
       final now = DateTime.now().toUtc();
-      final dayAgo = now.subtract(const Duration(hours: 24)).toIso8601String();
+      final utcDayStart =
+          DateTime.utc(now.year, now.month, now.day).toIso8601String();
       final monthAgo = now.subtract(const Duration(days: 30)).toIso8601String();
-      final rows = await client
+      final recentRows = await client
           .from('recitation_submissions')
-          .select('status, submitted_at')
+          .select('submitted_at')
           .eq('student_id', uid)
           .not('status', 'in', '(withdrawn,cancelled)')
           .gte('submitted_at', monthAgo);
 
+      final pendingRows = await client
+          .from('recitation_submissions')
+          .select('id')
+          .eq('student_id', uid)
+          .inFilter('status', ['submitted', 'in_review']);
+
       var today = 0;
-      var pending = 0;
-      for (final r in rows) {
-        final s = r['status'] as String;
+      for (final r in recentRows) {
         final submittedAt = r['submitted_at'] as String;
-        if (submittedAt.compareTo(dayAgo) >= 0) today++;
-        if (s == 'submitted' || s == 'in_review') pending++;
+        if (submittedAt.compareTo(utcDayStart) >= 0) today++;
       }
 
       return QuotaStatus(
         usedToday: today,
         maxPerDay: 3,
-        usedLast30Days: rows.length,
+        usedLast30Days: recentRows.length,
         maxPer30Days: 25,
-        pendingCount: pending,
+        pendingCount: pendingRows.length,
         maxPending: 5,
       );
     } catch (e) {
@@ -352,6 +356,19 @@ class SupabaseSubmissionRepo implements SubmissionRepository {
       updatedAt: row['updated_at'] != null
           ? DateTime.tryParse(row['updated_at'] as String)
           : null,
+      publishedOutcome: _extractPublishedOutcome(row['evaluation']),
     );
+  }
+
+  static String? _extractPublishedOutcome(dynamic raw) {
+    Map<String, dynamic>? evalMap;
+    if (raw is Map<String, dynamic>) {
+      evalMap = raw;
+    } else if (raw is List && raw.isNotEmpty && raw.first is Map<String, dynamic>) {
+      evalMap = raw.first as Map<String, dynamic>;
+    }
+    if (evalMap == null) return null;
+    if (evalMap['status'] != 'published') return null;
+    return evalMap['recitation_outcome'] as String?;
   }
 }

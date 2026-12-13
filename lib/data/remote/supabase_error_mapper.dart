@@ -89,6 +89,11 @@ abstract final class SupabaseErrorMapper {
         message: 'لا يمكن سحب التسميع بعد بدء المعلم في مراجعته.',
       );
     }
+    if (code.contains('INTENT_CONFLICT')) {
+      return const AppError.conflict(
+        message: 'INTENT_CONFLICT: جاري تنظيف محاولة رفع سابقة.',
+      );
+    }
     if (code.contains('VERSION_CONFLICT')) {
       return const AppError.conflict(
         message: 'تم تعديل التقييم من جهاز آخر. حدّث الصفحة وحاول مرة أخرى.',

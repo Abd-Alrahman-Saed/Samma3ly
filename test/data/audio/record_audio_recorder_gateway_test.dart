@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -23,14 +24,23 @@ class FakeRecorderBackend implements RecorderBackend {
 
   final bool permissionGranted;
   final int bytesToWrite;
+  final _interruptions = StreamController<void>.broadcast();
   String? activePath;
   bool paused = false;
+
+  void triggerInterruption() => _interruptions.add(null);
 
   @override
   Future<bool> hasPermission() async => permissionGranted;
 
   @override
   Future<bool> requestPermission() async => permissionGranted;
+
+  @override
+  Future<bool> isPermissionPermanentlyDenied() async => !permissionGranted;
+
+  @override
+  Stream<void> watchInterruptions() => _interruptions.stream;
 
   @override
   Future<void> start({
@@ -64,7 +74,9 @@ class FakeRecorderBackend implements RecorderBackend {
   Future<double> getNormalizedAmplitude() async => 0.5;
 
   @override
-  Future<void> dispose() async {}
+  Future<void> dispose() async {
+    await _interruptions.close();
+  }
 }
 
 void main() {
@@ -149,7 +161,7 @@ void main() {
     expect(await File(target).exists(), isFalse);
   });
 
-  test('TS-019: emits warning, pauses on maxDuration / interruption, and atomically finalizes .m4a', () async {
+  test('TS-019: emits warning, pauses on interruption, and auto-stops & finalizes .m4a at maxDuration', () async {
     final backend = FakeRecorderBackend(bytesToWrite: 2048);
     final gw = RecordAudioRecorderGateway(
       backend: backend,
@@ -164,20 +176,27 @@ void main() {
     addTearDown(gw.dispose);
 
     final warnings = <bool>[];
-    final states = <RecorderState>[];
+    final autoStopped = <RecordingResult>[];
     gw.watchDurationWarning().listen(warnings.add);
-    gw.watchState().listen(states.add);
+    gw.watchAutoStopped().listen(autoStopped.add);
 
     final target = p.join(tempDir.path, 'valid.m4a');
     await gw.start(targetPath: target);
+    await Future<void>.delayed(const Duration(milliseconds: 25));
+
+    // Simulate OS interruption (incoming phone call) -> must pause safely.
+    backend.triggerInterruption();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(backend.paused, isTrue);
+
+    // Resume and let it hit maxDuration -> must auto-stop and finalize .m4a!
+    await gw.resume();
     await Future<void>.delayed(const Duration(milliseconds: 120));
 
     expect(warnings, contains(true));
-    expect(backend.paused, isTrue);
-
-    final result = await gw.stop();
-    expect(result.filePath, target);
-    expect(result.sizeBytes, 2048);
+    expect(autoStopped, hasLength(1));
+    expect(autoStopped.first.filePath, target);
+    expect(autoStopped.first.sizeBytes, 2048);
     expect(await File(target).exists(), isTrue);
   });
 }

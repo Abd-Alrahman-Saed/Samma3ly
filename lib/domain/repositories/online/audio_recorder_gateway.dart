@@ -21,9 +21,12 @@ abstract interface class AudioRecorderGateway {
   Stream<Duration> watchDuration();
   Stream<double> watchAmplitude();
   Stream<bool> watchDurationWarning();
+  Stream<RecordingResult> watchAutoStopped();
 
   Future<bool> hasPermission();
   Future<bool> requestPermission();
+  Future<bool> isPermissionPermanentlyDenied();
+  Future<void> handleInterruption();
   Future<void> start({required String targetPath, int? bitrateBps});
   Future<void> pause();
   Future<void> resume();
