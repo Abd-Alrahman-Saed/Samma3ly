@@ -64,7 +64,7 @@ class BackupService {
         students: await _studentDao.getAll(),
         sessions: await _sessionDao.getAll(),
         sessionAttendances: await _sessionDao.getAllAttendances(),
-        memorizations: await _getAllMemorizations(),
+        memorizations: await _sessionDao.getAllMemorizations(),
         revisions: await _getAllRevisions(),
         evaluations: await _getAllEvaluations(),
         schedules: await _scheduleDao.getAll(),
@@ -262,10 +262,15 @@ class BackupService {
         attendanceStatus: Value(legacy.status),
       ));
     }
+    // The legacy backup array carries order without adding v11 JSON fields.
+    final nextOrder = <int, int>{};
     for (final m in data.memorizations) {
+      final order = nextOrder[m.sessionId] ?? 0;
+      nextOrder[m.sessionId] = order + 1;
       await _db.into(_db.sessionMemorizations).insert(SessionMemorizationsCompanion(
         id: Value(m.id),
         sessionId: Value(m.sessionId),
+        sortOrder: Value(order),
         surahId: Value(m.surahId),
         fromAyah: Value(m.fromAyah),
         toAyah: Value(m.toAyah),
@@ -350,16 +355,6 @@ class BackupService {
         updatedAt: Value(r.updatedAt),
       ));
     }
-  }
-
-  Future<List<SessionMemorization>> _getAllMemorizations() async {
-    final sessions = await _sessionDao.getAll();
-    final result = <SessionMemorization>[];
-    for (final s in sessions) {
-      final mem = await _sessionDao.getMemorizationBySession(s.id);
-      if (mem != null) result.add(mem);
-    }
-    return result;
   }
 
   Future<List<SessionRevision>> _getAllRevisions() async {

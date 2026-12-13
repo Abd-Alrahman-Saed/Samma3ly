@@ -40,7 +40,7 @@ class ProgressService {
       AttendanceStatus.present.arabic,
     );
 
-    // Single joined query instead of one getMemorizationBySession() call per
+    // Single joined query instead of one getMemorizationsBySession() call per
     // session (Sprint 0, item 0.5 — was the main N+1 offender here).
     final memorizations = await _sessionDao.getMemorizationsForStudent(
       studentId,

@@ -16,12 +16,12 @@ import 'package:quran_mobile/providers.dart';
 
 import '../../helpers/test_database.dart';
 
-Future<void> openScreen(WidgetTester tester, AppDatabase db, {required int studentId}) async {
+Future<void> openScreen(WidgetTester tester, AppDatabase db, {required int studentId, int? sessionId}) async {
   final router = GoRouter(
     initialLocation: '/start',
     routes: [
       GoRoute(path: '/start', builder: (_, __) => const Scaffold(body: Text('البداية'))),
-      GoRoute(path: '/create', builder: (_, __) => SessionCreateScreen(studentId: studentId)),
+      GoRoute(path: '/create', builder: (_, __) => SessionCreateScreen(studentId: studentId, sessionId: sessionId)),
     ],
   );
   await tester.pumpWidget(
@@ -53,6 +53,23 @@ void main() {
   });
 
   tearDown(() => db.close());
+
+  testWidgets('saving an existing session retains both segments and cloud identity', (tester) async {
+    await db.customStatement("INSERT INTO sessions(student_id,date,time,source,online_submission_id) VALUES (?,100,'10:00','online_recitation','test')", [studentId]);
+    await db.customStatement('INSERT INTO session_memorizations(session_id,surah_id,from_ayah,to_ayah,sort_order) VALUES (1,2,1,5,1),(1,1,1,7,0)');
+    final dao = SessionDao(db);
+    final before = await dao.getMemorizationsBySession(1);
+    await openScreen(tester, db, studentId: studentId, sessionId: 1);
+    await tester.dragUntilVisible(find.text('اجتاز'), find.byType(Scrollable).first, const Offset(0, -300));
+    await tester.tap(find.text('اجتاز'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('البداية'), findsOneWidget);
+    expect(await dao.getMemorizationsBySession(1), before);
+    final session = (await dao.getById(1))!;
+    expect(session.onlineSubmissionId, 'test');
+    expect(session.source, 'online_recitation');
+  });
 
   testWidgets(
     'تعرض 4 معايير تقييم بعد اختيار سورة حفظ (القسم ح.14: لا تظهر قبل ذلك)، '

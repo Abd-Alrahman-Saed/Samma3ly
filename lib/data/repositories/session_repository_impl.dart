@@ -76,14 +76,15 @@ Session _groupAttendanceToSession(db.Session groupSession, db.SessionAttendance 
     createdAt: groupSession.createdAt,
     attendanceStatus: attendance.attendanceStatus,
     recitationOutcome: attendance.recitationOutcome,
-    memorization: attendance.memorizationSurahId == null
-        ? null
-        : SessionMemorization(
+    memorizations: [
+      if (attendance.memorizationSurahId != null)
+        SessionMemorization(
             sessionId: groupSession.id,
             surahId: attendance.memorizationSurahId!,
             fromAyah: attendance.memorizationFromAyah ?? 1,
             toAyah: attendance.memorizationToAyah ?? 1,
           ),
+    ],
     // القسم ح.14: جلسات الحلقات لسه بمراجعة واحدة بالضبط (مصدرها
     // SessionAttendances، لا SessionRevisions) — قائمة بعنصر واحد على
     // الأكثر، لا مراجعات متعددة (تلك ميزة خاصة بالجلسات الفردية فقط).
@@ -126,7 +127,7 @@ class SessionRepositoryImpl implements SessionRepository {
   /// existing caller (screens, dashboard/progress services) keeps working
   /// against `session.attendanceStatus` unchanged.
   Future<Session> _hydrate(Session session) async {
-    final memorization = await _dao.getMemorizationBySession(session.id);
+    final memorizations = await _dao.getMemorizationsBySession(session.id);
     final revisions = await _dao.getRevisionsBySession(session.id);
     final evaluation = await _dao.getEvaluationBySession(session.id);
     String attendanceStatus = 'حاضر';
@@ -141,7 +142,7 @@ class SessionRepositoryImpl implements SessionRepository {
     return session.copyWith(
       attendanceStatus: attendanceStatus,
       recitationOutcome: recitationOutcome,
-      memorization: memorization == null ? null : _memorizationToEntity(memorization),
+      memorizations: memorizations.map(_memorizationToEntity).toList(),
       revisions: revisions.map(_revisionToEntity).toList(),
       evaluation: evaluation == null ? null : _evaluationToEntity(evaluation),
     );
@@ -179,8 +180,19 @@ class SessionRepositoryImpl implements SessionRepository {
     return s == null ? null : _hydrate(_toEntity(s));
   }
 
+  Future<void> _saveMemorizations(int sessionId, List<SessionMemorization> segments) =>
+      _dao.replaceMemorizations(sessionId, [
+        for (final m in segments)
+          SessionMemorizationsCompanion(
+            surahId: Value(m.surahId),
+            fromAyah: Value(m.fromAyah),
+            toAyah: Value(m.toAyah),
+            isFullSurah: Value(m.isFullSurah),
+          ),
+      ]);
+
   @override
-  Future<Session> create(Session session) async {
+  Future<Session> create(Session session) => _dao.transaction(() async {
     final now = DateTime.now();
     final sessionId = await _dao.insert(SessionsCompanion(
       studentId: Value(session.studentId),
@@ -197,15 +209,7 @@ class SessionRepositoryImpl implements SessionRepository {
       await _dao.upsertAttendance(sessionId, session.studentId!, session.attendanceStatus);
     }
 
-    if (session.memorization != null) {
-      await _dao.insertMemorization(SessionMemorizationsCompanion(
-        sessionId: Value(sessionId),
-        surahId: Value(session.memorization!.surahId),
-        fromAyah: Value(session.memorization!.fromAyah),
-        toAyah: Value(session.memorization!.toAyah),
-        isFullSurah: Value(session.memorization!.isFullSurah),
-      ));
-    }
+    await _saveMemorizations(sessionId, session.memorizations);
     for (var i = 0; i < session.revisions.length; i++) {
       final r = session.revisions[i];
       await _dao.insertRevision(SessionRevisionsCompanion(
@@ -233,10 +237,10 @@ class SessionRepositoryImpl implements SessionRepository {
     }
 
     return _hydrate(_toEntity((await _dao.getById(sessionId))!));
-  }
+  });
 
   @override
-  Future<Session> update(Session session) async {
+  Future<Session> update(Session session) => _dao.transaction(() async {
     await _dao.updateEntry(SessionsCompanion(
       id: Value(session.id),
       studentId: Value(session.studentId),
@@ -253,30 +257,7 @@ class SessionRepositoryImpl implements SessionRepository {
       await _dao.upsertAttendance(session.id, session.studentId!, session.attendanceStatus);
     }
 
-    if (session.memorization != null) {
-      final existing = await _dao.getMemorizationBySession(session.id);
-      if (existing != null) {
-        await _dao.updateMemorization(SessionMemorizationsCompanion(
-          id: Value(existing.id),
-          sessionId: Value(session.id),
-          surahId: Value(session.memorization!.surahId),
-          fromAyah: Value(session.memorization!.fromAyah),
-          toAyah: Value(session.memorization!.toAyah),
-          isFullSurah: Value(session.memorization!.isFullSurah),
-        ));
-      } else {
-        await _dao.insertMemorization(SessionMemorizationsCompanion(
-          sessionId: Value(session.id),
-          surahId: Value(session.memorization!.surahId),
-          fromAyah: Value(session.memorization!.fromAyah),
-          toAyah: Value(session.memorization!.toAyah),
-          isFullSurah: Value(session.memorization!.isFullSurah),
-        ));
-      }
-    } else {
-      await _dao.deleteMemorization(session.id);
-    }
-
+    await _saveMemorizations(session.id, session.memorizations);
     // القسم ح.14: استبدال كل مراجعات الجلسة دفعة واحدة أبسط من مطابقة كل
     // صفّ قديم بجديد لتحديد أيها تغيّر/أُضيف/حُذف — وحجم البيانات هنا
     // (بضع مراجعات على الأكثر) لا يبرّر التعقيد الإضافي.
@@ -322,7 +303,7 @@ class SessionRepositoryImpl implements SessionRepository {
     }
 
     return _hydrate(_toEntity((await _dao.getById(session.id))!));
-  }
+  });
 
   @override
   Future<void> delete(int id) => _dao.deleteById(id);

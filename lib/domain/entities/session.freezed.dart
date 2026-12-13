@@ -34,8 +34,8 @@ mixin _$Session {
 // ليعرف المعلّم من غير فتح الجلسة أن حفظها/مراجعتها تحتاج إعادة.
   String? get recitationOutcome;
   DateTime? get createdAt;
-  SessionMemorization?
-      get memorization; // القسم ح.14: مراجعات متعددة للجلسة الواحدة (قريبة/بعيدة/عامة…)، كل
+  List<SessionMemorization>
+      get memorizations; // القسم ح.14: مراجعات متعددة للجلسة الواحدة (قريبة/بعيدة/عامة…)، كل
 // واحدة بتقييمها المستقلّ — كانت `SessionRevision?` مفردة قبل هذا
 // التحديث. راجع getter `revision` أدناه للتوافق مع مسارات لا تزال
 // بحاجة "مراجعة واحدة" (جلسات الحلقات).
@@ -76,8 +76,8 @@ mixin _$Session {
                 other.recitationOutcome == recitationOutcome) &&
             (identical(other.createdAt, createdAt) ||
                 other.createdAt == createdAt) &&
-            (identical(other.memorization, memorization) ||
-                other.memorization == memorization) &&
+            const DeepCollectionEquality()
+                .equals(other.memorizations, memorizations) &&
             const DeepCollectionEquality().equals(other.revisions, revisions) &&
             (identical(other.evaluation, evaluation) ||
                 other.evaluation == evaluation));
@@ -98,13 +98,13 @@ mixin _$Session {
       notes,
       recitationOutcome,
       createdAt,
-      memorization,
+      const DeepCollectionEquality().hash(memorizations),
       const DeepCollectionEquality().hash(revisions),
       evaluation);
 
   @override
   String toString() {
-    return 'Session(id: $id, studentId: $studentId, groupId: $groupId, sessionType: $sessionType, occurrenceDate: $occurrenceDate, date: $date, time: $time, attendanceStatus: $attendanceStatus, notes: $notes, recitationOutcome: $recitationOutcome, createdAt: $createdAt, memorization: $memorization, revisions: $revisions, evaluation: $evaluation)';
+    return 'Session(id: $id, studentId: $studentId, groupId: $groupId, sessionType: $sessionType, occurrenceDate: $occurrenceDate, date: $date, time: $time, attendanceStatus: $attendanceStatus, notes: $notes, recitationOutcome: $recitationOutcome, createdAt: $createdAt, memorizations: $memorizations, revisions: $revisions, evaluation: $evaluation)';
   }
 }
 
@@ -125,11 +125,10 @@ abstract mixin class $SessionCopyWith<$Res> {
       String? notes,
       String? recitationOutcome,
       DateTime? createdAt,
-      SessionMemorization? memorization,
+      List<SessionMemorization> memorizations,
       List<SessionRevision> revisions,
       SessionEvaluation? evaluation});
 
-  $SessionMemorizationCopyWith<$Res>? get memorization;
   $SessionEvaluationCopyWith<$Res>? get evaluation;
 }
 
@@ -156,7 +155,7 @@ class _$SessionCopyWithImpl<$Res> implements $SessionCopyWith<$Res> {
     Object? notes = freezed,
     Object? recitationOutcome = freezed,
     Object? createdAt = freezed,
-    Object? memorization = freezed,
+    Object? memorizations = null,
     Object? revisions = null,
     Object? evaluation = freezed,
   }) {
@@ -205,10 +204,10 @@ class _$SessionCopyWithImpl<$Res> implements $SessionCopyWith<$Res> {
           ? _self.createdAt
           : createdAt // ignore: cast_nullable_to_non_nullable
               as DateTime?,
-      memorization: freezed == memorization
-          ? _self.memorization
-          : memorization // ignore: cast_nullable_to_non_nullable
-              as SessionMemorization?,
+      memorizations: null == memorizations
+          ? _self.memorizations
+          : memorizations // ignore: cast_nullable_to_non_nullable
+              as List<SessionMemorization>,
       revisions: null == revisions
           ? _self.revisions
           : revisions // ignore: cast_nullable_to_non_nullable
@@ -218,20 +217,6 @@ class _$SessionCopyWithImpl<$Res> implements $SessionCopyWith<$Res> {
           : evaluation // ignore: cast_nullable_to_non_nullable
               as SessionEvaluation?,
     ));
-  }
-
-  /// Create a copy of Session
-  /// with the given fields replaced by the non-null parameter values.
-  @override
-  @pragma('vm:prefer-inline')
-  $SessionMemorizationCopyWith<$Res>? get memorization {
-    if (_self.memorization == null) {
-      return null;
-    }
-
-    return $SessionMemorizationCopyWith<$Res>(_self.memorization!, (value) {
-      return _then(_self.copyWith(memorization: value));
-    });
   }
 
   /// Create a copy of Session
@@ -354,7 +339,7 @@ extension SessionPatterns on Session {
             String? notes,
             String? recitationOutcome,
             DateTime? createdAt,
-            SessionMemorization? memorization,
+            List<SessionMemorization> memorizations,
             List<SessionRevision> revisions,
             SessionEvaluation? evaluation)?
         $default, {
@@ -375,7 +360,7 @@ extension SessionPatterns on Session {
             _that.notes,
             _that.recitationOutcome,
             _that.createdAt,
-            _that.memorization,
+            _that.memorizations,
             _that.revisions,
             _that.evaluation);
       case _:
@@ -410,7 +395,7 @@ extension SessionPatterns on Session {
             String? notes,
             String? recitationOutcome,
             DateTime? createdAt,
-            SessionMemorization? memorization,
+            List<SessionMemorization> memorizations,
             List<SessionRevision> revisions,
             SessionEvaluation? evaluation)
         $default,
@@ -430,7 +415,7 @@ extension SessionPatterns on Session {
             _that.notes,
             _that.recitationOutcome,
             _that.createdAt,
-            _that.memorization,
+            _that.memorizations,
             _that.revisions,
             _that.evaluation);
       case _:
@@ -464,7 +449,7 @@ extension SessionPatterns on Session {
             String? notes,
             String? recitationOutcome,
             DateTime? createdAt,
-            SessionMemorization? memorization,
+            List<SessionMemorization> memorizations,
             List<SessionRevision> revisions,
             SessionEvaluation? evaluation)?
         $default,
@@ -484,7 +469,7 @@ extension SessionPatterns on Session {
             _that.notes,
             _that.recitationOutcome,
             _that.createdAt,
-            _that.memorization,
+            _that.memorizations,
             _that.revisions,
             _that.evaluation);
       case _:
@@ -508,10 +493,12 @@ class _Session extends Session {
       this.notes,
       this.recitationOutcome,
       this.createdAt,
-      this.memorization,
+      final List<SessionMemorization> memorizations =
+          const <SessionMemorization>[],
       final List<SessionRevision> revisions = const <SessionRevision>[],
       this.evaluation})
-      : _revisions = revisions,
+      : _memorizations = memorizations,
+        _revisions = revisions,
         super._();
   factory _Session.fromJson(Map<String, dynamic> json) =>
       _$SessionFromJson(json);
@@ -553,8 +540,15 @@ class _Session extends Session {
   final String? recitationOutcome;
   @override
   final DateTime? createdAt;
+  final List<SessionMemorization> _memorizations;
   @override
-  final SessionMemorization? memorization;
+  @JsonKey()
+  List<SessionMemorization> get memorizations {
+    if (_memorizations is EqualUnmodifiableListView) return _memorizations;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(_memorizations);
+  }
+
 // القسم ح.14: مراجعات متعددة للجلسة الواحدة (قريبة/بعيدة/عامة…)، كل
 // واحدة بتقييمها المستقلّ — كانت `SessionRevision?` مفردة قبل هذا
 // التحديث. راجع getter `revision` أدناه للتوافق مع مسارات لا تزال
@@ -614,8 +608,8 @@ class _Session extends Session {
                 other.recitationOutcome == recitationOutcome) &&
             (identical(other.createdAt, createdAt) ||
                 other.createdAt == createdAt) &&
-            (identical(other.memorization, memorization) ||
-                other.memorization == memorization) &&
+            const DeepCollectionEquality()
+                .equals(other._memorizations, _memorizations) &&
             const DeepCollectionEquality()
                 .equals(other._revisions, _revisions) &&
             (identical(other.evaluation, evaluation) ||
@@ -637,13 +631,13 @@ class _Session extends Session {
       notes,
       recitationOutcome,
       createdAt,
-      memorization,
+      const DeepCollectionEquality().hash(_memorizations),
       const DeepCollectionEquality().hash(_revisions),
       evaluation);
 
   @override
   String toString() {
-    return 'Session(id: $id, studentId: $studentId, groupId: $groupId, sessionType: $sessionType, occurrenceDate: $occurrenceDate, date: $date, time: $time, attendanceStatus: $attendanceStatus, notes: $notes, recitationOutcome: $recitationOutcome, createdAt: $createdAt, memorization: $memorization, revisions: $revisions, evaluation: $evaluation)';
+    return 'Session(id: $id, studentId: $studentId, groupId: $groupId, sessionType: $sessionType, occurrenceDate: $occurrenceDate, date: $date, time: $time, attendanceStatus: $attendanceStatus, notes: $notes, recitationOutcome: $recitationOutcome, createdAt: $createdAt, memorizations: $memorizations, revisions: $revisions, evaluation: $evaluation)';
   }
 }
 
@@ -665,12 +659,10 @@ abstract mixin class _$SessionCopyWith<$Res> implements $SessionCopyWith<$Res> {
       String? notes,
       String? recitationOutcome,
       DateTime? createdAt,
-      SessionMemorization? memorization,
+      List<SessionMemorization> memorizations,
       List<SessionRevision> revisions,
       SessionEvaluation? evaluation});
 
-  @override
-  $SessionMemorizationCopyWith<$Res>? get memorization;
   @override
   $SessionEvaluationCopyWith<$Res>? get evaluation;
 }
@@ -698,7 +690,7 @@ class __$SessionCopyWithImpl<$Res> implements _$SessionCopyWith<$Res> {
     Object? notes = freezed,
     Object? recitationOutcome = freezed,
     Object? createdAt = freezed,
-    Object? memorization = freezed,
+    Object? memorizations = null,
     Object? revisions = null,
     Object? evaluation = freezed,
   }) {
@@ -747,10 +739,10 @@ class __$SessionCopyWithImpl<$Res> implements _$SessionCopyWith<$Res> {
           ? _self.createdAt
           : createdAt // ignore: cast_nullable_to_non_nullable
               as DateTime?,
-      memorization: freezed == memorization
-          ? _self.memorization
-          : memorization // ignore: cast_nullable_to_non_nullable
-              as SessionMemorization?,
+      memorizations: null == memorizations
+          ? _self._memorizations
+          : memorizations // ignore: cast_nullable_to_non_nullable
+              as List<SessionMemorization>,
       revisions: null == revisions
           ? _self._revisions
           : revisions // ignore: cast_nullable_to_non_nullable
@@ -760,20 +752,6 @@ class __$SessionCopyWithImpl<$Res> implements _$SessionCopyWith<$Res> {
           : evaluation // ignore: cast_nullable_to_non_nullable
               as SessionEvaluation?,
     ));
-  }
-
-  /// Create a copy of Session
-  /// with the given fields replaced by the non-null parameter values.
-  @override
-  @pragma('vm:prefer-inline')
-  $SessionMemorizationCopyWith<$Res>? get memorization {
-    if (_self.memorization == null) {
-      return null;
-    }
-
-    return $SessionMemorizationCopyWith<$Res>(_self.memorization!, (value) {
-      return _then(_self.copyWith(memorization: value));
-    });
   }
 
   /// Create a copy of Session

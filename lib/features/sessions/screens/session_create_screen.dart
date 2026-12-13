@@ -112,7 +112,7 @@ class _SessionCreateScreenState extends ConsumerState<SessionCreateScreen> {
         if (attendance != null) _attendanceStatus = attendance.attendanceStatus;
       }
 
-      final memorization = await dao.getMemorizationBySession(widget.sessionId!);
+      final memorization = (await dao.getMemorizationsBySession(widget.sessionId!)).firstOrNull;
       if (memorization != null) {
         _memSurahId = memorization.surahId;
         _memFromAyahController.text = '${memorization.fromAyah}';
@@ -268,7 +268,7 @@ class _SessionCreateScreenState extends ConsumerState<SessionCreateScreen> {
       }
 
       if (_memSurahId != null) {
-        await sessionDao.upsertMemorization(SessionMemorizationsCompanion(
+        await sessionDao.saveFirstMemorization(sessionId, SessionMemorizationsCompanion(
           sessionId: Value(sessionId),
           surahId: Value(_memSurahId!),
           fromAyah: Value(int.parse(_memFromAyahController.text.trim().isEmpty ? '1' : _memFromAyahController.text.trim())),
@@ -276,7 +276,7 @@ class _SessionCreateScreenState extends ConsumerState<SessionCreateScreen> {
           isFullSurah: Value(_memIsFullSurah),
         ));
       } else if (_isEdit) {
-        await sessionDao.deleteMemorization(sessionId);
+        await sessionDao.saveFirstMemorization(sessionId, null);
       }
 
       // القسم ح.14: استبدال كل مراجعات الجلسة دفعة واحدة — يعمل بنفس

@@ -19,7 +19,12 @@ class StudentDao extends DatabaseAccessor<AppDatabase> with _$StudentDaoMixin {
 
   Future<int> insert(StudentsCompanion entry) => into(students).insert(entry);
 
-  Future<bool> updateEntry(StudentsCompanion entry) => update(students).replace(entry);
+  Future<bool> updateEntry(StudentsCompanion entry) async {
+    if (!entry.id.present) throw ArgumentError('Missing student ID');
+    final count = await (update(students)..where((t) => t.id.equals(entry.id.value)))
+        .write(entry.copyWith(id: const Value.absent()));
+    return count == 1;
+  }
 
   Future<int> deleteById(int id) => (delete(students)..where((t) => t.id.equals(id))).go();
 

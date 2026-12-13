@@ -76,6 +76,19 @@ void main() {
     data = await export();
   });
 
+  test('backup preserves segment order without adding v11 fields', () async {
+    await db.customStatement('UPDATE session_memorizations SET sort_order=1');
+    await db.customStatement('INSERT INTO session_memorizations(session_id,surah_id,from_ayah,to_ayah,sort_order) VALUES (1,2,1,4,0)');
+    data = await export();
+    final segments = data['memorizations'] as List;
+    expect(segments.map((m) => m['surahId']), [2, 1]);
+    expect(segments.first.containsKey('sortOrder'), isFalse);
+    await restore();
+    expect(await export(), data);
+    final rows = await db.customSelect('SELECT sort_order FROM session_memorizations ORDER BY sort_order').get();
+    expect(rows.map((r) => r.data['sort_order']), [0, 1]);
+  });
+
   test('round trips all 17 populated tables with static FK dependents',
       () async {
     expect(data['backupFormatVersion'], 2);

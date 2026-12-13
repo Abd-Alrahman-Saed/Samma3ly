@@ -61,12 +61,9 @@ class DashboardService {
 
     // Pages memorized (total ayahs / 20)
     int totalAyahs = 0;
-    for (final s in allSessions) {
-      if (isPresent(s)) {
-        final mem = await _sessionDao.getMemorizationBySession(s.id);
-        if (mem != null) {
-          totalAyahs += (mem.toAyah - mem.fromAyah + 1);
-        }
+    for (final mem in await _sessionDao.getAllMemorizations()) {
+      if (attendanceBySessionId[mem.sessionId] == AttendanceStatus.present.arabic) {
+        totalAyahs += mem.toAyah - mem.fromAyah + 1;
       }
     }
     final totalPagesMemorized = totalAyahs ~/ 20;

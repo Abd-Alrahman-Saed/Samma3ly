@@ -28,7 +28,7 @@ abstract class Session with _$Session {
     // ليعرف المعلّم من غير فتح الجلسة أن حفظها/مراجعتها تحتاج إعادة.
     String? recitationOutcome,
     DateTime? createdAt,
-    SessionMemorization? memorization,
+    @Default(<SessionMemorization>[]) List<SessionMemorization> memorizations,
     // القسم ح.14: مراجعات متعددة للجلسة الواحدة (قريبة/بعيدة/عامة…)، كل
     // واحدة بتقييمها المستقلّ — كانت `SessionRevision?` مفردة قبل هذا
     // التحديث. راجع getter `revision` أدناه للتوافق مع مسارات لا تزال
@@ -41,7 +41,14 @@ abstract class Session with _$Session {
 
   const Session._();
 
-  factory Session.fromJson(Map<String, dynamic> json) => _$SessionFromJson(json);
+  SessionMemorization? get memorization =>
+      memorizations.isEmpty ? null : memorizations.first;
+
+  factory Session.fromJson(Map<String, dynamic> json) => _$SessionFromJson(
+    !json.containsKey('memorizations') && json['memorization'] != null
+        ? {...json, 'memorizations': [json['memorization']]}
+        : json,
+  );
 
   /// أول مراجعة فقط — توافقية لمسارات لا تزال بمراجعة واحدة بالضبط (جلسات
   /// الحلقات، مصدرها `SessionAttendances` لا `SessionRevisions`). الشاشات

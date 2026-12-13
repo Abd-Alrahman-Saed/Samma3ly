@@ -48,7 +48,12 @@ class SessionDao extends DatabaseAccessor<AppDatabase> with _$SessionDaoMixin {
 
   Future<int> insert(SessionsCompanion entry) => into(sessions).insert(entry);
 
-  Future<bool> updateEntry(SessionsCompanion entry) => update(sessions).replace(entry);
+  Future<bool> updateEntry(SessionsCompanion entry) async {
+    if (!entry.id.present) throw ArgumentError('Missing session ID');
+    final count = await (update(sessions)..where((t) => t.id.equals(entry.id.value)))
+        .write(entry.copyWith(id: const Value.absent()));
+    return count == 1;
+  }
 
   Future<int> deleteById(int id) => (delete(sessions)..where((t) => t.id.equals(id))).go();
 
@@ -99,17 +104,46 @@ class SessionDao extends DatabaseAccessor<AppDatabase> with _$SessionDaoMixin {
   }
 
   // Memorization
-  Future<SessionMemorization?> getMemorizationBySession(int sessionId) =>
-      (select(sessionMemorizations)..where((t) => t.sessionId.equals(sessionId))).getSingleOrNull();
+  Future<List<SessionMemorization>> getMemorizationsBySession(int sessionId) =>
+      (select(sessionMemorizations)
+        ..where((t) => t.sessionId.equals(sessionId))
+        ..orderBy([(t) => OrderingTerm.asc(t.sortOrder), (t) => OrderingTerm.asc(t.id)]))
+      .get();
+
+  Future<List<SessionMemorization>> getAllMemorizations() =>
+      (select(sessionMemorizations)
+        ..orderBy([
+          (t) => OrderingTerm.asc(t.sessionId),
+          (t) => OrderingTerm.asc(t.sortOrder),
+          (t) => OrderingTerm.asc(t.id),
+        ]))
+      .get();
 
   Future<int> insertMemorization(SessionMemorizationsCompanion entry) =>
       into(sessionMemorizations).insert(entry);
 
-  Future<bool> updateMemorization(SessionMemorizationsCompanion entry) =>
-      update(sessionMemorizations).replace(entry);
-
-  Future<int> deleteMemorization(int sessionId) =>
-      (delete(sessionMemorizations)..where((t) => t.sessionId.equals(sessionId))).go();
+  Future<void> replaceMemorizations(
+    int sessionId,
+    List<SessionMemorizationsCompanion> segments,
+  ) => transaction(() async {
+    final existing = await getMemorizationsBySession(sessionId);
+    for (var i = 0; i < segments.length; i++) {
+      final row = segments[i].copyWith(
+        id: const Value.absent(),
+        sessionId: Value(sessionId),
+        sortOrder: Value(i),
+      );
+      if (i < existing.length) {
+        await (update(sessionMemorizations)..where((t) => t.id.equals(existing[i].id))).write(row);
+      } else {
+        await insertMemorization(row);
+      }
+    }
+    if (existing.length > segments.length) {
+      final obsolete = existing.skip(segments.length).map((m) => m.id);
+      await (delete(sessionMemorizations)..where((t) => t.id.isIn(obsolete))).go();
+    }
+  });
 
   Future<List<SessionMemorization>> getAllMemorizationsForStudent(int studentId) async {
     final sessionsList = await (select(sessions)..where((t) => t.studentId.equals(studentId))).get();
@@ -118,7 +152,7 @@ class SessionDao extends DatabaseAccessor<AppDatabase> with _$SessionDaoMixin {
     return (select(sessionMemorizations)..where((t) => t.sessionId.isIn(ids))).get();
   }
 
-  /// Same result as calling [getAll] + [getMemorizationBySession] per
+  /// Same result as calling [getAll] + [getMemorizationsBySession] per
   /// session, but as a single joined query — avoids the N+1 pattern that
   /// used to live in `ProgressService` (Sprint 0, item 0.5).
   ///
@@ -271,15 +305,27 @@ class SessionDao extends DatabaseAccessor<AppDatabase> with _$SessionDaoMixin {
   Future<int> deleteEvaluation(int sessionId) =>
       (delete(sessionEvaluations)..where((t) => t.sessionId.equals(sessionId))).go();
 
-  // Upsert helpers (insert or update)
-  Future<void> upsertMemorization(SessionMemorizationsCompanion entry) async {
-    final existing = await getMemorizationBySession(entry.sessionId.value);
-    if (existing != null) {
-      await updateMemorization(entry.copyWith(id: Value(existing.id)));
-    } else {
-      await insertMemorization(entry);
+  // The single-range editor may only change the segment it displayed.
+  Future<void> saveFirstMemorization(
+    int sessionId,
+    SessionMemorizationsCompanion? entry,
+  ) => transaction(() async {
+    final rows = await getMemorizationsBySession(sessionId);
+    if (rows.isEmpty) {
+      if (entry != null) {
+        await insertMemorization(entry.copyWith(sessionId: Value(sessionId), sortOrder: const Value(0)));
+      }
+      return;
     }
-  }
+    final id = rows.first.id;
+    if (entry == null) {
+      await (delete(sessionMemorizations)..where((t) => t.id.equals(id))).go();
+    } else {
+      await (update(sessionMemorizations)..where((t) => t.id.equals(id))).write(
+        entry.copyWith(id: const Value.absent(), sessionId: Value(sessionId), sortOrder: const Value.absent()),
+      );
+    }
+  });
 
   Future<void> upsertEvaluation(SessionEvaluationsCompanion entry) async {
     final existing = await getEvaluationBySession(entry.sessionId.value);
