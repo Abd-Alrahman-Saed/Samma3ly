@@ -54,6 +54,49 @@ void main() {
 
   tearDown(() => db.close());
 
+  testWidgets('repeated absence saves cannot remove hidden memorization segments', (tester) async {
+    await db.customStatement("INSERT INTO sessions(student_id,date,time,source,online_submission_id) VALUES (?,100,'10:00','online_recitation','test')", [studentId]);
+    await db.customStatement('INSERT INTO session_memorizations(session_id,surah_id,from_ayah,to_ayah,sort_order) VALUES (1,2,1,5,1),(1,1,1,7,0)');
+    final dao = SessionDao(db);
+    await dao.upsertAttendance(1, studentId, AttendanceStatus.present.arabic);
+    final session = await dao.getById(1);
+    final segments = await dao.getMemorizationsBySession(1);
+    final attendance = await dao.getAttendance(1, studentId);
+    await openScreen(tester, db, studentId: studentId, sessionId: 1);
+
+    await tester.tap(find.text(AttendanceStatus.absent.arabic));
+    await tester.pumpAndSettle();
+    for (final action in ['اجتاز', 'يُعاد']) {
+      await tester.dragUntilVisible(find.text(action), find.byType(Scrollable).first, const Offset(0, -300));
+      await tester.tap(find.text(action));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(await dao.getMemorizationsBySession(1), segments);
+      expect(await dao.getById(1), session);
+      expect(await dao.getAttendance(1, studentId), attendance);
+      expect(find.textContaining('أكثر من مقطع حفظ'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+    }
+  });
+
+  testWidgets('absence still clears a single memorization segment', (tester) async {
+    await db.customStatement("INSERT INTO sessions(student_id,date,time) VALUES (?,100,'10:00')", [studentId]);
+    await db.customStatement('INSERT INTO session_memorizations(session_id,surah_id,from_ayah,to_ayah) VALUES (1,1,1,7)');
+    final dao = SessionDao(db);
+    await dao.upsertAttendance(1, studentId, AttendanceStatus.present.arabic);
+    await openScreen(tester, db, studentId: studentId, sessionId: 1);
+    await tester.tap(find.text(AttendanceStatus.absent.arabic));
+    await tester.pumpAndSettle();
+    await tester.dragUntilVisible(find.text('اجتاز'), find.byType(Scrollable).first, const Offset(0, -300));
+    await tester.tap(find.text('اجتاز'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('البداية'), findsOneWidget);
+    expect(await dao.getMemorizationsBySession(1), isEmpty);
+    expect((await dao.getAttendance(1, studentId))!.attendanceStatus, AttendanceStatus.absent.arabic);
+  });
+
   testWidgets('saving an existing session retains both segments and cloud identity', (tester) async {
     await db.customStatement("INSERT INTO sessions(student_id,date,time,source,online_submission_id) VALUES (?,100,'10:00','online_recitation','test')", [studentId]);
     await db.customStatement('INSERT INTO session_memorizations(session_id,surah_id,from_ayah,to_ayah,sort_order) VALUES (1,2,1,5,1),(1,1,1,7,0)');
