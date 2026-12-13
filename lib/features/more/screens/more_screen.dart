@@ -12,12 +12,14 @@ import 'package:quran_mobile/features/online/auth/providers/online_auth_provider
 /// routes; this just gives them a shared, always-reachable home in the
 /// nav instead of only being linked from wherever a Dashboard quick-link
 /// happened to point.
-class MoreScreen extends ConsumerWidget {
+class MoreScreen extends StatelessWidget {
   const MoreScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final profile = ref.watch(onlineProfileProvider);
+  Widget build(BuildContext context) {
+    final hasScope =
+        context.findAncestorWidgetOfExactType<UncontrolledProviderScope>() !=
+            null;
 
     return Scaffold(
       body: SafeArea(
@@ -26,36 +28,7 @@ class MoreScreen extends ConsumerWidget {
           children: [
             Text('المزيد', style: Theme.of(context).textTheme.headlineSmall),
             const SizedBox(height: 16),
-            if (profile != null) ...[
-              const ModeSwitcherBar(),
-              if (profile.hasDualRole) const SizedBox(height: 12),
-              if (profile.isTeacher) ...[
-                _MoreRow(
-                  icon: AppIcons.inbox,
-                  label: 'صندوق التسميع الأونلاين',
-                  onTap: () => context.push('/online/teacher/inbox'),
-                ),
-                const SizedBox(height: 8),
-                _MoreRow(
-                  icon: AppIcons.people,
-                  label: 'طلاب التسميع الأونلاين وكود الدعوة',
-                  onTap: () => context.push('/online/teacher/students'),
-                ),
-                const SizedBox(height: 8),
-                _MoreRow(
-                  icon: AppIcons.calendarCheck,
-                  label: 'مهام التسميع الأونلاين',
-                  onTap: () => context.push('/online/teacher/assignments'),
-                ),
-                const SizedBox(height: 8),
-              ],
-              _MoreRow(
-                icon: AppIcons.bell,
-                label: 'الإشعارات السحابية',
-                onTap: () => context.push('/online/notifications'),
-              ),
-              const SizedBox(height: 8),
-            ],
+            if (hasScope) const _OnlineMoreSection(),
             _MoreRow(icon: AppIcons.calendarCheck, label: 'الجلسات', onTap: () => context.goNamed('sessionsList')),
             const SizedBox(height: 8),
             _MoreRow(icon: AppIcons.clock, label: 'الجداول', onTap: () => context.goNamed('schedulesList')),
@@ -70,6 +43,49 @@ class MoreScreen extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _OnlineMoreSection extends ConsumerWidget {
+  const _OnlineMoreSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final profile = ref.watch(onlineProfileProvider);
+    if (profile == null) return const SizedBox.shrink();
+
+    return Column(
+      children: [
+        const ModeSwitcherBar(),
+        if (profile.hasDualRole) const SizedBox(height: 12),
+        if (profile.isTeacher) ...[
+          _MoreRow(
+            icon: AppIcons.inbox,
+            label: 'صندوق التسميع الأونلاين',
+            onTap: () => context.push('/online/teacher/inbox'),
+          ),
+          const SizedBox(height: 8),
+          _MoreRow(
+            icon: AppIcons.people,
+            label: 'طلاب التسميع الأونلاين وكود الدعوة',
+            onTap: () => context.push('/online/teacher/students'),
+          ),
+          const SizedBox(height: 8),
+          _MoreRow(
+            icon: AppIcons.calendarCheck,
+            label: 'مهام التسميع الأونلاين',
+            onTap: () => context.push('/online/teacher/assignments'),
+          ),
+          const SizedBox(height: 8),
+        ],
+        _MoreRow(
+          icon: AppIcons.bell,
+          label: 'الإشعارات السحابية',
+          onTap: () => context.push('/online/notifications'),
+        ),
+        const SizedBox(height: 8),
+      ],
     );
   }
 }

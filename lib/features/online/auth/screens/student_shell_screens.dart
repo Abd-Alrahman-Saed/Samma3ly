@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/mode_switcher_bar.dart';
 import '../../../../core/widgets/student_shell.dart';
+import '../../relationships/widgets/student_connection_card.dart';
 import '../providers/online_auth_provider.dart';
 import '../widgets/cloud_account_settings_section.dart';
 
@@ -41,6 +42,8 @@ class StudentHomePlaceholderScreen extends ConsumerWidget {
                 ),
               ),
             ),
+            const SizedBox(height: 14),
+            const StudentConnectionCard(),
           ],
         ),
       ),
@@ -62,6 +65,8 @@ class StudentProfileScreen extends ConsumerWidget {
             Text('حسابي', style: Theme.of(context).textTheme.headlineSmall),
             const SizedBox(height: 12),
             const ModeSwitcherBar(),
+            const SizedBox(height: 12),
+            const StudentConnectionCard(),
             const SizedBox(height: 12),
             const CloudAccountSettingsSection(),
           ],

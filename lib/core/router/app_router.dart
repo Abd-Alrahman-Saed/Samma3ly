@@ -3,10 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:quran_mobile/core/widgets/app_shell.dart';
 import 'package:quran_mobile/core/widgets/student_shell.dart';
 import 'package:quran_mobile/features/auth/providers/auth_provider.dart';
+import 'package:quran_mobile/features/online/assignments/screens/student_assignments_screen.dart';
+import 'package:quran_mobile/features/online/assignments/screens/teacher_assignments_screen.dart';
 import 'package:quran_mobile/features/online/auth/providers/app_mode_provider.dart';
 import 'package:quran_mobile/features/online/auth/providers/online_auth_provider.dart';
 import 'package:quran_mobile/features/online/auth/screens/online_onboarding_screen.dart';
 import 'package:quran_mobile/features/online/auth/screens/student_shell_screens.dart';
+import 'package:quran_mobile/features/online/relationships/screens/teacher_online_students_screen.dart';
 import 'package:quran_mobile/features/auth/screens/setup_screen.dart';
 import 'package:quran_mobile/features/onboarding/screens/onboarding_screen.dart';
 import 'package:quran_mobile/features/dashboard/screens/dashboard_screen.dart';
@@ -101,18 +104,12 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/online/teacher/students',
         name: 'onlineTeacherStudents',
-        builder: (_, __) => const OnlineSectionPlaceholderScreen(
-          title: 'طلاب التسميع الأونلاين',
-          subtitle: 'إدارة كود الدعوة وطلبات الانضمام والطلاب المرتبطين.',
-        ),
+        builder: (_, __) => const TeacherOnlineStudentsScreen(),
       ),
       GoRoute(
         path: '/online/teacher/assignments',
         name: 'onlineTeacherAssignments',
-        builder: (_, __) => const OnlineSectionPlaceholderScreen(
-          title: 'مهام التسميع الأونلاين',
-          subtitle: 'إنشاء ومتابعة مهام التسميع المسندة للطلاب.',
-        ),
+        builder: (_, __) => const TeacherAssignmentsScreen(),
       ),
       GoRoute(
         path: '/online/teacher/inbox',
@@ -142,10 +139,20 @@ final goRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/student/assignments',
             name: 'studentAssignments',
-            builder: (_, __) => const OnlineSectionPlaceholderScreen(
-              title: 'المهام المطلوبة',
-              subtitle: 'مهام التسميع المسندة من معلمك.',
-            ),
+            builder: (_, __) => const StudentAssignmentsScreen(),
+          ),
+          GoRoute(
+            path: '/student/record',
+            name: 'studentRecord',
+            builder: (_, state) {
+              final args = state.extra is StudentRecordArgs
+                  ? state.extra as StudentRecordArgs
+                  : null;
+              return OnlineSectionPlaceholderScreen(
+                title: 'تسجيل التسميع',
+                subtitle: args?.portion?.portionLabelAr ?? 'اختر النطاق وابدأ التسجيل الصوتي.',
+              );
+            },
           ),
           GoRoute(
             path: '/student/submissions',
