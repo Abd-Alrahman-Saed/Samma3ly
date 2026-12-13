@@ -36,11 +36,13 @@ class _StudentEvaluationDetailScreenState
   bool _loading = true;
   String? _errorAr;
   StreamSubscription<AudioPlaybackState>? _playSub;
+  AudioPlayerGateway? _player;
 
   @override
   void initState() {
     super.initState();
-    _playSub = ref.read(audioPlayerGatewayProvider).watchState().listen((s) {
+    _player = ref.read(audioPlayerGatewayProvider);
+    _playSub = _player!.watchState().listen((s) {
       if (mounted) setState(() => _playback = s);
     });
     _load();
@@ -49,6 +51,7 @@ class _StudentEvaluationDetailScreenState
   @override
   void dispose() {
     _playSub?.cancel();
+    _player?.stop();
     super.dispose();
   }
 

@@ -28,6 +28,8 @@ abstract class Session with _$Session {
     // ليعرف المعلّم من غير فتح الجلسة أن حفظها/مراجعتها تحتاج إعادة.
     String? recitationOutcome,
     DateTime? createdAt,
+    @Default('local') String source,
+    String? onlineSubmissionId,
     @Default(<SessionMemorization>[]) List<SessionMemorization> memorizations,
     // القسم ح.14: مراجعات متعددة للجلسة الواحدة (قريبة/بعيدة/عامة…)، كل
     // واحدة بتقييمها المستقلّ — كانت `SessionRevision?` مفردة قبل هذا

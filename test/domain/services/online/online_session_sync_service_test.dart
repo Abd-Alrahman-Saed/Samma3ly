@@ -185,6 +185,46 @@ void main() {
     expect(stAfterRepeat!.level, 'مبتدئ');
   });
 
+  test('TS-027: multi-surah revision sync stores SessionRevisions with scores on segment 0 only', () async {
+    await studentDao.insert(
+      StudentsCompanion.insert(
+        fullName: 'طالب مراجعة',
+        age: 13,
+        phone: '',
+        address: '',
+        cloudStudentId: const Value('cloud-rev'),
+        cloudLinkId: const Value('link-rev'),
+      ),
+    );
+
+    const resolver = QuranPortionResolver();
+    final page604Rev = resolver.resolvePageRange(
+      recitationType: RecitationType.revision,
+      fromPage: 604,
+      toPage: 604,
+    );
+    final sub = makeSub(id: 'sub-rev', studentId: 'cloud-rev', portion: page604Rev);
+
+    final res = await syncService.syncPublishedEvaluation(
+      submission: sub,
+      evaluation: makeEval(
+        submissionId: 'sub-rev',
+        studentId: 'cloud-rev',
+        outcome: 'اجتاز',
+        score: 8.5,
+      ),
+    );
+    expect(res.synced, isTrue);
+    expect(res.suggestedQuarters, isEmpty);
+
+    final revs = await sessionDao.getRevisionsBySession(res.localSessionId!);
+    expect(revs, hasLength(3));
+    expect(revs[0].label, 'مراجعة أونلاين');
+    expect(revs[0].memorizationScore, 8.5);
+    expect(revs[1].memorizationScore, 0.0);
+    expect(revs[2].memorizationScore, 0.0);
+  });
+
   test('TS-028: v11 BackupService round-trips cloud link metadata and excludes drafts/cache/tokens', () async {
     final userDao = UserDao(db);
     await userDao.insert(

@@ -16,6 +16,8 @@ Session _toEntity(dynamic s) => Session(
       time: s.time,
       notes: s.notes,
       createdAt: s.createdAt,
+      source: s.source,
+      onlineSubmissionId: s.onlineSubmissionId,
     );
 
 SessionMemorization _memorizationToEntity(db.SessionMemorization m) =>

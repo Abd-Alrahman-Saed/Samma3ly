@@ -137,11 +137,9 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         name: 'onlineTeacherSubmissionEval',
         builder: (_, state) => TeacherEvaluationScreen(
           submissionId: state.pathParameters['id']!,
-          onPublished: (sub, eval) async {
-            await ref
-                .read(onlineSessionSyncServiceProvider)
-                .syncPublishedEvaluation(submission: sub, evaluation: eval);
-          },
+          onPublished: (sub, eval) => ref
+              .read(onlineSessionSyncServiceProvider)
+              .syncPublishedEvaluation(submission: sub, evaluation: eval),
         ),
       ),
       GoRoute(

@@ -228,6 +228,7 @@ class _SessionListScreenState extends ConsumerState<SessionListScreen> {
                                           ? 'حفظ: ${surahLabel(session.memorization!.surahId)} ${QuranUtils.rangeLabel(fromAyah: session.memorization!.fromAyah, toAyah: session.memorization!.toAyah, isFullSurah: session.memorization!.isFullSurah)}'
                                           : '',
                                       recitationOutcome: session.recitationOutcome,
+                                      isOnline: session.source == 'online_recitation',
                                       revisions: [
                                         for (final r in session.revisions)
                                           SessionRevisionCardInfo(

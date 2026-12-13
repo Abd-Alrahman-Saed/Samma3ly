@@ -14,7 +14,9 @@ import '../../../../domain/entities/online/recitation_submission.dart';
 import '../../../../domain/entities/online/timestamp_note.dart';
 import '../../../../domain/repositories/online/audio_player_gateway.dart';
 import '../../../../domain/services/online/audio_retention_formatter.dart';
+import '../../../../domain/services/online/online_session_sync_service.dart';
 import '../../../../online_providers.dart';
+import '../../../../providers.dart';
 
 class TeacherEvaluationScreen extends ConsumerStatefulWidget {
   const TeacherEvaluationScreen({
@@ -24,7 +26,7 @@ class TeacherEvaluationScreen extends ConsumerStatefulWidget {
   });
 
   final String submissionId;
-  final Future<void> Function(
+  final Future<OnlineSyncResult?> Function(
     RecitationSubmission submission,
     RecitationEvaluation evaluation,
   )? onPublished;
@@ -55,11 +57,13 @@ class _TeacherEvaluationScreenState
   bool _saving = false;
   String? _errorAr;
   StreamSubscription<AudioPlaybackState>? _playSub;
+  AudioPlayerGateway? _player;
 
   @override
   void initState() {
     super.initState();
-    _playSub = ref.read(audioPlayerGatewayProvider).watchState().listen((s) {
+    _player = ref.read(audioPlayerGatewayProvider);
+    _playSub = _player!.watchState().listen((s) {
       if (mounted) setState(() => _playback = s);
     });
     _load();
@@ -68,6 +72,7 @@ class _TeacherEvaluationScreenState
   @override
   void dispose() {
     _playSub?.cancel();
+    _player?.stop();
     _generalNotesCtrl.dispose();
     _memCtrl.dispose();
     _tajweedCtrl.dispose();
@@ -148,15 +153,22 @@ class _TeacherEvaluationScreenState
       return null;
     }
     final parsed = raw.map(double.tryParse).toList();
-    if (parsed.any((v) => v == null || v < 0.0 || v > 10.0)) {
+    if (parsed.any((v) => v == null || !v.isFinite || v < 0.0 || v > 10.0)) {
       AppSnackbar.error(context, 'الدرجات يجب أن تكون بين 0.0 و 10.0.');
       return null;
     }
-    return (parsed[0], parsed[1], parsed[2], parsed[3]);
+    double round1(double v) => (v * 10).roundToDouble() / 10.0;
+    return (
+      round1(parsed[0]!),
+      round1(parsed[1]!),
+      round1(parsed[2]!),
+      round1(parsed[3]!),
+    );
   }
 
   Future<void> _addTimestampNote() async {
-    final posMs = _playback.position.inMilliseconds;
+    final maxMs = (_submission?.audioDurationSec ?? 900) * 1000;
+    final posMs = _playback.position.inMilliseconds.clamp(0, maxMs);
     final textCtrl = TextEditingController();
     String category = 'تجويد';
 
@@ -183,6 +195,7 @@ class _TeacherEvaluationScreenState
               TextField(
                 controller: textCtrl,
                 maxLines: 2,
+                maxLength: 500,
                 decoration: const InputDecoration(labelText: 'نص الملاحظة'),
               ),
             ],
@@ -294,8 +307,9 @@ class _TeacherEvaluationScreenState
       }
       if (!mounted) return;
       setState(() => _evaluation = published);
+      OnlineSyncResult? syncResult;
       if (widget.onPublished != null) {
-        await widget.onPublished!(sub, published);
+        syncResult = await widget.onPublished!(sub, published);
       }
       if (mounted) {
         AppSnackbar.success(
@@ -304,6 +318,15 @@ class _TeacherEvaluationScreenState
               ? 'تم تعديل التقييم المنشور بنجاح.'
               : 'تم نشر التقييم للطالب بنجاح.',
         );
+        if (syncResult != null &&
+            syncResult.synced &&
+            syncResult.localStudentId != null &&
+            syncResult.suggestedQuarters.isNotEmpty) {
+          await _showQuarterConfirmSheet(
+            localStudentId: syncResult.localStudentId!,
+            quarters: syncResult.suggestedQuarters,
+          );
+        }
       }
     } on ConflictError {
       if (mounted) {
@@ -322,6 +345,101 @@ class _TeacherEvaluationScreenState
       }
     } finally {
       if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _showQuarterConfirmSheet({
+    required int localStudentId,
+    required List<QuarterIntersection> quarters,
+  }) async {
+    final selected = <int>{
+      for (final q in quarters)
+        if (q.isFullyCovered) q.globalQuarter,
+    };
+    if (selected.isEmpty && quarters.isNotEmpty) {
+      selected.add(quarters.first.globalQuarter);
+    }
+
+    final confirm = await showModalBottomSheet<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) => Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'تأكيد تحديث سجل الحفظ والأرباع',
+                style: TextStyle(
+                  fontFamily: 'Cairo',
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'اختر الأرباع التي ترغب بتعليمها كمحفوظة لهذا الطالب:',
+                style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
+              ),
+              const SizedBox(height: 10),
+              for (final q in quarters)
+                CheckboxListTile(
+                  value: selected.contains(q.globalQuarter),
+                  onChanged: (v) => setSheet(() {
+                    if (v == true) {
+                      selected.add(q.globalQuarter);
+                    } else {
+                      selected.remove(q.globalQuarter);
+                    }
+                  }),
+                  title: Text('الجزء ${q.juzNumber} — الربع ${q.quarterIndex}'),
+                  subtitle: Text(
+                    q.isFullyCovered
+                        ? 'مغطّى بالكامل'
+                        : 'تغطية جزئية (${q.coveredAyahs}/${q.totalQuarterAyahs} آية)',
+                  ),
+                ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.pop(ctx, false),
+                      child: const Text('تخطي'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: selected.isEmpty
+                          ? null
+                          : () => Navigator.pop(ctx, true),
+                      child: const Text('تأكيد التحديث'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    if (confirm != true || !mounted) return;
+    final quarterSvc = ref.read(juzQuarterProgressServiceProvider);
+    for (final q in quarters) {
+      if (selected.contains(q.globalQuarter)) {
+        await quarterSvc.setQuarterCompleted(
+          localStudentId,
+          q.juzNumber,
+          q.quarterIndex,
+          true,
+        );
+      }
+    }
+    if (mounted) {
+      AppSnackbar.success(context, 'تم تحديث سجل الأرباع المحفوظة.');
     }
   }
 
@@ -522,7 +640,7 @@ class _TeacherEvaluationScreenState
                         Expanded(
                           child: TextField(
                             controller: _memCtrl,
-                            keyboardType: TextInputType.number,
+                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
                             decoration: const InputDecoration(labelText: 'الحفظ'),
                             onChanged: (_) => setState(() {}),
                           ),
@@ -531,7 +649,7 @@ class _TeacherEvaluationScreenState
                         Expanded(
                           child: TextField(
                             controller: _tajweedCtrl,
-                            keyboardType: TextInputType.number,
+                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
                             decoration: const InputDecoration(labelText: 'التجويد'),
                             onChanged: (_) => setState(() {}),
                           ),
@@ -544,7 +662,7 @@ class _TeacherEvaluationScreenState
                         Expanded(
                           child: TextField(
                             controller: _fluencyCtrl,
-                            keyboardType: TextInputType.number,
+                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
                             decoration: const InputDecoration(labelText: 'الطلاقة'),
                             onChanged: (_) => setState(() {}),
                           ),
@@ -553,7 +671,7 @@ class _TeacherEvaluationScreenState
                         Expanded(
                           child: TextField(
                             controller: _accuracyCtrl,
-                            keyboardType: TextInputType.number,
+                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
                             decoration: const InputDecoration(labelText: 'الدقة'),
                             onChanged: (_) => setState(() {}),
                           ),

@@ -113,6 +113,26 @@ abstract final class SupabaseErrorMapper {
         message: fallbackMessage ?? 'ليس لديك صلاحية لتنفيذ هذا الإجراء.',
       );
     }
+    if (code.contains('INVALID_SCORES')) {
+      return const AppError.validation(
+        message: 'الدرجات يجب أن تكون بين 0.0 و 10.0 برقم عشري واحد كحد أقصى.',
+      );
+    }
+    if (code.contains('INVALID_TIMESTAMP_NOTE')) {
+      return const AppError.validation(
+        message: 'تحقق من توقيت ونص الملاحظة الزمنية (حتى 500 حرف).',
+      );
+    }
+    if (code.contains('INVALID_OUTCOME')) {
+      return const AppError.validation(
+        message: 'اختر نتيجة صحيحة للتسميع (اجتاز أو يُعاد).',
+      );
+    }
+    if (code.contains('INVALID_GENERAL_NOTES')) {
+      return const AppError.validation(
+        message: 'الملاحظات العامة تتجاوز الحد الأقصى (2000 حرف).',
+      );
+    }
     if (code.contains('INVALID_PORTION') ||
         code.contains('INVALID_AUDIO_FORMAT') ||
         code.contains('INVALID_REQUEST') ||

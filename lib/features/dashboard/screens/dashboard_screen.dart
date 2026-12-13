@@ -393,6 +393,7 @@ class _RecentSessionsList extends ConsumerWidget {
                   ? 'حفظ: ${surahLabel(s.memorization!.surahId)} ${QuranUtils.rangeLabel(fromAyah: s.memorization!.fromAyah, toAyah: s.memorization!.toAyah, isFullSurah: s.memorization!.isFullSurah)}'
                   : '',
               recitationOutcome: s.recitationOutcome,
+              isOnline: s.source == 'online_recitation',
               revisions: [
                 for (final r in s.revisions)
                   SessionRevisionCardInfo(

@@ -34,6 +34,8 @@ mixin _$Session {
 // ليعرف المعلّم من غير فتح الجلسة أن حفظها/مراجعتها تحتاج إعادة.
   String? get recitationOutcome;
   DateTime? get createdAt;
+  String get source;
+  String? get onlineSubmissionId;
   List<SessionMemorization>
       get memorizations; // القسم ح.14: مراجعات متعددة للجلسة الواحدة (قريبة/بعيدة/عامة…)، كل
 // واحدة بتقييمها المستقلّ — كانت `SessionRevision?` مفردة قبل هذا
@@ -76,6 +78,9 @@ mixin _$Session {
                 other.recitationOutcome == recitationOutcome) &&
             (identical(other.createdAt, createdAt) ||
                 other.createdAt == createdAt) &&
+            (identical(other.source, source) || other.source == source) &&
+            (identical(other.onlineSubmissionId, onlineSubmissionId) ||
+                other.onlineSubmissionId == onlineSubmissionId) &&
             const DeepCollectionEquality()
                 .equals(other.memorizations, memorizations) &&
             const DeepCollectionEquality().equals(other.revisions, revisions) &&
@@ -98,13 +103,15 @@ mixin _$Session {
       notes,
       recitationOutcome,
       createdAt,
+      source,
+      onlineSubmissionId,
       const DeepCollectionEquality().hash(memorizations),
       const DeepCollectionEquality().hash(revisions),
       evaluation);
 
   @override
   String toString() {
-    return 'Session(id: $id, studentId: $studentId, groupId: $groupId, sessionType: $sessionType, occurrenceDate: $occurrenceDate, date: $date, time: $time, attendanceStatus: $attendanceStatus, notes: $notes, recitationOutcome: $recitationOutcome, createdAt: $createdAt, memorizations: $memorizations, revisions: $revisions, evaluation: $evaluation)';
+    return 'Session(id: $id, studentId: $studentId, groupId: $groupId, sessionType: $sessionType, occurrenceDate: $occurrenceDate, date: $date, time: $time, attendanceStatus: $attendanceStatus, notes: $notes, recitationOutcome: $recitationOutcome, createdAt: $createdAt, source: $source, onlineSubmissionId: $onlineSubmissionId, memorizations: $memorizations, revisions: $revisions, evaluation: $evaluation)';
   }
 }
 
@@ -125,6 +132,8 @@ abstract mixin class $SessionCopyWith<$Res> {
       String? notes,
       String? recitationOutcome,
       DateTime? createdAt,
+      String source,
+      String? onlineSubmissionId,
       List<SessionMemorization> memorizations,
       List<SessionRevision> revisions,
       SessionEvaluation? evaluation});
@@ -155,6 +164,8 @@ class _$SessionCopyWithImpl<$Res> implements $SessionCopyWith<$Res> {
     Object? notes = freezed,
     Object? recitationOutcome = freezed,
     Object? createdAt = freezed,
+    Object? source = null,
+    Object? onlineSubmissionId = freezed,
     Object? memorizations = null,
     Object? revisions = null,
     Object? evaluation = freezed,
@@ -204,6 +215,14 @@ class _$SessionCopyWithImpl<$Res> implements $SessionCopyWith<$Res> {
           ? _self.createdAt
           : createdAt // ignore: cast_nullable_to_non_nullable
               as DateTime?,
+      source: null == source
+          ? _self.source
+          : source // ignore: cast_nullable_to_non_nullable
+              as String,
+      onlineSubmissionId: freezed == onlineSubmissionId
+          ? _self.onlineSubmissionId
+          : onlineSubmissionId // ignore: cast_nullable_to_non_nullable
+              as String?,
       memorizations: null == memorizations
           ? _self.memorizations
           : memorizations // ignore: cast_nullable_to_non_nullable
@@ -339,6 +358,8 @@ extension SessionPatterns on Session {
             String? notes,
             String? recitationOutcome,
             DateTime? createdAt,
+            String source,
+            String? onlineSubmissionId,
             List<SessionMemorization> memorizations,
             List<SessionRevision> revisions,
             SessionEvaluation? evaluation)?
@@ -360,6 +381,8 @@ extension SessionPatterns on Session {
             _that.notes,
             _that.recitationOutcome,
             _that.createdAt,
+            _that.source,
+            _that.onlineSubmissionId,
             _that.memorizations,
             _that.revisions,
             _that.evaluation);
@@ -395,6 +418,8 @@ extension SessionPatterns on Session {
             String? notes,
             String? recitationOutcome,
             DateTime? createdAt,
+            String source,
+            String? onlineSubmissionId,
             List<SessionMemorization> memorizations,
             List<SessionRevision> revisions,
             SessionEvaluation? evaluation)
@@ -415,6 +440,8 @@ extension SessionPatterns on Session {
             _that.notes,
             _that.recitationOutcome,
             _that.createdAt,
+            _that.source,
+            _that.onlineSubmissionId,
             _that.memorizations,
             _that.revisions,
             _that.evaluation);
@@ -449,6 +476,8 @@ extension SessionPatterns on Session {
             String? notes,
             String? recitationOutcome,
             DateTime? createdAt,
+            String source,
+            String? onlineSubmissionId,
             List<SessionMemorization> memorizations,
             List<SessionRevision> revisions,
             SessionEvaluation? evaluation)?
@@ -469,6 +498,8 @@ extension SessionPatterns on Session {
             _that.notes,
             _that.recitationOutcome,
             _that.createdAt,
+            _that.source,
+            _that.onlineSubmissionId,
             _that.memorizations,
             _that.revisions,
             _that.evaluation);
@@ -493,6 +524,8 @@ class _Session extends Session {
       this.notes,
       this.recitationOutcome,
       this.createdAt,
+      this.source = 'local',
+      this.onlineSubmissionId,
       final List<SessionMemorization> memorizations =
           const <SessionMemorization>[],
       final List<SessionRevision> revisions = const <SessionRevision>[],
@@ -540,6 +573,11 @@ class _Session extends Session {
   final String? recitationOutcome;
   @override
   final DateTime? createdAt;
+  @override
+  @JsonKey()
+  final String source;
+  @override
+  final String? onlineSubmissionId;
   final List<SessionMemorization> _memorizations;
   @override
   @JsonKey()
@@ -608,6 +646,9 @@ class _Session extends Session {
                 other.recitationOutcome == recitationOutcome) &&
             (identical(other.createdAt, createdAt) ||
                 other.createdAt == createdAt) &&
+            (identical(other.source, source) || other.source == source) &&
+            (identical(other.onlineSubmissionId, onlineSubmissionId) ||
+                other.onlineSubmissionId == onlineSubmissionId) &&
             const DeepCollectionEquality()
                 .equals(other._memorizations, _memorizations) &&
             const DeepCollectionEquality()
@@ -631,13 +672,15 @@ class _Session extends Session {
       notes,
       recitationOutcome,
       createdAt,
+      source,
+      onlineSubmissionId,
       const DeepCollectionEquality().hash(_memorizations),
       const DeepCollectionEquality().hash(_revisions),
       evaluation);
 
   @override
   String toString() {
-    return 'Session(id: $id, studentId: $studentId, groupId: $groupId, sessionType: $sessionType, occurrenceDate: $occurrenceDate, date: $date, time: $time, attendanceStatus: $attendanceStatus, notes: $notes, recitationOutcome: $recitationOutcome, createdAt: $createdAt, memorizations: $memorizations, revisions: $revisions, evaluation: $evaluation)';
+    return 'Session(id: $id, studentId: $studentId, groupId: $groupId, sessionType: $sessionType, occurrenceDate: $occurrenceDate, date: $date, time: $time, attendanceStatus: $attendanceStatus, notes: $notes, recitationOutcome: $recitationOutcome, createdAt: $createdAt, source: $source, onlineSubmissionId: $onlineSubmissionId, memorizations: $memorizations, revisions: $revisions, evaluation: $evaluation)';
   }
 }
 
@@ -659,6 +702,8 @@ abstract mixin class _$SessionCopyWith<$Res> implements $SessionCopyWith<$Res> {
       String? notes,
       String? recitationOutcome,
       DateTime? createdAt,
+      String source,
+      String? onlineSubmissionId,
       List<SessionMemorization> memorizations,
       List<SessionRevision> revisions,
       SessionEvaluation? evaluation});
@@ -690,6 +735,8 @@ class __$SessionCopyWithImpl<$Res> implements _$SessionCopyWith<$Res> {
     Object? notes = freezed,
     Object? recitationOutcome = freezed,
     Object? createdAt = freezed,
+    Object? source = null,
+    Object? onlineSubmissionId = freezed,
     Object? memorizations = null,
     Object? revisions = null,
     Object? evaluation = freezed,
@@ -739,6 +786,14 @@ class __$SessionCopyWithImpl<$Res> implements _$SessionCopyWith<$Res> {
           ? _self.createdAt
           : createdAt // ignore: cast_nullable_to_non_nullable
               as DateTime?,
+      source: null == source
+          ? _self.source
+          : source // ignore: cast_nullable_to_non_nullable
+              as String,
+      onlineSubmissionId: freezed == onlineSubmissionId
+          ? _self.onlineSubmissionId
+          : onlineSubmissionId // ignore: cast_nullable_to_non_nullable
+              as String?,
       memorizations: null == memorizations
           ? _self._memorizations
           : memorizations // ignore: cast_nullable_to_non_nullable
