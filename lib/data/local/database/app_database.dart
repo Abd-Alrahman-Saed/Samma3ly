@@ -5,6 +5,12 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import 'seeds/juz_quarter_seed.dart';
+import 'seeds/mushaf_page_seed.dart';
+import 'tables/mushaf_pages_table.dart';
+import 'tables/juz_quarters_table.dart';
+import 'tables/online_recitation_drafts_table.dart';
+import 'tables/audio_cache_entries_table.dart';
 import 'tables/users_table.dart';
 import 'tables/surahs_table.dart';
 import 'tables/juz_surah_ranges_table.dart';
@@ -44,6 +50,10 @@ part 'app_database.g.dart';
     GroupScheduleSlots,
     ScheduleExceptions,
     JuzQuarterProgress,
+    MushafPages,
+    JuzQuarters,
+    OnlineRecitationDrafts,
+    AudioCacheEntries,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -55,7 +65,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 11;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -63,6 +73,7 @@ class AppDatabase extends _$AppDatabase {
       await m.createAll();
       await _seedSurahs();
       await _seedJuzRanges();
+      await _seedReferences();
     },
     onUpgrade: (Migrator m, int from, int to) async {
       // Every block below is guarded by both `from < N` (haven't reached
@@ -127,7 +138,9 @@ class AppDatabase extends _$AppDatabase {
 
           await m.alterTable(TableMigration(
             sessions,
-            newColumns: [sessions.groupId, sessions.sessionType, sessions.occurrenceDate],
+            newColumns: [sessions.groupId, sessions.sessionType, sessions.occurrenceDate,
+              // The v4 rebuild uses the live Sessions definition.
+              sessions.onlineSubmissionId, sessions.source],
           ));
         });
       }
@@ -282,6 +295,29 @@ class AppDatabase extends _$AppDatabase {
           await m.dropColumn(sessionEvaluations, 'revision_accuracy_score');
         });
       }
+      if (from < 11 && to >= 11) {
+        await transaction(() async {
+          await m.addColumn(users, users.cloudUserId);
+          await m.addColumn(students, students.cloudStudentId);
+          await m.addColumn(students, students.cloudLinkId);
+          if (from >= 4) {
+            await m.addColumn(sessions, sessions.onlineSubmissionId);
+            await m.addColumn(sessions, sessions.source);
+          }
+          // Fresh installs get both declared indexes via createAll.
+          await m.createIndex(uqStudentsCloudStudentId);
+          await m.createIndex(uqSessionsOnlineSubmissionId);
+          await m.alterTable(TableMigration(
+            sessionMemorizations,
+            newColumns: [sessionMemorizations.sortOrder],
+          ));
+          await m.createTable(mushafPages);
+          await m.createTable(juzQuarters);
+          await m.createTable(onlineRecitationDrafts);
+          await m.createTable(audioCacheEntries);
+          await _seedReferences();
+        });
+      }
     },
     beforeOpen: (details) async {
       // SQLite defaults foreign-key enforcement to OFF on every new
@@ -289,6 +325,18 @@ class AppDatabase extends _$AppDatabase {
       await customStatement('PRAGMA foreign_keys = ON');
     },
   );
+
+  Future<void> _seedReferences() async {
+    await batch((b) {
+      b.insertAll(mushafPages, mushafPageSeed.map((s) =>
+        MushafPagesCompanion.insert(pageNumber: s.$1, segmentOrder: s.$2,
+          surahId: s.$3, fromAyah: s.$4, toAyah: s.$5)));
+      b.insertAll(juzQuarters, juzQuarterSeed.map((s) =>
+        JuzQuartersCompanion.insert(globalQuarter: s.$1, juzNumber: s.$2,
+          quarterIndex: s.$3, segmentOrder: s.$4, surahId: s.$5,
+          fromAyah: s.$6, toAyah: s.$7)));
+    });
+  }
 
   Future<void> _deleteOrphans() async {
     await customStatement(

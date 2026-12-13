@@ -7,6 +7,7 @@
 //   dart run drift_dev schema generate drift_schemas/ test/generated_migrations/
 // Re-run both whenever schemaVersion changes.
 import 'package:drift/drift.dart' hide isNull;
+import 'package:drift/native.dart';
 import 'package:drift_dev/api/migrations_native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_mobile/data/local/database/app_database.dart';
@@ -22,8 +23,124 @@ import 'generated_migrations/schema_v7.dart' as v7;
 import 'generated_migrations/schema_v8.dart' as v8;
 import 'generated_migrations/schema_v9.dart' as v9;
 
+Future<void> _verifyV11(AppDatabase db) async {
+  expect(db.allTables.length, 21);
+  expect((await db.customSelect('PRAGMA foreign_keys').getSingle()).data.values.single, 1);
+  expect(await db.customSelect('PRAGMA foreign_key_check').get(), isEmpty);
+  for (final (table, key, count) in [
+    ('mushaf_pages', 'page_number', 604),
+    ('juz_quarters', 'global_quarter', 240),
+  ]) {
+    final stats = await db.customSelect(
+      'SELECT COUNT(DISTINCT $key) AS n, SUM(to_ayah-from_ayah+1) AS total FROM $table',
+    ).getSingle();
+    expect(stats.data, {'n': count, 'total': 6236});
+  }
+
+  for (final (table, key, fields, values) in [
+    ('students', 'cloud_student_id', 'full_name,age,phone,address', "'Test',12,'',''"),
+    ('sessions', 'online_submission_id', 'date,time', "123,'11:00'"),
+  ]) {
+    final indexes = await db.customSelect("PRAGMA index_list('$table')").get();
+    expect(indexes.any((i) => i.data['name'] == 'uq_${table}_$key' &&
+      i.data['unique'] == 1 && i.data['partial'] == 1), isTrue);
+    await db.customStatement('INSERT INTO $table (id,$fields) VALUES (91,$values),(92,$values)');
+    await db.customStatement("UPDATE $table SET $key='one' WHERE id=91");
+    await expectLater(db.customStatement("UPDATE $table SET $key='one' WHERE id=92"),
+      throwsA(predicate((e) => e.toString().contains('UNIQUE constraint failed'))));
+  }
+  expect((await db.select(db.sessions).get()).every((s) => s.source == 'local'), isTrue);
+  await expectLater(db.customStatement('UPDATE sessions SET source=NULL WHERE id=91'),
+    throwsA(predicate((e) => e.toString().contains('NOT NULL constraint failed'))));
+  await db.customStatement("UPDATE sessions SET source='online_recitation' WHERE id=91");
+  expect((await (db.select(db.sessions)..where((s)=>s.id.equals(91))).getSingle()).source, 'online_recitation');
+}
+
 void main() {
   late SchemaVerifier verifier;
+
+  for (var from = 1; from <= 10; from++) {
+    test('v$from upgrades directly to v11', () async {
+      final schema = await verifier.schemaAt(from);
+      addTearDown(schema.close);
+      // SchemaVerifier creates empty tables without the app's static surahs.
+      final raw = schema.rawDatabase;
+      for (var id=1; id<=114; id++) {
+        raw.execute("INSERT INTO surahs(id,number,name,ayah_count) VALUES (?,?,'Test',286)", [id,id]);
+      }
+      final db = AppDatabase.forTesting(schema.newConnection());
+      addTearDown(db.close);
+      expect(db.schemaVersion, 11);
+      await verifier.migrateAndValidate(db, 11);
+      await _verifyV11(db);
+    });
+  }
+
+  test('fresh v11 matches upgraded constraints and references', () async {
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+    await _verifyV11(db);
+  });
+
+  test('v10 preserves every table and permits multiple ordered segments', () async {
+    final schema = await verifier.schemaAt(10);
+    addTearDown(schema.close);
+    final raw = schema.rawDatabase;
+    raw.execute("""
+      WITH RECURSIVE ids(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM ids WHERE n<114)
+      INSERT INTO surahs(id,number,name,ayah_count) SELECT n,n,'Test',286 FROM ids;
+      INSERT INTO users(username,password_hash,full_name) VALUES ('test','fixture','Teacher');
+      INSERT INTO students(full_name,age,phone,address) VALUES ('A',12,'',''),('B',13,'','');
+      INSERT INTO groups(name) VALUES ('Test');
+      INSERT INTO group_members(group_id,student_id) VALUES (1,2);
+      INSERT INTO group_schedule_slots(group_id,weekday,effective_from) VALUES (1,2,100);
+      INSERT INTO schedule_exceptions(group_schedule_slot_id,occurrence_date,exception_type) VALUES (1,200,'cancel');
+      INSERT INTO sessions(student_id,date,time) VALUES (1,100,'10:00');
+      INSERT INTO sessions(group_id,date,time,session_type) VALUES (1,200,'12:00','جماعي');
+      INSERT INTO session_attendances(session_id,student_id) VALUES (1,1),(2,2);
+      INSERT INTO session_memorizations(session_id,surah_id,from_ayah,to_ayah) VALUES (1,1,1,7);
+      INSERT INTO session_revisions(session_id,surah_id,from_ayah,to_ayah,sort_order) VALUES (1,2,1,3,0),(1,3,2,4,1);
+      INSERT INTO session_evaluations(session_id) VALUES (1);
+      INSERT INTO schedules(student_id,date,time) VALUES (1,100,'10:00');
+      INSERT INTO goals(student_id,title,start_date) VALUES (1,'Test',100);
+      INSERT INTO memorized_ranges(student_id,surah_id,from_ayah,to_ayah) VALUES (1,1,1,7);
+      INSERT INTO juz_surah_ranges(juz_number,surah_id,from_ayah,to_ayah) VALUES (1,1,1,7);
+      INSERT INTO juz_quarter_progress(student_id,juz_number,quarter_index) VALUES (1,1,1);
+    """);
+    final before = {
+      for (final row in raw.select("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"))
+        row['name'] as String: raw.select("SELECT * FROM ${row['name']} ORDER BY id").map((r)=>Map.of(r)).toList(),
+    };
+    expect(before.length,17);
+    final db = AppDatabase.forTesting(schema.newConnection());
+    addTearDown(db.close);
+    await verifier.migrateAndValidate(db,11);
+    for (final entry in before.entries) {
+      final columns=entry.value.first.keys.join(',');
+      final rows=await db.customSelect('SELECT $columns FROM ${entry.key} ORDER BY id').get();
+      expect(rows.map((r)=>r.data),entry.value,reason:entry.key);
+    }
+    expect((await db.select(db.sessionMemorizations).getSingle()).sortOrder,0);
+    await db.customStatement('INSERT INTO session_memorizations(session_id,surah_id,from_ayah,to_ayah,sort_order) VALUES (1,2,1,5,1)');
+    expect((await db.select(db.sessionMemorizations).get()).length,2);
+    await _verifyV11(db);
+  });
+
+  test('late v11 failure rolls back the entire v10 upgrade', () async {
+    final schema = await verifier.schemaAt(10);
+    addTearDown(schema.close);
+    final raw=schema.rawDatabase;
+    raw.execute("INSERT INTO students(full_name,age,phone,address) VALUES ('Test',12,'','')");
+    // Force the final seed insert to fail after all schema operations.
+    raw.execute('CREATE TABLE juz_quarters (id INTEGER)');
+    final db=AppDatabase.forTesting(schema.newConnection());
+    addTearDown(db.close);
+    await expectLater(db.customSelect('SELECT 1').get(), throwsA(predicate((e)=>e.toString().contains('no column named global_quarter'))));
+    expect(raw.select('PRAGMA user_version').single.values.single,10);
+    expect(raw.select('PRAGMA table_info(students)').map((r)=>r['name']),isNot(contains('cloud_student_id')));
+    expect(raw.select('SELECT full_name FROM students').single.values.single,'Test');
+    expect(raw.select("SELECT name FROM sqlite_master WHERE name='mushaf_pages'"),isEmpty);
+  });
 
   setUpAll(() {
     verifier = SchemaVerifier(GeneratedHelper());

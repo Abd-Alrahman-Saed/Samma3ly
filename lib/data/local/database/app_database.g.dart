@@ -56,9 +56,15 @@ class $UsersTable extends Users with TableInfo<$UsersTable, User> {
       type: DriftSqlType.dateTime,
       requiredDuringInsert: false,
       defaultValue: currentDateAndTime);
+  static const VerificationMeta _cloudUserIdMeta =
+      const VerificationMeta('cloudUserId');
+  @override
+  late final GeneratedColumn<String> cloudUserId = GeneratedColumn<String>(
+      'cloud_user_id', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
   @override
   List<GeneratedColumn> get $columns =>
-      [id, username, passwordHash, fullName, role, createdAt];
+      [id, username, passwordHash, fullName, role, createdAt, cloudUserId];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -100,6 +106,12 @@ class $UsersTable extends Users with TableInfo<$UsersTable, User> {
       context.handle(_createdAtMeta,
           createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
     }
+    if (data.containsKey('cloud_user_id')) {
+      context.handle(
+          _cloudUserIdMeta,
+          cloudUserId.isAcceptableOrUnknown(
+              data['cloud_user_id']!, _cloudUserIdMeta));
+    }
     return context;
   }
 
@@ -121,6 +133,8 @@ class $UsersTable extends Users with TableInfo<$UsersTable, User> {
           .read(DriftSqlType.string, data['${effectivePrefix}role'])!,
       createdAt: attachedDatabase.typeMapping
           .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+      cloudUserId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}cloud_user_id']),
     );
   }
 
@@ -137,13 +151,15 @@ class User extends DataClass implements Insertable<User> {
   final String fullName;
   final String role;
   final DateTime createdAt;
+  final String? cloudUserId;
   const User(
       {required this.id,
       required this.username,
       required this.passwordHash,
       required this.fullName,
       required this.role,
-      required this.createdAt});
+      required this.createdAt,
+      this.cloudUserId});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -153,6 +169,9 @@ class User extends DataClass implements Insertable<User> {
     map['full_name'] = Variable<String>(fullName);
     map['role'] = Variable<String>(role);
     map['created_at'] = Variable<DateTime>(createdAt);
+    if (!nullToAbsent || cloudUserId != null) {
+      map['cloud_user_id'] = Variable<String>(cloudUserId);
+    }
     return map;
   }
 
@@ -164,6 +183,9 @@ class User extends DataClass implements Insertable<User> {
       fullName: Value(fullName),
       role: Value(role),
       createdAt: Value(createdAt),
+      cloudUserId: cloudUserId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(cloudUserId),
     );
   }
 
@@ -177,6 +199,7 @@ class User extends DataClass implements Insertable<User> {
       fullName: serializer.fromJson<String>(json['fullName']),
       role: serializer.fromJson<String>(json['role']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      cloudUserId: serializer.fromJson<String?>(json['cloudUserId']),
     );
   }
   @override
@@ -189,6 +212,7 @@ class User extends DataClass implements Insertable<User> {
       'fullName': serializer.toJson<String>(fullName),
       'role': serializer.toJson<String>(role),
       'createdAt': serializer.toJson<DateTime>(createdAt),
+      'cloudUserId': serializer.toJson<String?>(cloudUserId),
     };
   }
 
@@ -198,7 +222,8 @@ class User extends DataClass implements Insertable<User> {
           String? passwordHash,
           String? fullName,
           String? role,
-          DateTime? createdAt}) =>
+          DateTime? createdAt,
+          Value<String?> cloudUserId = const Value.absent()}) =>
       User(
         id: id ?? this.id,
         username: username ?? this.username,
@@ -206,6 +231,7 @@ class User extends DataClass implements Insertable<User> {
         fullName: fullName ?? this.fullName,
         role: role ?? this.role,
         createdAt: createdAt ?? this.createdAt,
+        cloudUserId: cloudUserId.present ? cloudUserId.value : this.cloudUserId,
       );
   User copyWithCompanion(UsersCompanion data) {
     return User(
@@ -217,6 +243,8 @@ class User extends DataClass implements Insertable<User> {
       fullName: data.fullName.present ? data.fullName.value : this.fullName,
       role: data.role.present ? data.role.value : this.role,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      cloudUserId:
+          data.cloudUserId.present ? data.cloudUserId.value : this.cloudUserId,
     );
   }
 
@@ -228,14 +256,15 @@ class User extends DataClass implements Insertable<User> {
           ..write('passwordHash: $passwordHash, ')
           ..write('fullName: $fullName, ')
           ..write('role: $role, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('cloudUserId: $cloudUserId')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, username, passwordHash, fullName, role, createdAt);
+  int get hashCode => Object.hash(
+      id, username, passwordHash, fullName, role, createdAt, cloudUserId);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -245,7 +274,8 @@ class User extends DataClass implements Insertable<User> {
           other.passwordHash == this.passwordHash &&
           other.fullName == this.fullName &&
           other.role == this.role &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.cloudUserId == this.cloudUserId);
 }
 
 class UsersCompanion extends UpdateCompanion<User> {
@@ -255,6 +285,7 @@ class UsersCompanion extends UpdateCompanion<User> {
   final Value<String> fullName;
   final Value<String> role;
   final Value<DateTime> createdAt;
+  final Value<String?> cloudUserId;
   const UsersCompanion({
     this.id = const Value.absent(),
     this.username = const Value.absent(),
@@ -262,6 +293,7 @@ class UsersCompanion extends UpdateCompanion<User> {
     this.fullName = const Value.absent(),
     this.role = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.cloudUserId = const Value.absent(),
   });
   UsersCompanion.insert({
     this.id = const Value.absent(),
@@ -270,6 +302,7 @@ class UsersCompanion extends UpdateCompanion<User> {
     required String fullName,
     this.role = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.cloudUserId = const Value.absent(),
   })  : username = Value(username),
         passwordHash = Value(passwordHash),
         fullName = Value(fullName);
@@ -280,6 +313,7 @@ class UsersCompanion extends UpdateCompanion<User> {
     Expression<String>? fullName,
     Expression<String>? role,
     Expression<DateTime>? createdAt,
+    Expression<String>? cloudUserId,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -288,6 +322,7 @@ class UsersCompanion extends UpdateCompanion<User> {
       if (fullName != null) 'full_name': fullName,
       if (role != null) 'role': role,
       if (createdAt != null) 'created_at': createdAt,
+      if (cloudUserId != null) 'cloud_user_id': cloudUserId,
     });
   }
 
@@ -297,7 +332,8 @@ class UsersCompanion extends UpdateCompanion<User> {
       Value<String>? passwordHash,
       Value<String>? fullName,
       Value<String>? role,
-      Value<DateTime>? createdAt}) {
+      Value<DateTime>? createdAt,
+      Value<String?>? cloudUserId}) {
     return UsersCompanion(
       id: id ?? this.id,
       username: username ?? this.username,
@@ -305,6 +341,7 @@ class UsersCompanion extends UpdateCompanion<User> {
       fullName: fullName ?? this.fullName,
       role: role ?? this.role,
       createdAt: createdAt ?? this.createdAt,
+      cloudUserId: cloudUserId ?? this.cloudUserId,
     );
   }
 
@@ -329,6 +366,9 @@ class UsersCompanion extends UpdateCompanion<User> {
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
+    if (cloudUserId.present) {
+      map['cloud_user_id'] = Variable<String>(cloudUserId.value);
+    }
     return map;
   }
 
@@ -340,7 +380,8 @@ class UsersCompanion extends UpdateCompanion<User> {
           ..write('passwordHash: $passwordHash, ')
           ..write('fullName: $fullName, ')
           ..write('role: $role, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('cloudUserId: $cloudUserId')
           ..write(')'))
         .toString();
   }
@@ -998,6 +1039,18 @@ class $StudentsTable extends Students with TableInfo<$StudentsTable, Student> {
       type: DriftSqlType.dateTime,
       requiredDuringInsert: false,
       defaultValue: currentDateAndTime);
+  static const VerificationMeta _cloudStudentIdMeta =
+      const VerificationMeta('cloudStudentId');
+  @override
+  late final GeneratedColumn<String> cloudStudentId = GeneratedColumn<String>(
+      'cloud_student_id', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _cloudLinkIdMeta =
+      const VerificationMeta('cloudLinkId');
+  @override
+  late final GeneratedColumn<String> cloudLinkId = GeneratedColumn<String>(
+      'cloud_link_id', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
   @override
   List<GeneratedColumn> get $columns => [
         id,
@@ -1011,7 +1064,9 @@ class $StudentsTable extends Students with TableInfo<$StudentsTable, Student> {
         lastCompletedSurahId,
         totalCompletedJuz,
         level,
-        createdAt
+        createdAt,
+        cloudStudentId,
+        cloudLinkId
       ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1088,6 +1143,18 @@ class $StudentsTable extends Students with TableInfo<$StudentsTable, Student> {
       context.handle(_createdAtMeta,
           createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
     }
+    if (data.containsKey('cloud_student_id')) {
+      context.handle(
+          _cloudStudentIdMeta,
+          cloudStudentId.isAcceptableOrUnknown(
+              data['cloud_student_id']!, _cloudStudentIdMeta));
+    }
+    if (data.containsKey('cloud_link_id')) {
+      context.handle(
+          _cloudLinkIdMeta,
+          cloudLinkId.isAcceptableOrUnknown(
+              data['cloud_link_id']!, _cloudLinkIdMeta));
+    }
     return context;
   }
 
@@ -1121,6 +1188,10 @@ class $StudentsTable extends Students with TableInfo<$StudentsTable, Student> {
           .read(DriftSqlType.string, data['${effectivePrefix}level'])!,
       createdAt: attachedDatabase.typeMapping
           .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+      cloudStudentId: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}cloud_student_id']),
+      cloudLinkId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}cloud_link_id']),
     );
   }
 
@@ -1143,6 +1214,8 @@ class Student extends DataClass implements Insertable<Student> {
   final int totalCompletedJuz;
   final String level;
   final DateTime createdAt;
+  final String? cloudStudentId;
+  final String? cloudLinkId;
   const Student(
       {required this.id,
       required this.fullName,
@@ -1155,7 +1228,9 @@ class Student extends DataClass implements Insertable<Student> {
       this.lastCompletedSurahId,
       required this.totalCompletedJuz,
       required this.level,
-      required this.createdAt});
+      required this.createdAt,
+      this.cloudStudentId,
+      this.cloudLinkId});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -1179,6 +1254,12 @@ class Student extends DataClass implements Insertable<Student> {
     map['total_completed_juz'] = Variable<int>(totalCompletedJuz);
     map['level'] = Variable<String>(level);
     map['created_at'] = Variable<DateTime>(createdAt);
+    if (!nullToAbsent || cloudStudentId != null) {
+      map['cloud_student_id'] = Variable<String>(cloudStudentId);
+    }
+    if (!nullToAbsent || cloudLinkId != null) {
+      map['cloud_link_id'] = Variable<String>(cloudLinkId);
+    }
     return map;
   }
 
@@ -1204,6 +1285,12 @@ class Student extends DataClass implements Insertable<Student> {
       totalCompletedJuz: Value(totalCompletedJuz),
       level: Value(level),
       createdAt: Value(createdAt),
+      cloudStudentId: cloudStudentId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(cloudStudentId),
+      cloudLinkId: cloudLinkId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(cloudLinkId),
     );
   }
 
@@ -1224,6 +1311,8 @@ class Student extends DataClass implements Insertable<Student> {
       totalCompletedJuz: serializer.fromJson<int>(json['totalCompletedJuz']),
       level: serializer.fromJson<String>(json['level']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      cloudStudentId: serializer.fromJson<String?>(json['cloudStudentId']),
+      cloudLinkId: serializer.fromJson<String?>(json['cloudLinkId']),
     );
   }
   @override
@@ -1242,6 +1331,8 @@ class Student extends DataClass implements Insertable<Student> {
       'totalCompletedJuz': serializer.toJson<int>(totalCompletedJuz),
       'level': serializer.toJson<String>(level),
       'createdAt': serializer.toJson<DateTime>(createdAt),
+      'cloudStudentId': serializer.toJson<String?>(cloudStudentId),
+      'cloudLinkId': serializer.toJson<String?>(cloudLinkId),
     };
   }
 
@@ -1257,7 +1348,9 @@ class Student extends DataClass implements Insertable<Student> {
           Value<int?> lastCompletedSurahId = const Value.absent(),
           int? totalCompletedJuz,
           String? level,
-          DateTime? createdAt}) =>
+          DateTime? createdAt,
+          Value<String?> cloudStudentId = const Value.absent(),
+          Value<String?> cloudLinkId = const Value.absent()}) =>
       Student(
         id: id ?? this.id,
         fullName: fullName ?? this.fullName,
@@ -1274,6 +1367,9 @@ class Student extends DataClass implements Insertable<Student> {
         totalCompletedJuz: totalCompletedJuz ?? this.totalCompletedJuz,
         level: level ?? this.level,
         createdAt: createdAt ?? this.createdAt,
+        cloudStudentId:
+            cloudStudentId.present ? cloudStudentId.value : this.cloudStudentId,
+        cloudLinkId: cloudLinkId.present ? cloudLinkId.value : this.cloudLinkId,
       );
   Student copyWithCompanion(StudentsCompanion data) {
     return Student(
@@ -1297,6 +1393,11 @@ class Student extends DataClass implements Insertable<Student> {
           : this.totalCompletedJuz,
       level: data.level.present ? data.level.value : this.level,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      cloudStudentId: data.cloudStudentId.present
+          ? data.cloudStudentId.value
+          : this.cloudStudentId,
+      cloudLinkId:
+          data.cloudLinkId.present ? data.cloudLinkId.value : this.cloudLinkId,
     );
   }
 
@@ -1314,7 +1415,9 @@ class Student extends DataClass implements Insertable<Student> {
           ..write('lastCompletedSurahId: $lastCompletedSurahId, ')
           ..write('totalCompletedJuz: $totalCompletedJuz, ')
           ..write('level: $level, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('cloudStudentId: $cloudStudentId, ')
+          ..write('cloudLinkId: $cloudLinkId')
           ..write(')'))
         .toString();
   }
@@ -1332,7 +1435,9 @@ class Student extends DataClass implements Insertable<Student> {
       lastCompletedSurahId,
       totalCompletedJuz,
       level,
-      createdAt);
+      createdAt,
+      cloudStudentId,
+      cloudLinkId);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1348,7 +1453,9 @@ class Student extends DataClass implements Insertable<Student> {
           other.lastCompletedSurahId == this.lastCompletedSurahId &&
           other.totalCompletedJuz == this.totalCompletedJuz &&
           other.level == this.level &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.cloudStudentId == this.cloudStudentId &&
+          other.cloudLinkId == this.cloudLinkId);
 }
 
 class StudentsCompanion extends UpdateCompanion<Student> {
@@ -1364,6 +1471,8 @@ class StudentsCompanion extends UpdateCompanion<Student> {
   final Value<int> totalCompletedJuz;
   final Value<String> level;
   final Value<DateTime> createdAt;
+  final Value<String?> cloudStudentId;
+  final Value<String?> cloudLinkId;
   const StudentsCompanion({
     this.id = const Value.absent(),
     this.fullName = const Value.absent(),
@@ -1377,6 +1486,8 @@ class StudentsCompanion extends UpdateCompanion<Student> {
     this.totalCompletedJuz = const Value.absent(),
     this.level = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.cloudStudentId = const Value.absent(),
+    this.cloudLinkId = const Value.absent(),
   });
   StudentsCompanion.insert({
     this.id = const Value.absent(),
@@ -1391,6 +1502,8 @@ class StudentsCompanion extends UpdateCompanion<Student> {
     this.totalCompletedJuz = const Value.absent(),
     this.level = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.cloudStudentId = const Value.absent(),
+    this.cloudLinkId = const Value.absent(),
   })  : fullName = Value(fullName),
         age = Value(age),
         phone = Value(phone),
@@ -1408,6 +1521,8 @@ class StudentsCompanion extends UpdateCompanion<Student> {
     Expression<int>? totalCompletedJuz,
     Expression<String>? level,
     Expression<DateTime>? createdAt,
+    Expression<String>? cloudStudentId,
+    Expression<String>? cloudLinkId,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -1423,6 +1538,8 @@ class StudentsCompanion extends UpdateCompanion<Student> {
       if (totalCompletedJuz != null) 'total_completed_juz': totalCompletedJuz,
       if (level != null) 'level': level,
       if (createdAt != null) 'created_at': createdAt,
+      if (cloudStudentId != null) 'cloud_student_id': cloudStudentId,
+      if (cloudLinkId != null) 'cloud_link_id': cloudLinkId,
     });
   }
 
@@ -1438,7 +1555,9 @@ class StudentsCompanion extends UpdateCompanion<Student> {
       Value<int?>? lastCompletedSurahId,
       Value<int>? totalCompletedJuz,
       Value<String>? level,
-      Value<DateTime>? createdAt}) {
+      Value<DateTime>? createdAt,
+      Value<String?>? cloudStudentId,
+      Value<String?>? cloudLinkId}) {
     return StudentsCompanion(
       id: id ?? this.id,
       fullName: fullName ?? this.fullName,
@@ -1452,6 +1571,8 @@ class StudentsCompanion extends UpdateCompanion<Student> {
       totalCompletedJuz: totalCompletedJuz ?? this.totalCompletedJuz,
       level: level ?? this.level,
       createdAt: createdAt ?? this.createdAt,
+      cloudStudentId: cloudStudentId ?? this.cloudStudentId,
+      cloudLinkId: cloudLinkId ?? this.cloudLinkId,
     );
   }
 
@@ -1495,6 +1616,12 @@ class StudentsCompanion extends UpdateCompanion<Student> {
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
+    if (cloudStudentId.present) {
+      map['cloud_student_id'] = Variable<String>(cloudStudentId.value);
+    }
+    if (cloudLinkId.present) {
+      map['cloud_link_id'] = Variable<String>(cloudLinkId.value);
+    }
     return map;
   }
 
@@ -1512,7 +1639,9 @@ class StudentsCompanion extends UpdateCompanion<Student> {
           ..write('lastCompletedSurahId: $lastCompletedSurahId, ')
           ..write('totalCompletedJuz: $totalCompletedJuz, ')
           ..write('level: $level, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('cloudStudentId: $cloudStudentId, ')
+          ..write('cloudLinkId: $cloudLinkId')
           ..write(')'))
         .toString();
   }
@@ -1852,6 +1981,19 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
       type: DriftSqlType.dateTime,
       requiredDuringInsert: false,
       defaultValue: currentDateAndTime);
+  static const VerificationMeta _onlineSubmissionIdMeta =
+      const VerificationMeta('onlineSubmissionId');
+  @override
+  late final GeneratedColumn<String> onlineSubmissionId =
+      GeneratedColumn<String>('online_submission_id', aliasedName, true,
+          type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _sourceMeta = const VerificationMeta('source');
+  @override
+  late final GeneratedColumn<String> source = GeneratedColumn<String>(
+      'source', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('local'));
   @override
   List<GeneratedColumn> get $columns => [
         id,
@@ -1862,7 +2004,9 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
         date,
         time,
         notes,
-        createdAt
+        createdAt,
+        onlineSubmissionId,
+        source
       ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1917,6 +2061,16 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
       context.handle(_createdAtMeta,
           createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
     }
+    if (data.containsKey('online_submission_id')) {
+      context.handle(
+          _onlineSubmissionIdMeta,
+          onlineSubmissionId.isAcceptableOrUnknown(
+              data['online_submission_id']!, _onlineSubmissionIdMeta));
+    }
+    if (data.containsKey('source')) {
+      context.handle(_sourceMeta,
+          source.isAcceptableOrUnknown(data['source']!, _sourceMeta));
+    }
     return context;
   }
 
@@ -1944,6 +2098,10 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
           .read(DriftSqlType.string, data['${effectivePrefix}notes']),
       createdAt: attachedDatabase.typeMapping
           .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+      onlineSubmissionId: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}online_submission_id']),
+      source: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}source'])!,
     );
   }
 
@@ -1976,6 +2134,8 @@ class Session extends DataClass implements Insertable<Session> {
   final String time;
   final String? notes;
   final DateTime createdAt;
+  final String? onlineSubmissionId;
+  final String source;
   const Session(
       {required this.id,
       this.studentId,
@@ -1985,7 +2145,9 @@ class Session extends DataClass implements Insertable<Session> {
       required this.date,
       required this.time,
       this.notes,
-      required this.createdAt});
+      required this.createdAt,
+      this.onlineSubmissionId,
+      required this.source});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -2006,6 +2168,10 @@ class Session extends DataClass implements Insertable<Session> {
       map['notes'] = Variable<String>(notes);
     }
     map['created_at'] = Variable<DateTime>(createdAt);
+    if (!nullToAbsent || onlineSubmissionId != null) {
+      map['online_submission_id'] = Variable<String>(onlineSubmissionId);
+    }
+    map['source'] = Variable<String>(source);
     return map;
   }
 
@@ -2027,6 +2193,10 @@ class Session extends DataClass implements Insertable<Session> {
       notes:
           notes == null && nullToAbsent ? const Value.absent() : Value(notes),
       createdAt: Value(createdAt),
+      onlineSubmissionId: onlineSubmissionId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(onlineSubmissionId),
+      source: Value(source),
     );
   }
 
@@ -2043,6 +2213,9 @@ class Session extends DataClass implements Insertable<Session> {
       time: serializer.fromJson<String>(json['time']),
       notes: serializer.fromJson<String?>(json['notes']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      onlineSubmissionId:
+          serializer.fromJson<String?>(json['onlineSubmissionId']),
+      source: serializer.fromJson<String>(json['source']),
     );
   }
   @override
@@ -2058,6 +2231,8 @@ class Session extends DataClass implements Insertable<Session> {
       'time': serializer.toJson<String>(time),
       'notes': serializer.toJson<String?>(notes),
       'createdAt': serializer.toJson<DateTime>(createdAt),
+      'onlineSubmissionId': serializer.toJson<String?>(onlineSubmissionId),
+      'source': serializer.toJson<String>(source),
     };
   }
 
@@ -2070,7 +2245,9 @@ class Session extends DataClass implements Insertable<Session> {
           DateTime? date,
           String? time,
           Value<String?> notes = const Value.absent(),
-          DateTime? createdAt}) =>
+          DateTime? createdAt,
+          Value<String?> onlineSubmissionId = const Value.absent(),
+          String? source}) =>
       Session(
         id: id ?? this.id,
         studentId: studentId.present ? studentId.value : this.studentId,
@@ -2082,6 +2259,10 @@ class Session extends DataClass implements Insertable<Session> {
         time: time ?? this.time,
         notes: notes.present ? notes.value : this.notes,
         createdAt: createdAt ?? this.createdAt,
+        onlineSubmissionId: onlineSubmissionId.present
+            ? onlineSubmissionId.value
+            : this.onlineSubmissionId,
+        source: source ?? this.source,
       );
   Session copyWithCompanion(SessionsCompanion data) {
     return Session(
@@ -2097,6 +2278,10 @@ class Session extends DataClass implements Insertable<Session> {
       time: data.time.present ? data.time.value : this.time,
       notes: data.notes.present ? data.notes.value : this.notes,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      onlineSubmissionId: data.onlineSubmissionId.present
+          ? data.onlineSubmissionId.value
+          : this.onlineSubmissionId,
+      source: data.source.present ? data.source.value : this.source,
     );
   }
 
@@ -2111,14 +2296,16 @@ class Session extends DataClass implements Insertable<Session> {
           ..write('date: $date, ')
           ..write('time: $time, ')
           ..write('notes: $notes, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('onlineSubmissionId: $onlineSubmissionId, ')
+          ..write('source: $source')
           ..write(')'))
         .toString();
   }
 
   @override
   int get hashCode => Object.hash(id, studentId, groupId, sessionType,
-      occurrenceDate, date, time, notes, createdAt);
+      occurrenceDate, date, time, notes, createdAt, onlineSubmissionId, source);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2131,7 +2318,9 @@ class Session extends DataClass implements Insertable<Session> {
           other.date == this.date &&
           other.time == this.time &&
           other.notes == this.notes &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.onlineSubmissionId == this.onlineSubmissionId &&
+          other.source == this.source);
 }
 
 class SessionsCompanion extends UpdateCompanion<Session> {
@@ -2144,6 +2333,8 @@ class SessionsCompanion extends UpdateCompanion<Session> {
   final Value<String> time;
   final Value<String?> notes;
   final Value<DateTime> createdAt;
+  final Value<String?> onlineSubmissionId;
+  final Value<String> source;
   const SessionsCompanion({
     this.id = const Value.absent(),
     this.studentId = const Value.absent(),
@@ -2154,6 +2345,8 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     this.time = const Value.absent(),
     this.notes = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.onlineSubmissionId = const Value.absent(),
+    this.source = const Value.absent(),
   });
   SessionsCompanion.insert({
     this.id = const Value.absent(),
@@ -2165,6 +2358,8 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     required String time,
     this.notes = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.onlineSubmissionId = const Value.absent(),
+    this.source = const Value.absent(),
   })  : date = Value(date),
         time = Value(time);
   static Insertable<Session> custom({
@@ -2177,6 +2372,8 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     Expression<String>? time,
     Expression<String>? notes,
     Expression<DateTime>? createdAt,
+    Expression<String>? onlineSubmissionId,
+    Expression<String>? source,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -2188,6 +2385,9 @@ class SessionsCompanion extends UpdateCompanion<Session> {
       if (time != null) 'time': time,
       if (notes != null) 'notes': notes,
       if (createdAt != null) 'created_at': createdAt,
+      if (onlineSubmissionId != null)
+        'online_submission_id': onlineSubmissionId,
+      if (source != null) 'source': source,
     });
   }
 
@@ -2200,7 +2400,9 @@ class SessionsCompanion extends UpdateCompanion<Session> {
       Value<DateTime>? date,
       Value<String>? time,
       Value<String?>? notes,
-      Value<DateTime>? createdAt}) {
+      Value<DateTime>? createdAt,
+      Value<String?>? onlineSubmissionId,
+      Value<String>? source}) {
     return SessionsCompanion(
       id: id ?? this.id,
       studentId: studentId ?? this.studentId,
@@ -2211,6 +2413,8 @@ class SessionsCompanion extends UpdateCompanion<Session> {
       time: time ?? this.time,
       notes: notes ?? this.notes,
       createdAt: createdAt ?? this.createdAt,
+      onlineSubmissionId: onlineSubmissionId ?? this.onlineSubmissionId,
+      source: source ?? this.source,
     );
   }
 
@@ -2244,6 +2448,12 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
+    if (onlineSubmissionId.present) {
+      map['online_submission_id'] = Variable<String>(onlineSubmissionId.value);
+    }
+    if (source.present) {
+      map['source'] = Variable<String>(source.value);
+    }
     return map;
   }
 
@@ -2258,7 +2468,9 @@ class SessionsCompanion extends UpdateCompanion<Session> {
           ..write('date: $date, ')
           ..write('time: $time, ')
           ..write('notes: $notes, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('onlineSubmissionId: $onlineSubmissionId, ')
+          ..write('source: $source')
           ..write(')'))
         .toString();
   }
@@ -2286,8 +2498,16 @@ class $SessionMemorizationsTable extends SessionMemorizations
       'session_id', aliasedName, false,
       type: DriftSqlType.int,
       requiredDuringInsert: true,
-      defaultConstraints: GeneratedColumn.constraintIsAlways(
-          'UNIQUE REFERENCES sessions (id)'));
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('REFERENCES sessions (id)'));
+  static const VerificationMeta _sortOrderMeta =
+      const VerificationMeta('sortOrder');
+  @override
+  late final GeneratedColumn<int> sortOrder = GeneratedColumn<int>(
+      'sort_order', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0));
   static const VerificationMeta _surahIdMeta =
       const VerificationMeta('surahId');
   @override
@@ -2320,7 +2540,7 @@ class $SessionMemorizationsTable extends SessionMemorizations
       defaultValue: const Constant(false));
   @override
   List<GeneratedColumn> get $columns =>
-      [id, sessionId, surahId, fromAyah, toAyah, isFullSurah];
+      [id, sessionId, sortOrder, surahId, fromAyah, toAyah, isFullSurah];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -2340,6 +2560,10 @@ class $SessionMemorizationsTable extends SessionMemorizations
           sessionId.isAcceptableOrUnknown(data['session_id']!, _sessionIdMeta));
     } else if (isInserting) {
       context.missing(_sessionIdMeta);
+    }
+    if (data.containsKey('sort_order')) {
+      context.handle(_sortOrderMeta,
+          sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta));
     }
     if (data.containsKey('surah_id')) {
       context.handle(_surahIdMeta,
@@ -2378,6 +2602,8 @@ class $SessionMemorizationsTable extends SessionMemorizations
           .read(DriftSqlType.int, data['${effectivePrefix}id'])!,
       sessionId: attachedDatabase.typeMapping
           .read(DriftSqlType.int, data['${effectivePrefix}session_id'])!,
+      sortOrder: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}sort_order'])!,
       surahId: attachedDatabase.typeMapping
           .read(DriftSqlType.int, data['${effectivePrefix}surah_id'])!,
       fromAyah: attachedDatabase.typeMapping
@@ -2399,6 +2625,7 @@ class SessionMemorization extends DataClass
     implements Insertable<SessionMemorization> {
   final int id;
   final int sessionId;
+  final int sortOrder;
   final int surahId;
   final int fromAyah;
   final int toAyah;
@@ -2411,6 +2638,7 @@ class SessionMemorization extends DataClass
   const SessionMemorization(
       {required this.id,
       required this.sessionId,
+      required this.sortOrder,
       required this.surahId,
       required this.fromAyah,
       required this.toAyah,
@@ -2420,6 +2648,7 @@ class SessionMemorization extends DataClass
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
     map['session_id'] = Variable<int>(sessionId);
+    map['sort_order'] = Variable<int>(sortOrder);
     map['surah_id'] = Variable<int>(surahId);
     map['from_ayah'] = Variable<int>(fromAyah);
     map['to_ayah'] = Variable<int>(toAyah);
@@ -2431,6 +2660,7 @@ class SessionMemorization extends DataClass
     return SessionMemorizationsCompanion(
       id: Value(id),
       sessionId: Value(sessionId),
+      sortOrder: Value(sortOrder),
       surahId: Value(surahId),
       fromAyah: Value(fromAyah),
       toAyah: Value(toAyah),
@@ -2444,6 +2674,7 @@ class SessionMemorization extends DataClass
     return SessionMemorization(
       id: serializer.fromJson<int>(json['id']),
       sessionId: serializer.fromJson<int>(json['sessionId']),
+      sortOrder: serializer.fromJson<int>(json['sortOrder']),
       surahId: serializer.fromJson<int>(json['surahId']),
       fromAyah: serializer.fromJson<int>(json['fromAyah']),
       toAyah: serializer.fromJson<int>(json['toAyah']),
@@ -2456,6 +2687,7 @@ class SessionMemorization extends DataClass
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
       'sessionId': serializer.toJson<int>(sessionId),
+      'sortOrder': serializer.toJson<int>(sortOrder),
       'surahId': serializer.toJson<int>(surahId),
       'fromAyah': serializer.toJson<int>(fromAyah),
       'toAyah': serializer.toJson<int>(toAyah),
@@ -2466,6 +2698,7 @@ class SessionMemorization extends DataClass
   SessionMemorization copyWith(
           {int? id,
           int? sessionId,
+          int? sortOrder,
           int? surahId,
           int? fromAyah,
           int? toAyah,
@@ -2473,6 +2706,7 @@ class SessionMemorization extends DataClass
       SessionMemorization(
         id: id ?? this.id,
         sessionId: sessionId ?? this.sessionId,
+        sortOrder: sortOrder ?? this.sortOrder,
         surahId: surahId ?? this.surahId,
         fromAyah: fromAyah ?? this.fromAyah,
         toAyah: toAyah ?? this.toAyah,
@@ -2482,6 +2716,7 @@ class SessionMemorization extends DataClass
     return SessionMemorization(
       id: data.id.present ? data.id.value : this.id,
       sessionId: data.sessionId.present ? data.sessionId.value : this.sessionId,
+      sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
       surahId: data.surahId.present ? data.surahId.value : this.surahId,
       fromAyah: data.fromAyah.present ? data.fromAyah.value : this.fromAyah,
       toAyah: data.toAyah.present ? data.toAyah.value : this.toAyah,
@@ -2495,6 +2730,7 @@ class SessionMemorization extends DataClass
     return (StringBuffer('SessionMemorization(')
           ..write('id: $id, ')
           ..write('sessionId: $sessionId, ')
+          ..write('sortOrder: $sortOrder, ')
           ..write('surahId: $surahId, ')
           ..write('fromAyah: $fromAyah, ')
           ..write('toAyah: $toAyah, ')
@@ -2504,14 +2740,15 @@ class SessionMemorization extends DataClass
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, sessionId, surahId, fromAyah, toAyah, isFullSurah);
+  int get hashCode => Object.hash(
+      id, sessionId, sortOrder, surahId, fromAyah, toAyah, isFullSurah);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is SessionMemorization &&
           other.id == this.id &&
           other.sessionId == this.sessionId &&
+          other.sortOrder == this.sortOrder &&
           other.surahId == this.surahId &&
           other.fromAyah == this.fromAyah &&
           other.toAyah == this.toAyah &&
@@ -2522,6 +2759,7 @@ class SessionMemorizationsCompanion
     extends UpdateCompanion<SessionMemorization> {
   final Value<int> id;
   final Value<int> sessionId;
+  final Value<int> sortOrder;
   final Value<int> surahId;
   final Value<int> fromAyah;
   final Value<int> toAyah;
@@ -2529,6 +2767,7 @@ class SessionMemorizationsCompanion
   const SessionMemorizationsCompanion({
     this.id = const Value.absent(),
     this.sessionId = const Value.absent(),
+    this.sortOrder = const Value.absent(),
     this.surahId = const Value.absent(),
     this.fromAyah = const Value.absent(),
     this.toAyah = const Value.absent(),
@@ -2537,6 +2776,7 @@ class SessionMemorizationsCompanion
   SessionMemorizationsCompanion.insert({
     this.id = const Value.absent(),
     required int sessionId,
+    this.sortOrder = const Value.absent(),
     required int surahId,
     required int fromAyah,
     required int toAyah,
@@ -2548,6 +2788,7 @@ class SessionMemorizationsCompanion
   static Insertable<SessionMemorization> custom({
     Expression<int>? id,
     Expression<int>? sessionId,
+    Expression<int>? sortOrder,
     Expression<int>? surahId,
     Expression<int>? fromAyah,
     Expression<int>? toAyah,
@@ -2556,6 +2797,7 @@ class SessionMemorizationsCompanion
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (sessionId != null) 'session_id': sessionId,
+      if (sortOrder != null) 'sort_order': sortOrder,
       if (surahId != null) 'surah_id': surahId,
       if (fromAyah != null) 'from_ayah': fromAyah,
       if (toAyah != null) 'to_ayah': toAyah,
@@ -2566,6 +2808,7 @@ class SessionMemorizationsCompanion
   SessionMemorizationsCompanion copyWith(
       {Value<int>? id,
       Value<int>? sessionId,
+      Value<int>? sortOrder,
       Value<int>? surahId,
       Value<int>? fromAyah,
       Value<int>? toAyah,
@@ -2573,6 +2816,7 @@ class SessionMemorizationsCompanion
     return SessionMemorizationsCompanion(
       id: id ?? this.id,
       sessionId: sessionId ?? this.sessionId,
+      sortOrder: sortOrder ?? this.sortOrder,
       surahId: surahId ?? this.surahId,
       fromAyah: fromAyah ?? this.fromAyah,
       toAyah: toAyah ?? this.toAyah,
@@ -2588,6 +2832,9 @@ class SessionMemorizationsCompanion
     }
     if (sessionId.present) {
       map['session_id'] = Variable<int>(sessionId.value);
+    }
+    if (sortOrder.present) {
+      map['sort_order'] = Variable<int>(sortOrder.value);
     }
     if (surahId.present) {
       map['surah_id'] = Variable<int>(surahId.value);
@@ -2609,6 +2856,7 @@ class SessionMemorizationsCompanion
     return (StringBuffer('SessionMemorizationsCompanion(')
           ..write('id: $id, ')
           ..write('sessionId: $sessionId, ')
+          ..write('sortOrder: $sortOrder, ')
           ..write('surahId: $surahId, ')
           ..write('fromAyah: $fromAyah, ')
           ..write('toAyah: $toAyah, ')
@@ -7735,6 +7983,2121 @@ class JuzQuarterProgressCompanion
   }
 }
 
+class $MushafPagesTable extends MushafPages
+    with TableInfo<$MushafPagesTable, MushafPage> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MushafPagesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _pageNumberMeta =
+      const VerificationMeta('pageNumber');
+  @override
+  late final GeneratedColumn<int> pageNumber = GeneratedColumn<int>(
+      'page_number', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  static const VerificationMeta _segmentOrderMeta =
+      const VerificationMeta('segmentOrder');
+  @override
+  late final GeneratedColumn<int> segmentOrder = GeneratedColumn<int>(
+      'segment_order', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  static const VerificationMeta _surahIdMeta =
+      const VerificationMeta('surahId');
+  @override
+  late final GeneratedColumn<int> surahId = GeneratedColumn<int>(
+      'surah_id', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('REFERENCES surahs (id)'));
+  static const VerificationMeta _fromAyahMeta =
+      const VerificationMeta('fromAyah');
+  @override
+  late final GeneratedColumn<int> fromAyah = GeneratedColumn<int>(
+      'from_ayah', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  static const VerificationMeta _toAyahMeta = const VerificationMeta('toAyah');
+  @override
+  late final GeneratedColumn<int> toAyah = GeneratedColumn<int>(
+      'to_ayah', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns =>
+      [pageNumber, segmentOrder, surahId, fromAyah, toAyah];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'mushaf_pages';
+  @override
+  VerificationContext validateIntegrity(Insertable<MushafPage> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('page_number')) {
+      context.handle(
+          _pageNumberMeta,
+          pageNumber.isAcceptableOrUnknown(
+              data['page_number']!, _pageNumberMeta));
+    } else if (isInserting) {
+      context.missing(_pageNumberMeta);
+    }
+    if (data.containsKey('segment_order')) {
+      context.handle(
+          _segmentOrderMeta,
+          segmentOrder.isAcceptableOrUnknown(
+              data['segment_order']!, _segmentOrderMeta));
+    } else if (isInserting) {
+      context.missing(_segmentOrderMeta);
+    }
+    if (data.containsKey('surah_id')) {
+      context.handle(_surahIdMeta,
+          surahId.isAcceptableOrUnknown(data['surah_id']!, _surahIdMeta));
+    } else if (isInserting) {
+      context.missing(_surahIdMeta);
+    }
+    if (data.containsKey('from_ayah')) {
+      context.handle(_fromAyahMeta,
+          fromAyah.isAcceptableOrUnknown(data['from_ayah']!, _fromAyahMeta));
+    } else if (isInserting) {
+      context.missing(_fromAyahMeta);
+    }
+    if (data.containsKey('to_ayah')) {
+      context.handle(_toAyahMeta,
+          toAyah.isAcceptableOrUnknown(data['to_ayah']!, _toAyahMeta));
+    } else if (isInserting) {
+      context.missing(_toAyahMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {pageNumber, segmentOrder};
+  @override
+  MushafPage map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MushafPage(
+      pageNumber: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}page_number'])!,
+      segmentOrder: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}segment_order'])!,
+      surahId: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}surah_id'])!,
+      fromAyah: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}from_ayah'])!,
+      toAyah: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}to_ayah'])!,
+    );
+  }
+
+  @override
+  $MushafPagesTable createAlias(String alias) {
+    return $MushafPagesTable(attachedDatabase, alias);
+  }
+}
+
+class MushafPage extends DataClass implements Insertable<MushafPage> {
+  final int pageNumber;
+  final int segmentOrder;
+  final int surahId;
+  final int fromAyah;
+  final int toAyah;
+  const MushafPage(
+      {required this.pageNumber,
+      required this.segmentOrder,
+      required this.surahId,
+      required this.fromAyah,
+      required this.toAyah});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['page_number'] = Variable<int>(pageNumber);
+    map['segment_order'] = Variable<int>(segmentOrder);
+    map['surah_id'] = Variable<int>(surahId);
+    map['from_ayah'] = Variable<int>(fromAyah);
+    map['to_ayah'] = Variable<int>(toAyah);
+    return map;
+  }
+
+  MushafPagesCompanion toCompanion(bool nullToAbsent) {
+    return MushafPagesCompanion(
+      pageNumber: Value(pageNumber),
+      segmentOrder: Value(segmentOrder),
+      surahId: Value(surahId),
+      fromAyah: Value(fromAyah),
+      toAyah: Value(toAyah),
+    );
+  }
+
+  factory MushafPage.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MushafPage(
+      pageNumber: serializer.fromJson<int>(json['pageNumber']),
+      segmentOrder: serializer.fromJson<int>(json['segmentOrder']),
+      surahId: serializer.fromJson<int>(json['surahId']),
+      fromAyah: serializer.fromJson<int>(json['fromAyah']),
+      toAyah: serializer.fromJson<int>(json['toAyah']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'pageNumber': serializer.toJson<int>(pageNumber),
+      'segmentOrder': serializer.toJson<int>(segmentOrder),
+      'surahId': serializer.toJson<int>(surahId),
+      'fromAyah': serializer.toJson<int>(fromAyah),
+      'toAyah': serializer.toJson<int>(toAyah),
+    };
+  }
+
+  MushafPage copyWith(
+          {int? pageNumber,
+          int? segmentOrder,
+          int? surahId,
+          int? fromAyah,
+          int? toAyah}) =>
+      MushafPage(
+        pageNumber: pageNumber ?? this.pageNumber,
+        segmentOrder: segmentOrder ?? this.segmentOrder,
+        surahId: surahId ?? this.surahId,
+        fromAyah: fromAyah ?? this.fromAyah,
+        toAyah: toAyah ?? this.toAyah,
+      );
+  MushafPage copyWithCompanion(MushafPagesCompanion data) {
+    return MushafPage(
+      pageNumber:
+          data.pageNumber.present ? data.pageNumber.value : this.pageNumber,
+      segmentOrder: data.segmentOrder.present
+          ? data.segmentOrder.value
+          : this.segmentOrder,
+      surahId: data.surahId.present ? data.surahId.value : this.surahId,
+      fromAyah: data.fromAyah.present ? data.fromAyah.value : this.fromAyah,
+      toAyah: data.toAyah.present ? data.toAyah.value : this.toAyah,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MushafPage(')
+          ..write('pageNumber: $pageNumber, ')
+          ..write('segmentOrder: $segmentOrder, ')
+          ..write('surahId: $surahId, ')
+          ..write('fromAyah: $fromAyah, ')
+          ..write('toAyah: $toAyah')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(pageNumber, segmentOrder, surahId, fromAyah, toAyah);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MushafPage &&
+          other.pageNumber == this.pageNumber &&
+          other.segmentOrder == this.segmentOrder &&
+          other.surahId == this.surahId &&
+          other.fromAyah == this.fromAyah &&
+          other.toAyah == this.toAyah);
+}
+
+class MushafPagesCompanion extends UpdateCompanion<MushafPage> {
+  final Value<int> pageNumber;
+  final Value<int> segmentOrder;
+  final Value<int> surahId;
+  final Value<int> fromAyah;
+  final Value<int> toAyah;
+  final Value<int> rowid;
+  const MushafPagesCompanion({
+    this.pageNumber = const Value.absent(),
+    this.segmentOrder = const Value.absent(),
+    this.surahId = const Value.absent(),
+    this.fromAyah = const Value.absent(),
+    this.toAyah = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  MushafPagesCompanion.insert({
+    required int pageNumber,
+    required int segmentOrder,
+    required int surahId,
+    required int fromAyah,
+    required int toAyah,
+    this.rowid = const Value.absent(),
+  })  : pageNumber = Value(pageNumber),
+        segmentOrder = Value(segmentOrder),
+        surahId = Value(surahId),
+        fromAyah = Value(fromAyah),
+        toAyah = Value(toAyah);
+  static Insertable<MushafPage> custom({
+    Expression<int>? pageNumber,
+    Expression<int>? segmentOrder,
+    Expression<int>? surahId,
+    Expression<int>? fromAyah,
+    Expression<int>? toAyah,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (pageNumber != null) 'page_number': pageNumber,
+      if (segmentOrder != null) 'segment_order': segmentOrder,
+      if (surahId != null) 'surah_id': surahId,
+      if (fromAyah != null) 'from_ayah': fromAyah,
+      if (toAyah != null) 'to_ayah': toAyah,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  MushafPagesCompanion copyWith(
+      {Value<int>? pageNumber,
+      Value<int>? segmentOrder,
+      Value<int>? surahId,
+      Value<int>? fromAyah,
+      Value<int>? toAyah,
+      Value<int>? rowid}) {
+    return MushafPagesCompanion(
+      pageNumber: pageNumber ?? this.pageNumber,
+      segmentOrder: segmentOrder ?? this.segmentOrder,
+      surahId: surahId ?? this.surahId,
+      fromAyah: fromAyah ?? this.fromAyah,
+      toAyah: toAyah ?? this.toAyah,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (pageNumber.present) {
+      map['page_number'] = Variable<int>(pageNumber.value);
+    }
+    if (segmentOrder.present) {
+      map['segment_order'] = Variable<int>(segmentOrder.value);
+    }
+    if (surahId.present) {
+      map['surah_id'] = Variable<int>(surahId.value);
+    }
+    if (fromAyah.present) {
+      map['from_ayah'] = Variable<int>(fromAyah.value);
+    }
+    if (toAyah.present) {
+      map['to_ayah'] = Variable<int>(toAyah.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MushafPagesCompanion(')
+          ..write('pageNumber: $pageNumber, ')
+          ..write('segmentOrder: $segmentOrder, ')
+          ..write('surahId: $surahId, ')
+          ..write('fromAyah: $fromAyah, ')
+          ..write('toAyah: $toAyah, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $JuzQuartersTable extends JuzQuarters
+    with TableInfo<$JuzQuartersTable, JuzQuarter> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $JuzQuartersTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _globalQuarterMeta =
+      const VerificationMeta('globalQuarter');
+  @override
+  late final GeneratedColumn<int> globalQuarter = GeneratedColumn<int>(
+      'global_quarter', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  static const VerificationMeta _juzNumberMeta =
+      const VerificationMeta('juzNumber');
+  @override
+  late final GeneratedColumn<int> juzNumber = GeneratedColumn<int>(
+      'juz_number', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  static const VerificationMeta _quarterIndexMeta =
+      const VerificationMeta('quarterIndex');
+  @override
+  late final GeneratedColumn<int> quarterIndex = GeneratedColumn<int>(
+      'quarter_index', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  static const VerificationMeta _segmentOrderMeta =
+      const VerificationMeta('segmentOrder');
+  @override
+  late final GeneratedColumn<int> segmentOrder = GeneratedColumn<int>(
+      'segment_order', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  static const VerificationMeta _surahIdMeta =
+      const VerificationMeta('surahId');
+  @override
+  late final GeneratedColumn<int> surahId = GeneratedColumn<int>(
+      'surah_id', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('REFERENCES surahs (id)'));
+  static const VerificationMeta _fromAyahMeta =
+      const VerificationMeta('fromAyah');
+  @override
+  late final GeneratedColumn<int> fromAyah = GeneratedColumn<int>(
+      'from_ayah', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  static const VerificationMeta _toAyahMeta = const VerificationMeta('toAyah');
+  @override
+  late final GeneratedColumn<int> toAyah = GeneratedColumn<int>(
+      'to_ayah', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns => [
+        globalQuarter,
+        juzNumber,
+        quarterIndex,
+        segmentOrder,
+        surahId,
+        fromAyah,
+        toAyah
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'juz_quarters';
+  @override
+  VerificationContext validateIntegrity(Insertable<JuzQuarter> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('global_quarter')) {
+      context.handle(
+          _globalQuarterMeta,
+          globalQuarter.isAcceptableOrUnknown(
+              data['global_quarter']!, _globalQuarterMeta));
+    } else if (isInserting) {
+      context.missing(_globalQuarterMeta);
+    }
+    if (data.containsKey('juz_number')) {
+      context.handle(_juzNumberMeta,
+          juzNumber.isAcceptableOrUnknown(data['juz_number']!, _juzNumberMeta));
+    } else if (isInserting) {
+      context.missing(_juzNumberMeta);
+    }
+    if (data.containsKey('quarter_index')) {
+      context.handle(
+          _quarterIndexMeta,
+          quarterIndex.isAcceptableOrUnknown(
+              data['quarter_index']!, _quarterIndexMeta));
+    } else if (isInserting) {
+      context.missing(_quarterIndexMeta);
+    }
+    if (data.containsKey('segment_order')) {
+      context.handle(
+          _segmentOrderMeta,
+          segmentOrder.isAcceptableOrUnknown(
+              data['segment_order']!, _segmentOrderMeta));
+    } else if (isInserting) {
+      context.missing(_segmentOrderMeta);
+    }
+    if (data.containsKey('surah_id')) {
+      context.handle(_surahIdMeta,
+          surahId.isAcceptableOrUnknown(data['surah_id']!, _surahIdMeta));
+    } else if (isInserting) {
+      context.missing(_surahIdMeta);
+    }
+    if (data.containsKey('from_ayah')) {
+      context.handle(_fromAyahMeta,
+          fromAyah.isAcceptableOrUnknown(data['from_ayah']!, _fromAyahMeta));
+    } else if (isInserting) {
+      context.missing(_fromAyahMeta);
+    }
+    if (data.containsKey('to_ayah')) {
+      context.handle(_toAyahMeta,
+          toAyah.isAcceptableOrUnknown(data['to_ayah']!, _toAyahMeta));
+    } else if (isInserting) {
+      context.missing(_toAyahMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {globalQuarter, segmentOrder};
+  @override
+  JuzQuarter map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return JuzQuarter(
+      globalQuarter: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}global_quarter'])!,
+      juzNumber: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}juz_number'])!,
+      quarterIndex: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}quarter_index'])!,
+      segmentOrder: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}segment_order'])!,
+      surahId: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}surah_id'])!,
+      fromAyah: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}from_ayah'])!,
+      toAyah: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}to_ayah'])!,
+    );
+  }
+
+  @override
+  $JuzQuartersTable createAlias(String alias) {
+    return $JuzQuartersTable(attachedDatabase, alias);
+  }
+}
+
+class JuzQuarter extends DataClass implements Insertable<JuzQuarter> {
+  final int globalQuarter;
+  final int juzNumber;
+  final int quarterIndex;
+  final int segmentOrder;
+  final int surahId;
+  final int fromAyah;
+  final int toAyah;
+  const JuzQuarter(
+      {required this.globalQuarter,
+      required this.juzNumber,
+      required this.quarterIndex,
+      required this.segmentOrder,
+      required this.surahId,
+      required this.fromAyah,
+      required this.toAyah});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['global_quarter'] = Variable<int>(globalQuarter);
+    map['juz_number'] = Variable<int>(juzNumber);
+    map['quarter_index'] = Variable<int>(quarterIndex);
+    map['segment_order'] = Variable<int>(segmentOrder);
+    map['surah_id'] = Variable<int>(surahId);
+    map['from_ayah'] = Variable<int>(fromAyah);
+    map['to_ayah'] = Variable<int>(toAyah);
+    return map;
+  }
+
+  JuzQuartersCompanion toCompanion(bool nullToAbsent) {
+    return JuzQuartersCompanion(
+      globalQuarter: Value(globalQuarter),
+      juzNumber: Value(juzNumber),
+      quarterIndex: Value(quarterIndex),
+      segmentOrder: Value(segmentOrder),
+      surahId: Value(surahId),
+      fromAyah: Value(fromAyah),
+      toAyah: Value(toAyah),
+    );
+  }
+
+  factory JuzQuarter.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return JuzQuarter(
+      globalQuarter: serializer.fromJson<int>(json['globalQuarter']),
+      juzNumber: serializer.fromJson<int>(json['juzNumber']),
+      quarterIndex: serializer.fromJson<int>(json['quarterIndex']),
+      segmentOrder: serializer.fromJson<int>(json['segmentOrder']),
+      surahId: serializer.fromJson<int>(json['surahId']),
+      fromAyah: serializer.fromJson<int>(json['fromAyah']),
+      toAyah: serializer.fromJson<int>(json['toAyah']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'globalQuarter': serializer.toJson<int>(globalQuarter),
+      'juzNumber': serializer.toJson<int>(juzNumber),
+      'quarterIndex': serializer.toJson<int>(quarterIndex),
+      'segmentOrder': serializer.toJson<int>(segmentOrder),
+      'surahId': serializer.toJson<int>(surahId),
+      'fromAyah': serializer.toJson<int>(fromAyah),
+      'toAyah': serializer.toJson<int>(toAyah),
+    };
+  }
+
+  JuzQuarter copyWith(
+          {int? globalQuarter,
+          int? juzNumber,
+          int? quarterIndex,
+          int? segmentOrder,
+          int? surahId,
+          int? fromAyah,
+          int? toAyah}) =>
+      JuzQuarter(
+        globalQuarter: globalQuarter ?? this.globalQuarter,
+        juzNumber: juzNumber ?? this.juzNumber,
+        quarterIndex: quarterIndex ?? this.quarterIndex,
+        segmentOrder: segmentOrder ?? this.segmentOrder,
+        surahId: surahId ?? this.surahId,
+        fromAyah: fromAyah ?? this.fromAyah,
+        toAyah: toAyah ?? this.toAyah,
+      );
+  JuzQuarter copyWithCompanion(JuzQuartersCompanion data) {
+    return JuzQuarter(
+      globalQuarter: data.globalQuarter.present
+          ? data.globalQuarter.value
+          : this.globalQuarter,
+      juzNumber: data.juzNumber.present ? data.juzNumber.value : this.juzNumber,
+      quarterIndex: data.quarterIndex.present
+          ? data.quarterIndex.value
+          : this.quarterIndex,
+      segmentOrder: data.segmentOrder.present
+          ? data.segmentOrder.value
+          : this.segmentOrder,
+      surahId: data.surahId.present ? data.surahId.value : this.surahId,
+      fromAyah: data.fromAyah.present ? data.fromAyah.value : this.fromAyah,
+      toAyah: data.toAyah.present ? data.toAyah.value : this.toAyah,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('JuzQuarter(')
+          ..write('globalQuarter: $globalQuarter, ')
+          ..write('juzNumber: $juzNumber, ')
+          ..write('quarterIndex: $quarterIndex, ')
+          ..write('segmentOrder: $segmentOrder, ')
+          ..write('surahId: $surahId, ')
+          ..write('fromAyah: $fromAyah, ')
+          ..write('toAyah: $toAyah')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(globalQuarter, juzNumber, quarterIndex,
+      segmentOrder, surahId, fromAyah, toAyah);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is JuzQuarter &&
+          other.globalQuarter == this.globalQuarter &&
+          other.juzNumber == this.juzNumber &&
+          other.quarterIndex == this.quarterIndex &&
+          other.segmentOrder == this.segmentOrder &&
+          other.surahId == this.surahId &&
+          other.fromAyah == this.fromAyah &&
+          other.toAyah == this.toAyah);
+}
+
+class JuzQuartersCompanion extends UpdateCompanion<JuzQuarter> {
+  final Value<int> globalQuarter;
+  final Value<int> juzNumber;
+  final Value<int> quarterIndex;
+  final Value<int> segmentOrder;
+  final Value<int> surahId;
+  final Value<int> fromAyah;
+  final Value<int> toAyah;
+  final Value<int> rowid;
+  const JuzQuartersCompanion({
+    this.globalQuarter = const Value.absent(),
+    this.juzNumber = const Value.absent(),
+    this.quarterIndex = const Value.absent(),
+    this.segmentOrder = const Value.absent(),
+    this.surahId = const Value.absent(),
+    this.fromAyah = const Value.absent(),
+    this.toAyah = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  JuzQuartersCompanion.insert({
+    required int globalQuarter,
+    required int juzNumber,
+    required int quarterIndex,
+    required int segmentOrder,
+    required int surahId,
+    required int fromAyah,
+    required int toAyah,
+    this.rowid = const Value.absent(),
+  })  : globalQuarter = Value(globalQuarter),
+        juzNumber = Value(juzNumber),
+        quarterIndex = Value(quarterIndex),
+        segmentOrder = Value(segmentOrder),
+        surahId = Value(surahId),
+        fromAyah = Value(fromAyah),
+        toAyah = Value(toAyah);
+  static Insertable<JuzQuarter> custom({
+    Expression<int>? globalQuarter,
+    Expression<int>? juzNumber,
+    Expression<int>? quarterIndex,
+    Expression<int>? segmentOrder,
+    Expression<int>? surahId,
+    Expression<int>? fromAyah,
+    Expression<int>? toAyah,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (globalQuarter != null) 'global_quarter': globalQuarter,
+      if (juzNumber != null) 'juz_number': juzNumber,
+      if (quarterIndex != null) 'quarter_index': quarterIndex,
+      if (segmentOrder != null) 'segment_order': segmentOrder,
+      if (surahId != null) 'surah_id': surahId,
+      if (fromAyah != null) 'from_ayah': fromAyah,
+      if (toAyah != null) 'to_ayah': toAyah,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  JuzQuartersCompanion copyWith(
+      {Value<int>? globalQuarter,
+      Value<int>? juzNumber,
+      Value<int>? quarterIndex,
+      Value<int>? segmentOrder,
+      Value<int>? surahId,
+      Value<int>? fromAyah,
+      Value<int>? toAyah,
+      Value<int>? rowid}) {
+    return JuzQuartersCompanion(
+      globalQuarter: globalQuarter ?? this.globalQuarter,
+      juzNumber: juzNumber ?? this.juzNumber,
+      quarterIndex: quarterIndex ?? this.quarterIndex,
+      segmentOrder: segmentOrder ?? this.segmentOrder,
+      surahId: surahId ?? this.surahId,
+      fromAyah: fromAyah ?? this.fromAyah,
+      toAyah: toAyah ?? this.toAyah,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (globalQuarter.present) {
+      map['global_quarter'] = Variable<int>(globalQuarter.value);
+    }
+    if (juzNumber.present) {
+      map['juz_number'] = Variable<int>(juzNumber.value);
+    }
+    if (quarterIndex.present) {
+      map['quarter_index'] = Variable<int>(quarterIndex.value);
+    }
+    if (segmentOrder.present) {
+      map['segment_order'] = Variable<int>(segmentOrder.value);
+    }
+    if (surahId.present) {
+      map['surah_id'] = Variable<int>(surahId.value);
+    }
+    if (fromAyah.present) {
+      map['from_ayah'] = Variable<int>(fromAyah.value);
+    }
+    if (toAyah.present) {
+      map['to_ayah'] = Variable<int>(toAyah.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('JuzQuartersCompanion(')
+          ..write('globalQuarter: $globalQuarter, ')
+          ..write('juzNumber: $juzNumber, ')
+          ..write('quarterIndex: $quarterIndex, ')
+          ..write('segmentOrder: $segmentOrder, ')
+          ..write('surahId: $surahId, ')
+          ..write('fromAyah: $fromAyah, ')
+          ..write('toAyah: $toAyah, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $OnlineRecitationDraftsTable extends OnlineRecitationDrafts
+    with TableInfo<$OnlineRecitationDraftsTable, OnlineRecitationDraft> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $OnlineRecitationDraftsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _clientSubmissionIdMeta =
+      const VerificationMeta('clientSubmissionId');
+  @override
+  late final GeneratedColumn<String> clientSubmissionId =
+      GeneratedColumn<String>('client_submission_id', aliasedName, false,
+          type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _ownerCloudUserIdMeta =
+      const VerificationMeta('ownerCloudUserId');
+  @override
+  late final GeneratedColumn<String> ownerCloudUserId = GeneratedColumn<String>(
+      'owner_cloud_user_id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _teacherIdMeta =
+      const VerificationMeta('teacherId');
+  @override
+  late final GeneratedColumn<String> teacherId = GeneratedColumn<String>(
+      'teacher_id', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _linkIdMeta = const VerificationMeta('linkId');
+  @override
+  late final GeneratedColumn<String> linkId = GeneratedColumn<String>(
+      'link_id', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _assignmentIdMeta =
+      const VerificationMeta('assignmentId');
+  @override
+  late final GeneratedColumn<String> assignmentId = GeneratedColumn<String>(
+      'assignment_id', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _parentSubmissionIdMeta =
+      const VerificationMeta('parentSubmissionId');
+  @override
+  late final GeneratedColumn<String> parentSubmissionId =
+      GeneratedColumn<String>('parent_submission_id', aliasedName, true,
+          type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _attemptNumberMeta =
+      const VerificationMeta('attemptNumber');
+  @override
+  late final GeneratedColumn<int> attemptNumber = GeneratedColumn<int>(
+      'attempt_number', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(1));
+  static const VerificationMeta _recitationTypeMeta =
+      const VerificationMeta('recitationType');
+  @override
+  late final GeneratedColumn<String> recitationType = GeneratedColumn<String>(
+      'recitation_type', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _selectionModeMeta =
+      const VerificationMeta('selectionMode');
+  @override
+  late final GeneratedColumn<String> selectionMode = GeneratedColumn<String>(
+      'selection_mode', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _selectionMetaJsonMeta =
+      const VerificationMeta('selectionMetaJson');
+  @override
+  late final GeneratedColumn<String> selectionMetaJson =
+      GeneratedColumn<String>('selection_meta_json', aliasedName, false,
+          type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _segmentsJsonMeta =
+      const VerificationMeta('segmentsJson');
+  @override
+  late final GeneratedColumn<String> segmentsJson = GeneratedColumn<String>(
+      'segments_json', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _portionLabelArMeta =
+      const VerificationMeta('portionLabelAr');
+  @override
+  late final GeneratedColumn<String> portionLabelAr = GeneratedColumn<String>(
+      'portion_label_ar', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _studentNotesMeta =
+      const VerificationMeta('studentNotes');
+  @override
+  late final GeneratedColumn<String> studentNotes = GeneratedColumn<String>(
+      'student_notes', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _localAudioPathMeta =
+      const VerificationMeta('localAudioPath');
+  @override
+  late final GeneratedColumn<String> localAudioPath = GeneratedColumn<String>(
+      'local_audio_path', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _durationSecMeta =
+      const VerificationMeta('durationSec');
+  @override
+  late final GeneratedColumn<int> durationSec = GeneratedColumn<int>(
+      'duration_sec', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  static const VerificationMeta _sizeBytesMeta =
+      const VerificationMeta('sizeBytes');
+  @override
+  late final GeneratedColumn<int> sizeBytes = GeneratedColumn<int>(
+      'size_bytes', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+      'status', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _tusUploadUrlMeta =
+      const VerificationMeta('tusUploadUrl');
+  @override
+  late final GeneratedColumn<String> tusUploadUrl = GeneratedColumn<String>(
+      'tus_upload_url', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _lastErrorArMeta =
+      const VerificationMeta('lastErrorAr');
+  @override
+  late final GeneratedColumn<String> lastErrorAr = GeneratedColumn<String>(
+      'last_error_ar', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _createdAtMeta =
+      const VerificationMeta('createdAt');
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+      'created_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  static const VerificationMeta _updatedAtMeta =
+      const VerificationMeta('updatedAt');
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+      'updated_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns => [
+        clientSubmissionId,
+        ownerCloudUserId,
+        teacherId,
+        linkId,
+        assignmentId,
+        parentSubmissionId,
+        attemptNumber,
+        recitationType,
+        selectionMode,
+        selectionMetaJson,
+        segmentsJson,
+        portionLabelAr,
+        studentNotes,
+        localAudioPath,
+        durationSec,
+        sizeBytes,
+        status,
+        tusUploadUrl,
+        lastErrorAr,
+        createdAt,
+        updatedAt
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'online_recitation_drafts';
+  @override
+  VerificationContext validateIntegrity(
+      Insertable<OnlineRecitationDraft> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('client_submission_id')) {
+      context.handle(
+          _clientSubmissionIdMeta,
+          clientSubmissionId.isAcceptableOrUnknown(
+              data['client_submission_id']!, _clientSubmissionIdMeta));
+    } else if (isInserting) {
+      context.missing(_clientSubmissionIdMeta);
+    }
+    if (data.containsKey('owner_cloud_user_id')) {
+      context.handle(
+          _ownerCloudUserIdMeta,
+          ownerCloudUserId.isAcceptableOrUnknown(
+              data['owner_cloud_user_id']!, _ownerCloudUserIdMeta));
+    } else if (isInserting) {
+      context.missing(_ownerCloudUserIdMeta);
+    }
+    if (data.containsKey('teacher_id')) {
+      context.handle(_teacherIdMeta,
+          teacherId.isAcceptableOrUnknown(data['teacher_id']!, _teacherIdMeta));
+    }
+    if (data.containsKey('link_id')) {
+      context.handle(_linkIdMeta,
+          linkId.isAcceptableOrUnknown(data['link_id']!, _linkIdMeta));
+    }
+    if (data.containsKey('assignment_id')) {
+      context.handle(
+          _assignmentIdMeta,
+          assignmentId.isAcceptableOrUnknown(
+              data['assignment_id']!, _assignmentIdMeta));
+    }
+    if (data.containsKey('parent_submission_id')) {
+      context.handle(
+          _parentSubmissionIdMeta,
+          parentSubmissionId.isAcceptableOrUnknown(
+              data['parent_submission_id']!, _parentSubmissionIdMeta));
+    }
+    if (data.containsKey('attempt_number')) {
+      context.handle(
+          _attemptNumberMeta,
+          attemptNumber.isAcceptableOrUnknown(
+              data['attempt_number']!, _attemptNumberMeta));
+    }
+    if (data.containsKey('recitation_type')) {
+      context.handle(
+          _recitationTypeMeta,
+          recitationType.isAcceptableOrUnknown(
+              data['recitation_type']!, _recitationTypeMeta));
+    } else if (isInserting) {
+      context.missing(_recitationTypeMeta);
+    }
+    if (data.containsKey('selection_mode')) {
+      context.handle(
+          _selectionModeMeta,
+          selectionMode.isAcceptableOrUnknown(
+              data['selection_mode']!, _selectionModeMeta));
+    } else if (isInserting) {
+      context.missing(_selectionModeMeta);
+    }
+    if (data.containsKey('selection_meta_json')) {
+      context.handle(
+          _selectionMetaJsonMeta,
+          selectionMetaJson.isAcceptableOrUnknown(
+              data['selection_meta_json']!, _selectionMetaJsonMeta));
+    } else if (isInserting) {
+      context.missing(_selectionMetaJsonMeta);
+    }
+    if (data.containsKey('segments_json')) {
+      context.handle(
+          _segmentsJsonMeta,
+          segmentsJson.isAcceptableOrUnknown(
+              data['segments_json']!, _segmentsJsonMeta));
+    } else if (isInserting) {
+      context.missing(_segmentsJsonMeta);
+    }
+    if (data.containsKey('portion_label_ar')) {
+      context.handle(
+          _portionLabelArMeta,
+          portionLabelAr.isAcceptableOrUnknown(
+              data['portion_label_ar']!, _portionLabelArMeta));
+    } else if (isInserting) {
+      context.missing(_portionLabelArMeta);
+    }
+    if (data.containsKey('student_notes')) {
+      context.handle(
+          _studentNotesMeta,
+          studentNotes.isAcceptableOrUnknown(
+              data['student_notes']!, _studentNotesMeta));
+    }
+    if (data.containsKey('local_audio_path')) {
+      context.handle(
+          _localAudioPathMeta,
+          localAudioPath.isAcceptableOrUnknown(
+              data['local_audio_path']!, _localAudioPathMeta));
+    } else if (isInserting) {
+      context.missing(_localAudioPathMeta);
+    }
+    if (data.containsKey('duration_sec')) {
+      context.handle(
+          _durationSecMeta,
+          durationSec.isAcceptableOrUnknown(
+              data['duration_sec']!, _durationSecMeta));
+    } else if (isInserting) {
+      context.missing(_durationSecMeta);
+    }
+    if (data.containsKey('size_bytes')) {
+      context.handle(_sizeBytesMeta,
+          sizeBytes.isAcceptableOrUnknown(data['size_bytes']!, _sizeBytesMeta));
+    } else if (isInserting) {
+      context.missing(_sizeBytesMeta);
+    }
+    if (data.containsKey('status')) {
+      context.handle(_statusMeta,
+          status.isAcceptableOrUnknown(data['status']!, _statusMeta));
+    } else if (isInserting) {
+      context.missing(_statusMeta);
+    }
+    if (data.containsKey('tus_upload_url')) {
+      context.handle(
+          _tusUploadUrlMeta,
+          tusUploadUrl.isAcceptableOrUnknown(
+              data['tus_upload_url']!, _tusUploadUrlMeta));
+    }
+    if (data.containsKey('last_error_ar')) {
+      context.handle(
+          _lastErrorArMeta,
+          lastErrorAr.isAcceptableOrUnknown(
+              data['last_error_ar']!, _lastErrorArMeta));
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(_createdAtMeta,
+          createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(_updatedAtMeta,
+          updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {clientSubmissionId};
+  @override
+  OnlineRecitationDraft map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return OnlineRecitationDraft(
+      clientSubmissionId: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}client_submission_id'])!,
+      ownerCloudUserId: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}owner_cloud_user_id'])!,
+      teacherId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}teacher_id']),
+      linkId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}link_id']),
+      assignmentId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}assignment_id']),
+      parentSubmissionId: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}parent_submission_id']),
+      attemptNumber: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}attempt_number'])!,
+      recitationType: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}recitation_type'])!,
+      selectionMode: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}selection_mode'])!,
+      selectionMetaJson: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}selection_meta_json'])!,
+      segmentsJson: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}segments_json'])!,
+      portionLabelAr: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}portion_label_ar'])!,
+      studentNotes: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}student_notes']),
+      localAudioPath: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}local_audio_path'])!,
+      durationSec: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}duration_sec'])!,
+      sizeBytes: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}size_bytes'])!,
+      status: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}status'])!,
+      tusUploadUrl: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}tus_upload_url']),
+      lastErrorAr: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}last_error_ar']),
+      createdAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+      updatedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
+    );
+  }
+
+  @override
+  $OnlineRecitationDraftsTable createAlias(String alias) {
+    return $OnlineRecitationDraftsTable(attachedDatabase, alias);
+  }
+}
+
+class OnlineRecitationDraft extends DataClass
+    implements Insertable<OnlineRecitationDraft> {
+  final String clientSubmissionId;
+  final String ownerCloudUserId;
+  final String? teacherId;
+  final String? linkId;
+  final String? assignmentId;
+  final String? parentSubmissionId;
+  final int attemptNumber;
+  final String recitationType;
+  final String selectionMode;
+  final String selectionMetaJson;
+  final String segmentsJson;
+  final String portionLabelAr;
+  final String? studentNotes;
+  final String localAudioPath;
+  final int durationSec;
+  final int sizeBytes;
+  final String status;
+  final String? tusUploadUrl;
+  final String? lastErrorAr;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const OnlineRecitationDraft(
+      {required this.clientSubmissionId,
+      required this.ownerCloudUserId,
+      this.teacherId,
+      this.linkId,
+      this.assignmentId,
+      this.parentSubmissionId,
+      required this.attemptNumber,
+      required this.recitationType,
+      required this.selectionMode,
+      required this.selectionMetaJson,
+      required this.segmentsJson,
+      required this.portionLabelAr,
+      this.studentNotes,
+      required this.localAudioPath,
+      required this.durationSec,
+      required this.sizeBytes,
+      required this.status,
+      this.tusUploadUrl,
+      this.lastErrorAr,
+      required this.createdAt,
+      required this.updatedAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['client_submission_id'] = Variable<String>(clientSubmissionId);
+    map['owner_cloud_user_id'] = Variable<String>(ownerCloudUserId);
+    if (!nullToAbsent || teacherId != null) {
+      map['teacher_id'] = Variable<String>(teacherId);
+    }
+    if (!nullToAbsent || linkId != null) {
+      map['link_id'] = Variable<String>(linkId);
+    }
+    if (!nullToAbsent || assignmentId != null) {
+      map['assignment_id'] = Variable<String>(assignmentId);
+    }
+    if (!nullToAbsent || parentSubmissionId != null) {
+      map['parent_submission_id'] = Variable<String>(parentSubmissionId);
+    }
+    map['attempt_number'] = Variable<int>(attemptNumber);
+    map['recitation_type'] = Variable<String>(recitationType);
+    map['selection_mode'] = Variable<String>(selectionMode);
+    map['selection_meta_json'] = Variable<String>(selectionMetaJson);
+    map['segments_json'] = Variable<String>(segmentsJson);
+    map['portion_label_ar'] = Variable<String>(portionLabelAr);
+    if (!nullToAbsent || studentNotes != null) {
+      map['student_notes'] = Variable<String>(studentNotes);
+    }
+    map['local_audio_path'] = Variable<String>(localAudioPath);
+    map['duration_sec'] = Variable<int>(durationSec);
+    map['size_bytes'] = Variable<int>(sizeBytes);
+    map['status'] = Variable<String>(status);
+    if (!nullToAbsent || tusUploadUrl != null) {
+      map['tus_upload_url'] = Variable<String>(tusUploadUrl);
+    }
+    if (!nullToAbsent || lastErrorAr != null) {
+      map['last_error_ar'] = Variable<String>(lastErrorAr);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  OnlineRecitationDraftsCompanion toCompanion(bool nullToAbsent) {
+    return OnlineRecitationDraftsCompanion(
+      clientSubmissionId: Value(clientSubmissionId),
+      ownerCloudUserId: Value(ownerCloudUserId),
+      teacherId: teacherId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(teacherId),
+      linkId:
+          linkId == null && nullToAbsent ? const Value.absent() : Value(linkId),
+      assignmentId: assignmentId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(assignmentId),
+      parentSubmissionId: parentSubmissionId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(parentSubmissionId),
+      attemptNumber: Value(attemptNumber),
+      recitationType: Value(recitationType),
+      selectionMode: Value(selectionMode),
+      selectionMetaJson: Value(selectionMetaJson),
+      segmentsJson: Value(segmentsJson),
+      portionLabelAr: Value(portionLabelAr),
+      studentNotes: studentNotes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(studentNotes),
+      localAudioPath: Value(localAudioPath),
+      durationSec: Value(durationSec),
+      sizeBytes: Value(sizeBytes),
+      status: Value(status),
+      tusUploadUrl: tusUploadUrl == null && nullToAbsent
+          ? const Value.absent()
+          : Value(tusUploadUrl),
+      lastErrorAr: lastErrorAr == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastErrorAr),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory OnlineRecitationDraft.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return OnlineRecitationDraft(
+      clientSubmissionId:
+          serializer.fromJson<String>(json['clientSubmissionId']),
+      ownerCloudUserId: serializer.fromJson<String>(json['ownerCloudUserId']),
+      teacherId: serializer.fromJson<String?>(json['teacherId']),
+      linkId: serializer.fromJson<String?>(json['linkId']),
+      assignmentId: serializer.fromJson<String?>(json['assignmentId']),
+      parentSubmissionId:
+          serializer.fromJson<String?>(json['parentSubmissionId']),
+      attemptNumber: serializer.fromJson<int>(json['attemptNumber']),
+      recitationType: serializer.fromJson<String>(json['recitationType']),
+      selectionMode: serializer.fromJson<String>(json['selectionMode']),
+      selectionMetaJson: serializer.fromJson<String>(json['selectionMetaJson']),
+      segmentsJson: serializer.fromJson<String>(json['segmentsJson']),
+      portionLabelAr: serializer.fromJson<String>(json['portionLabelAr']),
+      studentNotes: serializer.fromJson<String?>(json['studentNotes']),
+      localAudioPath: serializer.fromJson<String>(json['localAudioPath']),
+      durationSec: serializer.fromJson<int>(json['durationSec']),
+      sizeBytes: serializer.fromJson<int>(json['sizeBytes']),
+      status: serializer.fromJson<String>(json['status']),
+      tusUploadUrl: serializer.fromJson<String?>(json['tusUploadUrl']),
+      lastErrorAr: serializer.fromJson<String?>(json['lastErrorAr']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'clientSubmissionId': serializer.toJson<String>(clientSubmissionId),
+      'ownerCloudUserId': serializer.toJson<String>(ownerCloudUserId),
+      'teacherId': serializer.toJson<String?>(teacherId),
+      'linkId': serializer.toJson<String?>(linkId),
+      'assignmentId': serializer.toJson<String?>(assignmentId),
+      'parentSubmissionId': serializer.toJson<String?>(parentSubmissionId),
+      'attemptNumber': serializer.toJson<int>(attemptNumber),
+      'recitationType': serializer.toJson<String>(recitationType),
+      'selectionMode': serializer.toJson<String>(selectionMode),
+      'selectionMetaJson': serializer.toJson<String>(selectionMetaJson),
+      'segmentsJson': serializer.toJson<String>(segmentsJson),
+      'portionLabelAr': serializer.toJson<String>(portionLabelAr),
+      'studentNotes': serializer.toJson<String?>(studentNotes),
+      'localAudioPath': serializer.toJson<String>(localAudioPath),
+      'durationSec': serializer.toJson<int>(durationSec),
+      'sizeBytes': serializer.toJson<int>(sizeBytes),
+      'status': serializer.toJson<String>(status),
+      'tusUploadUrl': serializer.toJson<String?>(tusUploadUrl),
+      'lastErrorAr': serializer.toJson<String?>(lastErrorAr),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  OnlineRecitationDraft copyWith(
+          {String? clientSubmissionId,
+          String? ownerCloudUserId,
+          Value<String?> teacherId = const Value.absent(),
+          Value<String?> linkId = const Value.absent(),
+          Value<String?> assignmentId = const Value.absent(),
+          Value<String?> parentSubmissionId = const Value.absent(),
+          int? attemptNumber,
+          String? recitationType,
+          String? selectionMode,
+          String? selectionMetaJson,
+          String? segmentsJson,
+          String? portionLabelAr,
+          Value<String?> studentNotes = const Value.absent(),
+          String? localAudioPath,
+          int? durationSec,
+          int? sizeBytes,
+          String? status,
+          Value<String?> tusUploadUrl = const Value.absent(),
+          Value<String?> lastErrorAr = const Value.absent(),
+          DateTime? createdAt,
+          DateTime? updatedAt}) =>
+      OnlineRecitationDraft(
+        clientSubmissionId: clientSubmissionId ?? this.clientSubmissionId,
+        ownerCloudUserId: ownerCloudUserId ?? this.ownerCloudUserId,
+        teacherId: teacherId.present ? teacherId.value : this.teacherId,
+        linkId: linkId.present ? linkId.value : this.linkId,
+        assignmentId:
+            assignmentId.present ? assignmentId.value : this.assignmentId,
+        parentSubmissionId: parentSubmissionId.present
+            ? parentSubmissionId.value
+            : this.parentSubmissionId,
+        attemptNumber: attemptNumber ?? this.attemptNumber,
+        recitationType: recitationType ?? this.recitationType,
+        selectionMode: selectionMode ?? this.selectionMode,
+        selectionMetaJson: selectionMetaJson ?? this.selectionMetaJson,
+        segmentsJson: segmentsJson ?? this.segmentsJson,
+        portionLabelAr: portionLabelAr ?? this.portionLabelAr,
+        studentNotes:
+            studentNotes.present ? studentNotes.value : this.studentNotes,
+        localAudioPath: localAudioPath ?? this.localAudioPath,
+        durationSec: durationSec ?? this.durationSec,
+        sizeBytes: sizeBytes ?? this.sizeBytes,
+        status: status ?? this.status,
+        tusUploadUrl:
+            tusUploadUrl.present ? tusUploadUrl.value : this.tusUploadUrl,
+        lastErrorAr: lastErrorAr.present ? lastErrorAr.value : this.lastErrorAr,
+        createdAt: createdAt ?? this.createdAt,
+        updatedAt: updatedAt ?? this.updatedAt,
+      );
+  OnlineRecitationDraft copyWithCompanion(
+      OnlineRecitationDraftsCompanion data) {
+    return OnlineRecitationDraft(
+      clientSubmissionId: data.clientSubmissionId.present
+          ? data.clientSubmissionId.value
+          : this.clientSubmissionId,
+      ownerCloudUserId: data.ownerCloudUserId.present
+          ? data.ownerCloudUserId.value
+          : this.ownerCloudUserId,
+      teacherId: data.teacherId.present ? data.teacherId.value : this.teacherId,
+      linkId: data.linkId.present ? data.linkId.value : this.linkId,
+      assignmentId: data.assignmentId.present
+          ? data.assignmentId.value
+          : this.assignmentId,
+      parentSubmissionId: data.parentSubmissionId.present
+          ? data.parentSubmissionId.value
+          : this.parentSubmissionId,
+      attemptNumber: data.attemptNumber.present
+          ? data.attemptNumber.value
+          : this.attemptNumber,
+      recitationType: data.recitationType.present
+          ? data.recitationType.value
+          : this.recitationType,
+      selectionMode: data.selectionMode.present
+          ? data.selectionMode.value
+          : this.selectionMode,
+      selectionMetaJson: data.selectionMetaJson.present
+          ? data.selectionMetaJson.value
+          : this.selectionMetaJson,
+      segmentsJson: data.segmentsJson.present
+          ? data.segmentsJson.value
+          : this.segmentsJson,
+      portionLabelAr: data.portionLabelAr.present
+          ? data.portionLabelAr.value
+          : this.portionLabelAr,
+      studentNotes: data.studentNotes.present
+          ? data.studentNotes.value
+          : this.studentNotes,
+      localAudioPath: data.localAudioPath.present
+          ? data.localAudioPath.value
+          : this.localAudioPath,
+      durationSec:
+          data.durationSec.present ? data.durationSec.value : this.durationSec,
+      sizeBytes: data.sizeBytes.present ? data.sizeBytes.value : this.sizeBytes,
+      status: data.status.present ? data.status.value : this.status,
+      tusUploadUrl: data.tusUploadUrl.present
+          ? data.tusUploadUrl.value
+          : this.tusUploadUrl,
+      lastErrorAr:
+          data.lastErrorAr.present ? data.lastErrorAr.value : this.lastErrorAr,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OnlineRecitationDraft(')
+          ..write('clientSubmissionId: $clientSubmissionId, ')
+          ..write('ownerCloudUserId: $ownerCloudUserId, ')
+          ..write('teacherId: $teacherId, ')
+          ..write('linkId: $linkId, ')
+          ..write('assignmentId: $assignmentId, ')
+          ..write('parentSubmissionId: $parentSubmissionId, ')
+          ..write('attemptNumber: $attemptNumber, ')
+          ..write('recitationType: $recitationType, ')
+          ..write('selectionMode: $selectionMode, ')
+          ..write('selectionMetaJson: $selectionMetaJson, ')
+          ..write('segmentsJson: $segmentsJson, ')
+          ..write('portionLabelAr: $portionLabelAr, ')
+          ..write('studentNotes: $studentNotes, ')
+          ..write('localAudioPath: $localAudioPath, ')
+          ..write('durationSec: $durationSec, ')
+          ..write('sizeBytes: $sizeBytes, ')
+          ..write('status: $status, ')
+          ..write('tusUploadUrl: $tusUploadUrl, ')
+          ..write('lastErrorAr: $lastErrorAr, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hashAll([
+        clientSubmissionId,
+        ownerCloudUserId,
+        teacherId,
+        linkId,
+        assignmentId,
+        parentSubmissionId,
+        attemptNumber,
+        recitationType,
+        selectionMode,
+        selectionMetaJson,
+        segmentsJson,
+        portionLabelAr,
+        studentNotes,
+        localAudioPath,
+        durationSec,
+        sizeBytes,
+        status,
+        tusUploadUrl,
+        lastErrorAr,
+        createdAt,
+        updatedAt
+      ]);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is OnlineRecitationDraft &&
+          other.clientSubmissionId == this.clientSubmissionId &&
+          other.ownerCloudUserId == this.ownerCloudUserId &&
+          other.teacherId == this.teacherId &&
+          other.linkId == this.linkId &&
+          other.assignmentId == this.assignmentId &&
+          other.parentSubmissionId == this.parentSubmissionId &&
+          other.attemptNumber == this.attemptNumber &&
+          other.recitationType == this.recitationType &&
+          other.selectionMode == this.selectionMode &&
+          other.selectionMetaJson == this.selectionMetaJson &&
+          other.segmentsJson == this.segmentsJson &&
+          other.portionLabelAr == this.portionLabelAr &&
+          other.studentNotes == this.studentNotes &&
+          other.localAudioPath == this.localAudioPath &&
+          other.durationSec == this.durationSec &&
+          other.sizeBytes == this.sizeBytes &&
+          other.status == this.status &&
+          other.tusUploadUrl == this.tusUploadUrl &&
+          other.lastErrorAr == this.lastErrorAr &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class OnlineRecitationDraftsCompanion
+    extends UpdateCompanion<OnlineRecitationDraft> {
+  final Value<String> clientSubmissionId;
+  final Value<String> ownerCloudUserId;
+  final Value<String?> teacherId;
+  final Value<String?> linkId;
+  final Value<String?> assignmentId;
+  final Value<String?> parentSubmissionId;
+  final Value<int> attemptNumber;
+  final Value<String> recitationType;
+  final Value<String> selectionMode;
+  final Value<String> selectionMetaJson;
+  final Value<String> segmentsJson;
+  final Value<String> portionLabelAr;
+  final Value<String?> studentNotes;
+  final Value<String> localAudioPath;
+  final Value<int> durationSec;
+  final Value<int> sizeBytes;
+  final Value<String> status;
+  final Value<String?> tusUploadUrl;
+  final Value<String?> lastErrorAr;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const OnlineRecitationDraftsCompanion({
+    this.clientSubmissionId = const Value.absent(),
+    this.ownerCloudUserId = const Value.absent(),
+    this.teacherId = const Value.absent(),
+    this.linkId = const Value.absent(),
+    this.assignmentId = const Value.absent(),
+    this.parentSubmissionId = const Value.absent(),
+    this.attemptNumber = const Value.absent(),
+    this.recitationType = const Value.absent(),
+    this.selectionMode = const Value.absent(),
+    this.selectionMetaJson = const Value.absent(),
+    this.segmentsJson = const Value.absent(),
+    this.portionLabelAr = const Value.absent(),
+    this.studentNotes = const Value.absent(),
+    this.localAudioPath = const Value.absent(),
+    this.durationSec = const Value.absent(),
+    this.sizeBytes = const Value.absent(),
+    this.status = const Value.absent(),
+    this.tusUploadUrl = const Value.absent(),
+    this.lastErrorAr = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  OnlineRecitationDraftsCompanion.insert({
+    required String clientSubmissionId,
+    required String ownerCloudUserId,
+    this.teacherId = const Value.absent(),
+    this.linkId = const Value.absent(),
+    this.assignmentId = const Value.absent(),
+    this.parentSubmissionId = const Value.absent(),
+    this.attemptNumber = const Value.absent(),
+    required String recitationType,
+    required String selectionMode,
+    required String selectionMetaJson,
+    required String segmentsJson,
+    required String portionLabelAr,
+    this.studentNotes = const Value.absent(),
+    required String localAudioPath,
+    required int durationSec,
+    required int sizeBytes,
+    required String status,
+    this.tusUploadUrl = const Value.absent(),
+    this.lastErrorAr = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  })  : clientSubmissionId = Value(clientSubmissionId),
+        ownerCloudUserId = Value(ownerCloudUserId),
+        recitationType = Value(recitationType),
+        selectionMode = Value(selectionMode),
+        selectionMetaJson = Value(selectionMetaJson),
+        segmentsJson = Value(segmentsJson),
+        portionLabelAr = Value(portionLabelAr),
+        localAudioPath = Value(localAudioPath),
+        durationSec = Value(durationSec),
+        sizeBytes = Value(sizeBytes),
+        status = Value(status),
+        createdAt = Value(createdAt),
+        updatedAt = Value(updatedAt);
+  static Insertable<OnlineRecitationDraft> custom({
+    Expression<String>? clientSubmissionId,
+    Expression<String>? ownerCloudUserId,
+    Expression<String>? teacherId,
+    Expression<String>? linkId,
+    Expression<String>? assignmentId,
+    Expression<String>? parentSubmissionId,
+    Expression<int>? attemptNumber,
+    Expression<String>? recitationType,
+    Expression<String>? selectionMode,
+    Expression<String>? selectionMetaJson,
+    Expression<String>? segmentsJson,
+    Expression<String>? portionLabelAr,
+    Expression<String>? studentNotes,
+    Expression<String>? localAudioPath,
+    Expression<int>? durationSec,
+    Expression<int>? sizeBytes,
+    Expression<String>? status,
+    Expression<String>? tusUploadUrl,
+    Expression<String>? lastErrorAr,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (clientSubmissionId != null)
+        'client_submission_id': clientSubmissionId,
+      if (ownerCloudUserId != null) 'owner_cloud_user_id': ownerCloudUserId,
+      if (teacherId != null) 'teacher_id': teacherId,
+      if (linkId != null) 'link_id': linkId,
+      if (assignmentId != null) 'assignment_id': assignmentId,
+      if (parentSubmissionId != null)
+        'parent_submission_id': parentSubmissionId,
+      if (attemptNumber != null) 'attempt_number': attemptNumber,
+      if (recitationType != null) 'recitation_type': recitationType,
+      if (selectionMode != null) 'selection_mode': selectionMode,
+      if (selectionMetaJson != null) 'selection_meta_json': selectionMetaJson,
+      if (segmentsJson != null) 'segments_json': segmentsJson,
+      if (portionLabelAr != null) 'portion_label_ar': portionLabelAr,
+      if (studentNotes != null) 'student_notes': studentNotes,
+      if (localAudioPath != null) 'local_audio_path': localAudioPath,
+      if (durationSec != null) 'duration_sec': durationSec,
+      if (sizeBytes != null) 'size_bytes': sizeBytes,
+      if (status != null) 'status': status,
+      if (tusUploadUrl != null) 'tus_upload_url': tusUploadUrl,
+      if (lastErrorAr != null) 'last_error_ar': lastErrorAr,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  OnlineRecitationDraftsCompanion copyWith(
+      {Value<String>? clientSubmissionId,
+      Value<String>? ownerCloudUserId,
+      Value<String?>? teacherId,
+      Value<String?>? linkId,
+      Value<String?>? assignmentId,
+      Value<String?>? parentSubmissionId,
+      Value<int>? attemptNumber,
+      Value<String>? recitationType,
+      Value<String>? selectionMode,
+      Value<String>? selectionMetaJson,
+      Value<String>? segmentsJson,
+      Value<String>? portionLabelAr,
+      Value<String?>? studentNotes,
+      Value<String>? localAudioPath,
+      Value<int>? durationSec,
+      Value<int>? sizeBytes,
+      Value<String>? status,
+      Value<String?>? tusUploadUrl,
+      Value<String?>? lastErrorAr,
+      Value<DateTime>? createdAt,
+      Value<DateTime>? updatedAt,
+      Value<int>? rowid}) {
+    return OnlineRecitationDraftsCompanion(
+      clientSubmissionId: clientSubmissionId ?? this.clientSubmissionId,
+      ownerCloudUserId: ownerCloudUserId ?? this.ownerCloudUserId,
+      teacherId: teacherId ?? this.teacherId,
+      linkId: linkId ?? this.linkId,
+      assignmentId: assignmentId ?? this.assignmentId,
+      parentSubmissionId: parentSubmissionId ?? this.parentSubmissionId,
+      attemptNumber: attemptNumber ?? this.attemptNumber,
+      recitationType: recitationType ?? this.recitationType,
+      selectionMode: selectionMode ?? this.selectionMode,
+      selectionMetaJson: selectionMetaJson ?? this.selectionMetaJson,
+      segmentsJson: segmentsJson ?? this.segmentsJson,
+      portionLabelAr: portionLabelAr ?? this.portionLabelAr,
+      studentNotes: studentNotes ?? this.studentNotes,
+      localAudioPath: localAudioPath ?? this.localAudioPath,
+      durationSec: durationSec ?? this.durationSec,
+      sizeBytes: sizeBytes ?? this.sizeBytes,
+      status: status ?? this.status,
+      tusUploadUrl: tusUploadUrl ?? this.tusUploadUrl,
+      lastErrorAr: lastErrorAr ?? this.lastErrorAr,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (clientSubmissionId.present) {
+      map['client_submission_id'] = Variable<String>(clientSubmissionId.value);
+    }
+    if (ownerCloudUserId.present) {
+      map['owner_cloud_user_id'] = Variable<String>(ownerCloudUserId.value);
+    }
+    if (teacherId.present) {
+      map['teacher_id'] = Variable<String>(teacherId.value);
+    }
+    if (linkId.present) {
+      map['link_id'] = Variable<String>(linkId.value);
+    }
+    if (assignmentId.present) {
+      map['assignment_id'] = Variable<String>(assignmentId.value);
+    }
+    if (parentSubmissionId.present) {
+      map['parent_submission_id'] = Variable<String>(parentSubmissionId.value);
+    }
+    if (attemptNumber.present) {
+      map['attempt_number'] = Variable<int>(attemptNumber.value);
+    }
+    if (recitationType.present) {
+      map['recitation_type'] = Variable<String>(recitationType.value);
+    }
+    if (selectionMode.present) {
+      map['selection_mode'] = Variable<String>(selectionMode.value);
+    }
+    if (selectionMetaJson.present) {
+      map['selection_meta_json'] = Variable<String>(selectionMetaJson.value);
+    }
+    if (segmentsJson.present) {
+      map['segments_json'] = Variable<String>(segmentsJson.value);
+    }
+    if (portionLabelAr.present) {
+      map['portion_label_ar'] = Variable<String>(portionLabelAr.value);
+    }
+    if (studentNotes.present) {
+      map['student_notes'] = Variable<String>(studentNotes.value);
+    }
+    if (localAudioPath.present) {
+      map['local_audio_path'] = Variable<String>(localAudioPath.value);
+    }
+    if (durationSec.present) {
+      map['duration_sec'] = Variable<int>(durationSec.value);
+    }
+    if (sizeBytes.present) {
+      map['size_bytes'] = Variable<int>(sizeBytes.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (tusUploadUrl.present) {
+      map['tus_upload_url'] = Variable<String>(tusUploadUrl.value);
+    }
+    if (lastErrorAr.present) {
+      map['last_error_ar'] = Variable<String>(lastErrorAr.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OnlineRecitationDraftsCompanion(')
+          ..write('clientSubmissionId: $clientSubmissionId, ')
+          ..write('ownerCloudUserId: $ownerCloudUserId, ')
+          ..write('teacherId: $teacherId, ')
+          ..write('linkId: $linkId, ')
+          ..write('assignmentId: $assignmentId, ')
+          ..write('parentSubmissionId: $parentSubmissionId, ')
+          ..write('attemptNumber: $attemptNumber, ')
+          ..write('recitationType: $recitationType, ')
+          ..write('selectionMode: $selectionMode, ')
+          ..write('selectionMetaJson: $selectionMetaJson, ')
+          ..write('segmentsJson: $segmentsJson, ')
+          ..write('portionLabelAr: $portionLabelAr, ')
+          ..write('studentNotes: $studentNotes, ')
+          ..write('localAudioPath: $localAudioPath, ')
+          ..write('durationSec: $durationSec, ')
+          ..write('sizeBytes: $sizeBytes, ')
+          ..write('status: $status, ')
+          ..write('tusUploadUrl: $tusUploadUrl, ')
+          ..write('lastErrorAr: $lastErrorAr, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $AudioCacheEntriesTable extends AudioCacheEntries
+    with TableInfo<$AudioCacheEntriesTable, AudioCacheEntry> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AudioCacheEntriesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _submissionIdMeta =
+      const VerificationMeta('submissionId');
+  @override
+  late final GeneratedColumn<String> submissionId = GeneratedColumn<String>(
+      'submission_id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _ownerCloudUserIdMeta =
+      const VerificationMeta('ownerCloudUserId');
+  @override
+  late final GeneratedColumn<String> ownerCloudUserId = GeneratedColumn<String>(
+      'owner_cloud_user_id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _filePathMeta =
+      const VerificationMeta('filePath');
+  @override
+  late final GeneratedColumn<String> filePath = GeneratedColumn<String>(
+      'file_path', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _sizeBytesMeta =
+      const VerificationMeta('sizeBytes');
+  @override
+  late final GeneratedColumn<int> sizeBytes = GeneratedColumn<int>(
+      'size_bytes', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  static const VerificationMeta _lastAccessedAtMeta =
+      const VerificationMeta('lastAccessedAt');
+  @override
+  late final GeneratedColumn<DateTime> lastAccessedAt =
+      GeneratedColumn<DateTime>('last_accessed_at', aliasedName, false,
+          type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  static const VerificationMeta _createdAtMeta =
+      const VerificationMeta('createdAt');
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+      'created_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns => [
+        submissionId,
+        ownerCloudUserId,
+        filePath,
+        sizeBytes,
+        lastAccessedAt,
+        createdAt
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'audio_cache_entries';
+  @override
+  VerificationContext validateIntegrity(Insertable<AudioCacheEntry> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('submission_id')) {
+      context.handle(
+          _submissionIdMeta,
+          submissionId.isAcceptableOrUnknown(
+              data['submission_id']!, _submissionIdMeta));
+    } else if (isInserting) {
+      context.missing(_submissionIdMeta);
+    }
+    if (data.containsKey('owner_cloud_user_id')) {
+      context.handle(
+          _ownerCloudUserIdMeta,
+          ownerCloudUserId.isAcceptableOrUnknown(
+              data['owner_cloud_user_id']!, _ownerCloudUserIdMeta));
+    } else if (isInserting) {
+      context.missing(_ownerCloudUserIdMeta);
+    }
+    if (data.containsKey('file_path')) {
+      context.handle(_filePathMeta,
+          filePath.isAcceptableOrUnknown(data['file_path']!, _filePathMeta));
+    } else if (isInserting) {
+      context.missing(_filePathMeta);
+    }
+    if (data.containsKey('size_bytes')) {
+      context.handle(_sizeBytesMeta,
+          sizeBytes.isAcceptableOrUnknown(data['size_bytes']!, _sizeBytesMeta));
+    } else if (isInserting) {
+      context.missing(_sizeBytesMeta);
+    }
+    if (data.containsKey('last_accessed_at')) {
+      context.handle(
+          _lastAccessedAtMeta,
+          lastAccessedAt.isAcceptableOrUnknown(
+              data['last_accessed_at']!, _lastAccessedAtMeta));
+    } else if (isInserting) {
+      context.missing(_lastAccessedAtMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(_createdAtMeta,
+          createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {submissionId};
+  @override
+  AudioCacheEntry map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AudioCacheEntry(
+      submissionId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}submission_id'])!,
+      ownerCloudUserId: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}owner_cloud_user_id'])!,
+      filePath: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}file_path'])!,
+      sizeBytes: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}size_bytes'])!,
+      lastAccessedAt: attachedDatabase.typeMapping.read(
+          DriftSqlType.dateTime, data['${effectivePrefix}last_accessed_at'])!,
+      createdAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+    );
+  }
+
+  @override
+  $AudioCacheEntriesTable createAlias(String alias) {
+    return $AudioCacheEntriesTable(attachedDatabase, alias);
+  }
+}
+
+class AudioCacheEntry extends DataClass implements Insertable<AudioCacheEntry> {
+  final String submissionId;
+  final String ownerCloudUserId;
+  final String filePath;
+  final int sizeBytes;
+  final DateTime lastAccessedAt;
+  final DateTime createdAt;
+  const AudioCacheEntry(
+      {required this.submissionId,
+      required this.ownerCloudUserId,
+      required this.filePath,
+      required this.sizeBytes,
+      required this.lastAccessedAt,
+      required this.createdAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['submission_id'] = Variable<String>(submissionId);
+    map['owner_cloud_user_id'] = Variable<String>(ownerCloudUserId);
+    map['file_path'] = Variable<String>(filePath);
+    map['size_bytes'] = Variable<int>(sizeBytes);
+    map['last_accessed_at'] = Variable<DateTime>(lastAccessedAt);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  AudioCacheEntriesCompanion toCompanion(bool nullToAbsent) {
+    return AudioCacheEntriesCompanion(
+      submissionId: Value(submissionId),
+      ownerCloudUserId: Value(ownerCloudUserId),
+      filePath: Value(filePath),
+      sizeBytes: Value(sizeBytes),
+      lastAccessedAt: Value(lastAccessedAt),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory AudioCacheEntry.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AudioCacheEntry(
+      submissionId: serializer.fromJson<String>(json['submissionId']),
+      ownerCloudUserId: serializer.fromJson<String>(json['ownerCloudUserId']),
+      filePath: serializer.fromJson<String>(json['filePath']),
+      sizeBytes: serializer.fromJson<int>(json['sizeBytes']),
+      lastAccessedAt: serializer.fromJson<DateTime>(json['lastAccessedAt']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'submissionId': serializer.toJson<String>(submissionId),
+      'ownerCloudUserId': serializer.toJson<String>(ownerCloudUserId),
+      'filePath': serializer.toJson<String>(filePath),
+      'sizeBytes': serializer.toJson<int>(sizeBytes),
+      'lastAccessedAt': serializer.toJson<DateTime>(lastAccessedAt),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  AudioCacheEntry copyWith(
+          {String? submissionId,
+          String? ownerCloudUserId,
+          String? filePath,
+          int? sizeBytes,
+          DateTime? lastAccessedAt,
+          DateTime? createdAt}) =>
+      AudioCacheEntry(
+        submissionId: submissionId ?? this.submissionId,
+        ownerCloudUserId: ownerCloudUserId ?? this.ownerCloudUserId,
+        filePath: filePath ?? this.filePath,
+        sizeBytes: sizeBytes ?? this.sizeBytes,
+        lastAccessedAt: lastAccessedAt ?? this.lastAccessedAt,
+        createdAt: createdAt ?? this.createdAt,
+      );
+  AudioCacheEntry copyWithCompanion(AudioCacheEntriesCompanion data) {
+    return AudioCacheEntry(
+      submissionId: data.submissionId.present
+          ? data.submissionId.value
+          : this.submissionId,
+      ownerCloudUserId: data.ownerCloudUserId.present
+          ? data.ownerCloudUserId.value
+          : this.ownerCloudUserId,
+      filePath: data.filePath.present ? data.filePath.value : this.filePath,
+      sizeBytes: data.sizeBytes.present ? data.sizeBytes.value : this.sizeBytes,
+      lastAccessedAt: data.lastAccessedAt.present
+          ? data.lastAccessedAt.value
+          : this.lastAccessedAt,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AudioCacheEntry(')
+          ..write('submissionId: $submissionId, ')
+          ..write('ownerCloudUserId: $ownerCloudUserId, ')
+          ..write('filePath: $filePath, ')
+          ..write('sizeBytes: $sizeBytes, ')
+          ..write('lastAccessedAt: $lastAccessedAt, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(submissionId, ownerCloudUserId, filePath,
+      sizeBytes, lastAccessedAt, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AudioCacheEntry &&
+          other.submissionId == this.submissionId &&
+          other.ownerCloudUserId == this.ownerCloudUserId &&
+          other.filePath == this.filePath &&
+          other.sizeBytes == this.sizeBytes &&
+          other.lastAccessedAt == this.lastAccessedAt &&
+          other.createdAt == this.createdAt);
+}
+
+class AudioCacheEntriesCompanion extends UpdateCompanion<AudioCacheEntry> {
+  final Value<String> submissionId;
+  final Value<String> ownerCloudUserId;
+  final Value<String> filePath;
+  final Value<int> sizeBytes;
+  final Value<DateTime> lastAccessedAt;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const AudioCacheEntriesCompanion({
+    this.submissionId = const Value.absent(),
+    this.ownerCloudUserId = const Value.absent(),
+    this.filePath = const Value.absent(),
+    this.sizeBytes = const Value.absent(),
+    this.lastAccessedAt = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AudioCacheEntriesCompanion.insert({
+    required String submissionId,
+    required String ownerCloudUserId,
+    required String filePath,
+    required int sizeBytes,
+    required DateTime lastAccessedAt,
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  })  : submissionId = Value(submissionId),
+        ownerCloudUserId = Value(ownerCloudUserId),
+        filePath = Value(filePath),
+        sizeBytes = Value(sizeBytes),
+        lastAccessedAt = Value(lastAccessedAt),
+        createdAt = Value(createdAt);
+  static Insertable<AudioCacheEntry> custom({
+    Expression<String>? submissionId,
+    Expression<String>? ownerCloudUserId,
+    Expression<String>? filePath,
+    Expression<int>? sizeBytes,
+    Expression<DateTime>? lastAccessedAt,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (submissionId != null) 'submission_id': submissionId,
+      if (ownerCloudUserId != null) 'owner_cloud_user_id': ownerCloudUserId,
+      if (filePath != null) 'file_path': filePath,
+      if (sizeBytes != null) 'size_bytes': sizeBytes,
+      if (lastAccessedAt != null) 'last_accessed_at': lastAccessedAt,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AudioCacheEntriesCompanion copyWith(
+      {Value<String>? submissionId,
+      Value<String>? ownerCloudUserId,
+      Value<String>? filePath,
+      Value<int>? sizeBytes,
+      Value<DateTime>? lastAccessedAt,
+      Value<DateTime>? createdAt,
+      Value<int>? rowid}) {
+    return AudioCacheEntriesCompanion(
+      submissionId: submissionId ?? this.submissionId,
+      ownerCloudUserId: ownerCloudUserId ?? this.ownerCloudUserId,
+      filePath: filePath ?? this.filePath,
+      sizeBytes: sizeBytes ?? this.sizeBytes,
+      lastAccessedAt: lastAccessedAt ?? this.lastAccessedAt,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (submissionId.present) {
+      map['submission_id'] = Variable<String>(submissionId.value);
+    }
+    if (ownerCloudUserId.present) {
+      map['owner_cloud_user_id'] = Variable<String>(ownerCloudUserId.value);
+    }
+    if (filePath.present) {
+      map['file_path'] = Variable<String>(filePath.value);
+    }
+    if (sizeBytes.present) {
+      map['size_bytes'] = Variable<int>(sizeBytes.value);
+    }
+    if (lastAccessedAt.present) {
+      map['last_accessed_at'] = Variable<DateTime>(lastAccessedAt.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AudioCacheEntriesCompanion(')
+          ..write('submissionId: $submissionId, ')
+          ..write('ownerCloudUserId: $ownerCloudUserId, ')
+          ..write('filePath: $filePath, ')
+          ..write('sizeBytes: $sizeBytes, ')
+          ..write('lastAccessedAt: $lastAccessedAt, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -7763,6 +10126,18 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $ScheduleExceptionsTable(this);
   late final $JuzQuarterProgressTable juzQuarterProgress =
       $JuzQuarterProgressTable(this);
+  late final $MushafPagesTable mushafPages = $MushafPagesTable(this);
+  late final $JuzQuartersTable juzQuarters = $JuzQuartersTable(this);
+  late final $OnlineRecitationDraftsTable onlineRecitationDrafts =
+      $OnlineRecitationDraftsTable(this);
+  late final $AudioCacheEntriesTable audioCacheEntries =
+      $AudioCacheEntriesTable(this);
+  late final Index uqStudentsCloudStudentId = Index(
+      'uq_students_cloud_student_id',
+      'CREATE UNIQUE INDEX uq_students_cloud_student_id ON students (cloud_student_id) WHERE cloud_student_id IS NOT NULL');
+  late final Index uqSessionsOnlineSubmissionId = Index(
+      'uq_sessions_online_submission_id',
+      'CREATE UNIQUE INDEX uq_sessions_online_submission_id ON sessions (online_submission_id) WHERE online_submission_id IS NOT NULL');
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -7784,7 +10159,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         groupMembers,
         groupScheduleSlots,
         scheduleExceptions,
-        juzQuarterProgress
+        juzQuarterProgress,
+        mushafPages,
+        juzQuarters,
+        onlineRecitationDrafts,
+        audioCacheEntries,
+        uqStudentsCloudStudentId,
+        uqSessionsOnlineSubmissionId
       ];
 }
 
@@ -7795,6 +10176,7 @@ typedef $$UsersTableCreateCompanionBuilder = UsersCompanion Function({
   required String fullName,
   Value<String> role,
   Value<DateTime> createdAt,
+  Value<String?> cloudUserId,
 });
 typedef $$UsersTableUpdateCompanionBuilder = UsersCompanion Function({
   Value<int> id,
@@ -7803,6 +10185,7 @@ typedef $$UsersTableUpdateCompanionBuilder = UsersCompanion Function({
   Value<String> fullName,
   Value<String> role,
   Value<DateTime> createdAt,
+  Value<String?> cloudUserId,
 });
 
 final class $$UsersTableReferences
@@ -7849,6 +10232,9 @@ class $$UsersTableFilterComposer extends Composer<_$AppDatabase, $UsersTable> {
 
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
       column: $table.createdAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get cloudUserId => $composableBuilder(
+      column: $table.cloudUserId, builder: (column) => ColumnFilters(column));
 
   Expression<bool> groupsRefs(
       Expression<bool> Function($$GroupsTableFilterComposer f) f) {
@@ -7899,6 +10285,9 @@ class $$UsersTableOrderingComposer
 
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
       column: $table.createdAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get cloudUserId => $composableBuilder(
+      column: $table.cloudUserId, builder: (column) => ColumnOrderings(column));
 }
 
 class $$UsersTableAnnotationComposer
@@ -7927,6 +10316,9 @@ class $$UsersTableAnnotationComposer
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<String> get cloudUserId => $composableBuilder(
+      column: $table.cloudUserId, builder: (column) => column);
 
   Expression<T> groupsRefs<T extends Object>(
       Expression<T> Function($$GroupsTableAnnotationComposer a) f) {
@@ -7979,6 +10371,7 @@ class $$UsersTableTableManager extends RootTableManager<
             Value<String> fullName = const Value.absent(),
             Value<String> role = const Value.absent(),
             Value<DateTime> createdAt = const Value.absent(),
+            Value<String?> cloudUserId = const Value.absent(),
           }) =>
               UsersCompanion(
             id: id,
@@ -7987,6 +10380,7 @@ class $$UsersTableTableManager extends RootTableManager<
             fullName: fullName,
             role: role,
             createdAt: createdAt,
+            cloudUserId: cloudUserId,
           ),
           createCompanionCallback: ({
             Value<int> id = const Value.absent(),
@@ -7995,6 +10389,7 @@ class $$UsersTableTableManager extends RootTableManager<
             required String fullName,
             Value<String> role = const Value.absent(),
             Value<DateTime> createdAt = const Value.absent(),
+            Value<String?> cloudUserId = const Value.absent(),
           }) =>
               UsersCompanion.insert(
             id: id,
@@ -8003,6 +10398,7 @@ class $$UsersTableTableManager extends RootTableManager<
             fullName: fullName,
             role: role,
             createdAt: createdAt,
+            cloudUserId: cloudUserId,
           ),
           withReferenceMapper: (p0) => p0
               .map((e) =>
@@ -8139,6 +10535,34 @@ final class $$SurahsTableReferences
     return ProcessedTableManager(
         manager.$state.copyWith(prefetchedData: cache));
   }
+
+  static MultiTypedResultKey<$MushafPagesTable, List<MushafPage>>
+      _mushafPagesRefsTable(_$AppDatabase db) =>
+          MultiTypedResultKey.fromTable(db.mushafPages,
+              aliasName: 'surahs__id__mushaf_pages__surah_id');
+
+  $$MushafPagesTableProcessedTableManager get mushafPagesRefs {
+    final manager = $$MushafPagesTableTableManager($_db, $_db.mushafPages)
+        .filter((f) => f.surahId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_mushafPagesRefsTable($_db));
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: cache));
+  }
+
+  static MultiTypedResultKey<$JuzQuartersTable, List<JuzQuarter>>
+      _juzQuartersRefsTable(_$AppDatabase db) =>
+          MultiTypedResultKey.fromTable(db.juzQuarters,
+              aliasName: 'surahs__id__juz_quarters__surah_id');
+
+  $$JuzQuartersTableProcessedTableManager get juzQuartersRefs {
+    final manager = $$JuzQuartersTableTableManager($_db, $_db.juzQuarters)
+        .filter((f) => f.surahId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_juzQuartersRefsTable($_db));
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: cache));
+  }
 }
 
 class $$SurahsTableFilterComposer
@@ -8260,6 +10684,48 @@ class $$SurahsTableFilterComposer
             $$MemorizedRangesTableFilterComposer(
               $db: $db,
               $table: $db.memorizedRanges,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return f(composer);
+  }
+
+  Expression<bool> mushafPagesRefs(
+      Expression<bool> Function($$MushafPagesTableFilterComposer f) f) {
+    final $$MushafPagesTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $db.mushafPages,
+        getReferencedColumn: (t) => t.surahId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$MushafPagesTableFilterComposer(
+              $db: $db,
+              $table: $db.mushafPages,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return f(composer);
+  }
+
+  Expression<bool> juzQuartersRefs(
+      Expression<bool> Function($$JuzQuartersTableFilterComposer f) f) {
+    final $$JuzQuartersTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $db.juzQuarters,
+        getReferencedColumn: (t) => t.surahId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$JuzQuartersTableFilterComposer(
+              $db: $db,
+              $table: $db.juzQuarters,
               $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
               joinBuilder: joinBuilder,
               $removeJoinBuilderFromRootComposer:
@@ -8418,6 +10884,48 @@ class $$SurahsTableAnnotationComposer
             ));
     return f(composer);
   }
+
+  Expression<T> mushafPagesRefs<T extends Object>(
+      Expression<T> Function($$MushafPagesTableAnnotationComposer a) f) {
+    final $$MushafPagesTableAnnotationComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $db.mushafPages,
+        getReferencedColumn: (t) => t.surahId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$MushafPagesTableAnnotationComposer(
+              $db: $db,
+              $table: $db.mushafPages,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return f(composer);
+  }
+
+  Expression<T> juzQuartersRefs<T extends Object>(
+      Expression<T> Function($$JuzQuartersTableAnnotationComposer a) f) {
+    final $$JuzQuartersTableAnnotationComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $db.juzQuarters,
+        getReferencedColumn: (t) => t.surahId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$JuzQuartersTableAnnotationComposer(
+              $db: $db,
+              $table: $db.juzQuarters,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return f(composer);
+  }
 }
 
 class $$SurahsTableTableManager extends RootTableManager<
@@ -8436,7 +10944,9 @@ class $$SurahsTableTableManager extends RootTableManager<
         bool sessionMemorizationsRefs,
         bool sessionRevisionsRefs,
         bool goalsRefs,
-        bool memorizedRangesRefs})> {
+        bool memorizedRangesRefs,
+        bool mushafPagesRefs,
+        bool juzQuartersRefs})> {
   $$SurahsTableTableManager(_$AppDatabase db, $SurahsTable table)
       : super(TableManagerState(
           db: db,
@@ -8480,7 +10990,9 @@ class $$SurahsTableTableManager extends RootTableManager<
               sessionMemorizationsRefs = false,
               sessionRevisionsRefs = false,
               goalsRefs = false,
-              memorizedRangesRefs = false}) {
+              memorizedRangesRefs = false,
+              mushafPagesRefs = false,
+              juzQuartersRefs = false}) {
             return PrefetchHooks(
               db: db,
               explicitlyWatchedTables: [
@@ -8488,7 +11000,9 @@ class $$SurahsTableTableManager extends RootTableManager<
                 if (sessionMemorizationsRefs) db.sessionMemorizations,
                 if (sessionRevisionsRefs) db.sessionRevisions,
                 if (goalsRefs) db.goals,
-                if (memorizedRangesRefs) db.memorizedRanges
+                if (memorizedRangesRefs) db.memorizedRanges,
+                if (mushafPagesRefs) db.mushafPages,
+                if (juzQuartersRefs) db.juzQuarters
               ],
               addJoins: null,
               getPrefetchedDataCallback: (items) async {
@@ -8555,6 +11069,30 @@ class $$SurahsTableTableManager extends RootTableManager<
                         referencedItemsForCurrentItem: (item,
                                 referencedItems) =>
                             referencedItems.where((e) => e.surahId == item.id),
+                        typedResults: items),
+                  if (mushafPagesRefs)
+                    await $_getPrefetchedData<Surah, $SurahsTable, MushafPage>(
+                        currentTable: table,
+                        referencedTable:
+                            $$SurahsTableReferences._mushafPagesRefsTable(db),
+                        managerFromTypedResult: (p0) =>
+                            $$SurahsTableReferences(db, table, p0)
+                                .mushafPagesRefs,
+                        referencedItemsForCurrentItem: (item,
+                                referencedItems) =>
+                            referencedItems.where((e) => e.surahId == item.id),
+                        typedResults: items),
+                  if (juzQuartersRefs)
+                    await $_getPrefetchedData<Surah, $SurahsTable, JuzQuarter>(
+                        currentTable: table,
+                        referencedTable:
+                            $$SurahsTableReferences._juzQuartersRefsTable(db),
+                        managerFromTypedResult: (p0) =>
+                            $$SurahsTableReferences(db, table, p0)
+                                .juzQuartersRefs,
+                        referencedItemsForCurrentItem: (item,
+                                referencedItems) =>
+                            referencedItems.where((e) => e.surahId == item.id),
                         typedResults: items)
                 ];
               },
@@ -8579,7 +11117,9 @@ typedef $$SurahsTableProcessedTableManager = ProcessedTableManager<
         bool sessionMemorizationsRefs,
         bool sessionRevisionsRefs,
         bool goalsRefs,
-        bool memorizedRangesRefs})>;
+        bool memorizedRangesRefs,
+        bool mushafPagesRefs,
+        bool juzQuartersRefs})>;
 typedef $$JuzSurahRangesTableCreateCompanionBuilder = JuzSurahRangesCompanion
     Function({
   Value<int> id,
@@ -8863,6 +11403,8 @@ typedef $$StudentsTableCreateCompanionBuilder = StudentsCompanion Function({
   Value<int> totalCompletedJuz,
   Value<String> level,
   Value<DateTime> createdAt,
+  Value<String?> cloudStudentId,
+  Value<String?> cloudLinkId,
 });
 typedef $$StudentsTableUpdateCompanionBuilder = StudentsCompanion Function({
   Value<int> id,
@@ -8877,6 +11419,8 @@ typedef $$StudentsTableUpdateCompanionBuilder = StudentsCompanion Function({
   Value<int> totalCompletedJuz,
   Value<String> level,
   Value<DateTime> createdAt,
+  Value<String?> cloudStudentId,
+  Value<String?> cloudLinkId,
 });
 
 final class $$StudentsTableReferences
@@ -9057,6 +11601,13 @@ class $$StudentsTableFilterComposer
 
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
       column: $table.createdAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get cloudStudentId => $composableBuilder(
+      column: $table.cloudStudentId,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get cloudLinkId => $composableBuilder(
+      column: $table.cloudLinkId, builder: (column) => ColumnFilters(column));
 
   $$SurahsTableFilterComposer get currentSurahId {
     final $$SurahsTableFilterComposer composer = $composerBuilder(
@@ -9286,6 +11837,13 @@ class $$StudentsTableOrderingComposer
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
       column: $table.createdAt, builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<String> get cloudStudentId => $composableBuilder(
+      column: $table.cloudStudentId,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get cloudLinkId => $composableBuilder(
+      column: $table.cloudLinkId, builder: (column) => ColumnOrderings(column));
+
   $$SurahsTableOrderingComposer get currentSurahId {
     final $$SurahsTableOrderingComposer composer = $composerBuilder(
         composer: this,
@@ -9365,6 +11923,12 @@ class $$StudentsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<String> get cloudStudentId => $composableBuilder(
+      column: $table.cloudStudentId, builder: (column) => column);
+
+  GeneratedColumn<String> get cloudLinkId => $composableBuilder(
+      column: $table.cloudLinkId, builder: (column) => column);
 
   $$SurahsTableAnnotationComposer get currentSurahId {
     final $$SurahsTableAnnotationComposer composer = $composerBuilder(
@@ -9600,6 +12164,8 @@ class $$StudentsTableTableManager extends RootTableManager<
             Value<int> totalCompletedJuz = const Value.absent(),
             Value<String> level = const Value.absent(),
             Value<DateTime> createdAt = const Value.absent(),
+            Value<String?> cloudStudentId = const Value.absent(),
+            Value<String?> cloudLinkId = const Value.absent(),
           }) =>
               StudentsCompanion(
             id: id,
@@ -9614,6 +12180,8 @@ class $$StudentsTableTableManager extends RootTableManager<
             totalCompletedJuz: totalCompletedJuz,
             level: level,
             createdAt: createdAt,
+            cloudStudentId: cloudStudentId,
+            cloudLinkId: cloudLinkId,
           ),
           createCompanionCallback: ({
             Value<int> id = const Value.absent(),
@@ -9628,6 +12196,8 @@ class $$StudentsTableTableManager extends RootTableManager<
             Value<int> totalCompletedJuz = const Value.absent(),
             Value<String> level = const Value.absent(),
             Value<DateTime> createdAt = const Value.absent(),
+            Value<String?> cloudStudentId = const Value.absent(),
+            Value<String?> cloudLinkId = const Value.absent(),
           }) =>
               StudentsCompanion.insert(
             id: id,
@@ -9642,6 +12212,8 @@ class $$StudentsTableTableManager extends RootTableManager<
             totalCompletedJuz: totalCompletedJuz,
             level: level,
             createdAt: createdAt,
+            cloudStudentId: cloudStudentId,
+            cloudLinkId: cloudLinkId,
           ),
           withReferenceMapper: (p0) => p0
               .map((e) =>
@@ -10306,6 +12878,8 @@ typedef $$SessionsTableCreateCompanionBuilder = SessionsCompanion Function({
   required String time,
   Value<String?> notes,
   Value<DateTime> createdAt,
+  Value<String?> onlineSubmissionId,
+  Value<String> source,
 });
 typedef $$SessionsTableUpdateCompanionBuilder = SessionsCompanion Function({
   Value<int> id,
@@ -10317,6 +12891,8 @@ typedef $$SessionsTableUpdateCompanionBuilder = SessionsCompanion Function({
   Value<String> time,
   Value<String?> notes,
   Value<DateTime> createdAt,
+  Value<String?> onlineSubmissionId,
+  Value<String> source,
 });
 
 final class $$SessionsTableReferences
@@ -10448,6 +13024,13 @@ class $$SessionsTableFilterComposer
 
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
       column: $table.createdAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get onlineSubmissionId => $composableBuilder(
+      column: $table.onlineSubmissionId,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get source => $composableBuilder(
+      column: $table.source, builder: (column) => ColumnFilters(column));
 
   $$StudentsTableFilterComposer get studentId {
     final $$StudentsTableFilterComposer composer = $composerBuilder(
@@ -10606,6 +13189,13 @@ class $$SessionsTableOrderingComposer
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
       column: $table.createdAt, builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<String> get onlineSubmissionId => $composableBuilder(
+      column: $table.onlineSubmissionId,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get source => $composableBuilder(
+      column: $table.source, builder: (column) => ColumnOrderings(column));
+
   $$StudentsTableOrderingComposer get studentId {
     final $$StudentsTableOrderingComposer composer = $composerBuilder(
         composer: this,
@@ -10676,6 +13266,12 @@ class $$SessionsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<String> get onlineSubmissionId => $composableBuilder(
+      column: $table.onlineSubmissionId, builder: (column) => column);
+
+  GeneratedColumn<String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
 
   $$StudentsTableAnnotationComposer get studentId {
     final $$StudentsTableAnnotationComposer composer = $composerBuilder(
@@ -10844,6 +13440,8 @@ class $$SessionsTableTableManager extends RootTableManager<
             Value<String> time = const Value.absent(),
             Value<String?> notes = const Value.absent(),
             Value<DateTime> createdAt = const Value.absent(),
+            Value<String?> onlineSubmissionId = const Value.absent(),
+            Value<String> source = const Value.absent(),
           }) =>
               SessionsCompanion(
             id: id,
@@ -10855,6 +13453,8 @@ class $$SessionsTableTableManager extends RootTableManager<
             time: time,
             notes: notes,
             createdAt: createdAt,
+            onlineSubmissionId: onlineSubmissionId,
+            source: source,
           ),
           createCompanionCallback: ({
             Value<int> id = const Value.absent(),
@@ -10866,6 +13466,8 @@ class $$SessionsTableTableManager extends RootTableManager<
             required String time,
             Value<String?> notes = const Value.absent(),
             Value<DateTime> createdAt = const Value.absent(),
+            Value<String?> onlineSubmissionId = const Value.absent(),
+            Value<String> source = const Value.absent(),
           }) =>
               SessionsCompanion.insert(
             id: id,
@@ -10877,6 +13479,8 @@ class $$SessionsTableTableManager extends RootTableManager<
             time: time,
             notes: notes,
             createdAt: createdAt,
+            onlineSubmissionId: onlineSubmissionId,
+            source: source,
           ),
           withReferenceMapper: (p0) => p0
               .map((e) =>
@@ -11016,6 +13620,7 @@ typedef $$SessionMemorizationsTableCreateCompanionBuilder
     = SessionMemorizationsCompanion Function({
   Value<int> id,
   required int sessionId,
+  Value<int> sortOrder,
   required int surahId,
   required int fromAyah,
   required int toAyah,
@@ -11025,6 +13630,7 @@ typedef $$SessionMemorizationsTableUpdateCompanionBuilder
     = SessionMemorizationsCompanion Function({
   Value<int> id,
   Value<int> sessionId,
+  Value<int> sortOrder,
   Value<int> surahId,
   Value<int> fromAyah,
   Value<int> toAyah,
@@ -11076,6 +13682,9 @@ class $$SessionMemorizationsTableFilterComposer
   });
   ColumnFilters<int> get id => $composableBuilder(
       column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get sortOrder => $composableBuilder(
+      column: $table.sortOrder, builder: (column) => ColumnFilters(column));
 
   ColumnFilters<int> get fromAyah => $composableBuilder(
       column: $table.fromAyah, builder: (column) => ColumnFilters(column));
@@ -11139,6 +13748,9 @@ class $$SessionMemorizationsTableOrderingComposer
   ColumnOrderings<int> get id => $composableBuilder(
       column: $table.id, builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<int> get sortOrder => $composableBuilder(
+      column: $table.sortOrder, builder: (column) => ColumnOrderings(column));
+
   ColumnOrderings<int> get fromAyah => $composableBuilder(
       column: $table.fromAyah, builder: (column) => ColumnOrderings(column));
 
@@ -11200,6 +13812,9 @@ class $$SessionMemorizationsTableAnnotationComposer
   });
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get sortOrder =>
+      $composableBuilder(column: $table.sortOrder, builder: (column) => column);
 
   GeneratedColumn<int> get fromAyah =>
       $composableBuilder(column: $table.fromAyah, builder: (column) => column);
@@ -11279,6 +13894,7 @@ class $$SessionMemorizationsTableTableManager extends RootTableManager<
           updateCompanionCallback: ({
             Value<int> id = const Value.absent(),
             Value<int> sessionId = const Value.absent(),
+            Value<int> sortOrder = const Value.absent(),
             Value<int> surahId = const Value.absent(),
             Value<int> fromAyah = const Value.absent(),
             Value<int> toAyah = const Value.absent(),
@@ -11287,6 +13903,7 @@ class $$SessionMemorizationsTableTableManager extends RootTableManager<
               SessionMemorizationsCompanion(
             id: id,
             sessionId: sessionId,
+            sortOrder: sortOrder,
             surahId: surahId,
             fromAyah: fromAyah,
             toAyah: toAyah,
@@ -11295,6 +13912,7 @@ class $$SessionMemorizationsTableTableManager extends RootTableManager<
           createCompanionCallback: ({
             Value<int> id = const Value.absent(),
             required int sessionId,
+            Value<int> sortOrder = const Value.absent(),
             required int surahId,
             required int fromAyah,
             required int toAyah,
@@ -11303,6 +13921,7 @@ class $$SessionMemorizationsTableTableManager extends RootTableManager<
               SessionMemorizationsCompanion.insert(
             id: id,
             sessionId: sessionId,
+            sortOrder: sortOrder,
             surahId: surahId,
             fromAyah: fromAyah,
             toAyah: toAyah,
@@ -15582,6 +18201,1223 @@ typedef $$JuzQuarterProgressTableProcessedTableManager = ProcessedTableManager<
     (JuzQuarterProgressData, $$JuzQuarterProgressTableReferences),
     JuzQuarterProgressData,
     PrefetchHooks Function({bool studentId})>;
+typedef $$MushafPagesTableCreateCompanionBuilder = MushafPagesCompanion
+    Function({
+  required int pageNumber,
+  required int segmentOrder,
+  required int surahId,
+  required int fromAyah,
+  required int toAyah,
+  Value<int> rowid,
+});
+typedef $$MushafPagesTableUpdateCompanionBuilder = MushafPagesCompanion
+    Function({
+  Value<int> pageNumber,
+  Value<int> segmentOrder,
+  Value<int> surahId,
+  Value<int> fromAyah,
+  Value<int> toAyah,
+  Value<int> rowid,
+});
+
+final class $$MushafPagesTableReferences
+    extends BaseReferences<_$AppDatabase, $MushafPagesTable, MushafPage> {
+  $$MushafPagesTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $SurahsTable _surahIdTable(_$AppDatabase db) =>
+      db.surahs.createAlias('mushaf_pages__surah_id__surahs__id');
+
+  $$SurahsTableProcessedTableManager get surahId {
+    final $_column = $_itemColumn<int>('surah_id')!;
+
+    final manager = $$SurahsTableTableManager($_db, $_db.surahs)
+        .filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_surahIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: [item]));
+  }
+}
+
+class $$MushafPagesTableFilterComposer
+    extends Composer<_$AppDatabase, $MushafPagesTable> {
+  $$MushafPagesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get pageNumber => $composableBuilder(
+      column: $table.pageNumber, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get segmentOrder => $composableBuilder(
+      column: $table.segmentOrder, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get fromAyah => $composableBuilder(
+      column: $table.fromAyah, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get toAyah => $composableBuilder(
+      column: $table.toAyah, builder: (column) => ColumnFilters(column));
+
+  $$SurahsTableFilterComposer get surahId {
+    final $$SurahsTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.surahId,
+        referencedTable: $db.surahs,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$SurahsTableFilterComposer(
+              $db: $db,
+              $table: $db.surahs,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+}
+
+class $$MushafPagesTableOrderingComposer
+    extends Composer<_$AppDatabase, $MushafPagesTable> {
+  $$MushafPagesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get pageNumber => $composableBuilder(
+      column: $table.pageNumber, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get segmentOrder => $composableBuilder(
+      column: $table.segmentOrder,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get fromAyah => $composableBuilder(
+      column: $table.fromAyah, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get toAyah => $composableBuilder(
+      column: $table.toAyah, builder: (column) => ColumnOrderings(column));
+
+  $$SurahsTableOrderingComposer get surahId {
+    final $$SurahsTableOrderingComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.surahId,
+        referencedTable: $db.surahs,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$SurahsTableOrderingComposer(
+              $db: $db,
+              $table: $db.surahs,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+}
+
+class $$MushafPagesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $MushafPagesTable> {
+  $$MushafPagesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get pageNumber => $composableBuilder(
+      column: $table.pageNumber, builder: (column) => column);
+
+  GeneratedColumn<int> get segmentOrder => $composableBuilder(
+      column: $table.segmentOrder, builder: (column) => column);
+
+  GeneratedColumn<int> get fromAyah =>
+      $composableBuilder(column: $table.fromAyah, builder: (column) => column);
+
+  GeneratedColumn<int> get toAyah =>
+      $composableBuilder(column: $table.toAyah, builder: (column) => column);
+
+  $$SurahsTableAnnotationComposer get surahId {
+    final $$SurahsTableAnnotationComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.surahId,
+        referencedTable: $db.surahs,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$SurahsTableAnnotationComposer(
+              $db: $db,
+              $table: $db.surahs,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+}
+
+class $$MushafPagesTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $MushafPagesTable,
+    MushafPage,
+    $$MushafPagesTableFilterComposer,
+    $$MushafPagesTableOrderingComposer,
+    $$MushafPagesTableAnnotationComposer,
+    $$MushafPagesTableCreateCompanionBuilder,
+    $$MushafPagesTableUpdateCompanionBuilder,
+    (MushafPage, $$MushafPagesTableReferences),
+    MushafPage,
+    PrefetchHooks Function({bool surahId})> {
+  $$MushafPagesTableTableManager(_$AppDatabase db, $MushafPagesTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MushafPagesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$MushafPagesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$MushafPagesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<int> pageNumber = const Value.absent(),
+            Value<int> segmentOrder = const Value.absent(),
+            Value<int> surahId = const Value.absent(),
+            Value<int> fromAyah = const Value.absent(),
+            Value<int> toAyah = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              MushafPagesCompanion(
+            pageNumber: pageNumber,
+            segmentOrder: segmentOrder,
+            surahId: surahId,
+            fromAyah: fromAyah,
+            toAyah: toAyah,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required int pageNumber,
+            required int segmentOrder,
+            required int surahId,
+            required int fromAyah,
+            required int toAyah,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              MushafPagesCompanion.insert(
+            pageNumber: pageNumber,
+            segmentOrder: segmentOrder,
+            surahId: surahId,
+            fromAyah: fromAyah,
+            toAyah: toAyah,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (
+                    e.readTable(table),
+                    $$MushafPagesTableReferences(db, table, e)
+                  ))
+              .toList(),
+          prefetchHooksCallback: ({surahId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins: <
+                  T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic>>(state) {
+                if (surahId) {
+                  state = state.withJoin(
+                    currentTable: table,
+                    currentColumn: table.surahId,
+                    referencedTable:
+                        $$MushafPagesTableReferences._surahIdTable(db),
+                    referencedColumn:
+                        $$MushafPagesTableReferences._surahIdTable(db).id,
+                  ) as T;
+                }
+
+                return state;
+              },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ));
+}
+
+typedef $$MushafPagesTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $MushafPagesTable,
+    MushafPage,
+    $$MushafPagesTableFilterComposer,
+    $$MushafPagesTableOrderingComposer,
+    $$MushafPagesTableAnnotationComposer,
+    $$MushafPagesTableCreateCompanionBuilder,
+    $$MushafPagesTableUpdateCompanionBuilder,
+    (MushafPage, $$MushafPagesTableReferences),
+    MushafPage,
+    PrefetchHooks Function({bool surahId})>;
+typedef $$JuzQuartersTableCreateCompanionBuilder = JuzQuartersCompanion
+    Function({
+  required int globalQuarter,
+  required int juzNumber,
+  required int quarterIndex,
+  required int segmentOrder,
+  required int surahId,
+  required int fromAyah,
+  required int toAyah,
+  Value<int> rowid,
+});
+typedef $$JuzQuartersTableUpdateCompanionBuilder = JuzQuartersCompanion
+    Function({
+  Value<int> globalQuarter,
+  Value<int> juzNumber,
+  Value<int> quarterIndex,
+  Value<int> segmentOrder,
+  Value<int> surahId,
+  Value<int> fromAyah,
+  Value<int> toAyah,
+  Value<int> rowid,
+});
+
+final class $$JuzQuartersTableReferences
+    extends BaseReferences<_$AppDatabase, $JuzQuartersTable, JuzQuarter> {
+  $$JuzQuartersTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $SurahsTable _surahIdTable(_$AppDatabase db) =>
+      db.surahs.createAlias('juz_quarters__surah_id__surahs__id');
+
+  $$SurahsTableProcessedTableManager get surahId {
+    final $_column = $_itemColumn<int>('surah_id')!;
+
+    final manager = $$SurahsTableTableManager($_db, $_db.surahs)
+        .filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_surahIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: [item]));
+  }
+}
+
+class $$JuzQuartersTableFilterComposer
+    extends Composer<_$AppDatabase, $JuzQuartersTable> {
+  $$JuzQuartersTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get globalQuarter => $composableBuilder(
+      column: $table.globalQuarter, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get juzNumber => $composableBuilder(
+      column: $table.juzNumber, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get quarterIndex => $composableBuilder(
+      column: $table.quarterIndex, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get segmentOrder => $composableBuilder(
+      column: $table.segmentOrder, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get fromAyah => $composableBuilder(
+      column: $table.fromAyah, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get toAyah => $composableBuilder(
+      column: $table.toAyah, builder: (column) => ColumnFilters(column));
+
+  $$SurahsTableFilterComposer get surahId {
+    final $$SurahsTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.surahId,
+        referencedTable: $db.surahs,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$SurahsTableFilterComposer(
+              $db: $db,
+              $table: $db.surahs,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+}
+
+class $$JuzQuartersTableOrderingComposer
+    extends Composer<_$AppDatabase, $JuzQuartersTable> {
+  $$JuzQuartersTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get globalQuarter => $composableBuilder(
+      column: $table.globalQuarter,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get juzNumber => $composableBuilder(
+      column: $table.juzNumber, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get quarterIndex => $composableBuilder(
+      column: $table.quarterIndex,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get segmentOrder => $composableBuilder(
+      column: $table.segmentOrder,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get fromAyah => $composableBuilder(
+      column: $table.fromAyah, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get toAyah => $composableBuilder(
+      column: $table.toAyah, builder: (column) => ColumnOrderings(column));
+
+  $$SurahsTableOrderingComposer get surahId {
+    final $$SurahsTableOrderingComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.surahId,
+        referencedTable: $db.surahs,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$SurahsTableOrderingComposer(
+              $db: $db,
+              $table: $db.surahs,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+}
+
+class $$JuzQuartersTableAnnotationComposer
+    extends Composer<_$AppDatabase, $JuzQuartersTable> {
+  $$JuzQuartersTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get globalQuarter => $composableBuilder(
+      column: $table.globalQuarter, builder: (column) => column);
+
+  GeneratedColumn<int> get juzNumber =>
+      $composableBuilder(column: $table.juzNumber, builder: (column) => column);
+
+  GeneratedColumn<int> get quarterIndex => $composableBuilder(
+      column: $table.quarterIndex, builder: (column) => column);
+
+  GeneratedColumn<int> get segmentOrder => $composableBuilder(
+      column: $table.segmentOrder, builder: (column) => column);
+
+  GeneratedColumn<int> get fromAyah =>
+      $composableBuilder(column: $table.fromAyah, builder: (column) => column);
+
+  GeneratedColumn<int> get toAyah =>
+      $composableBuilder(column: $table.toAyah, builder: (column) => column);
+
+  $$SurahsTableAnnotationComposer get surahId {
+    final $$SurahsTableAnnotationComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.surahId,
+        referencedTable: $db.surahs,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$SurahsTableAnnotationComposer(
+              $db: $db,
+              $table: $db.surahs,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+}
+
+class $$JuzQuartersTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $JuzQuartersTable,
+    JuzQuarter,
+    $$JuzQuartersTableFilterComposer,
+    $$JuzQuartersTableOrderingComposer,
+    $$JuzQuartersTableAnnotationComposer,
+    $$JuzQuartersTableCreateCompanionBuilder,
+    $$JuzQuartersTableUpdateCompanionBuilder,
+    (JuzQuarter, $$JuzQuartersTableReferences),
+    JuzQuarter,
+    PrefetchHooks Function({bool surahId})> {
+  $$JuzQuartersTableTableManager(_$AppDatabase db, $JuzQuartersTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$JuzQuartersTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$JuzQuartersTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$JuzQuartersTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<int> globalQuarter = const Value.absent(),
+            Value<int> juzNumber = const Value.absent(),
+            Value<int> quarterIndex = const Value.absent(),
+            Value<int> segmentOrder = const Value.absent(),
+            Value<int> surahId = const Value.absent(),
+            Value<int> fromAyah = const Value.absent(),
+            Value<int> toAyah = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              JuzQuartersCompanion(
+            globalQuarter: globalQuarter,
+            juzNumber: juzNumber,
+            quarterIndex: quarterIndex,
+            segmentOrder: segmentOrder,
+            surahId: surahId,
+            fromAyah: fromAyah,
+            toAyah: toAyah,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required int globalQuarter,
+            required int juzNumber,
+            required int quarterIndex,
+            required int segmentOrder,
+            required int surahId,
+            required int fromAyah,
+            required int toAyah,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              JuzQuartersCompanion.insert(
+            globalQuarter: globalQuarter,
+            juzNumber: juzNumber,
+            quarterIndex: quarterIndex,
+            segmentOrder: segmentOrder,
+            surahId: surahId,
+            fromAyah: fromAyah,
+            toAyah: toAyah,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (
+                    e.readTable(table),
+                    $$JuzQuartersTableReferences(db, table, e)
+                  ))
+              .toList(),
+          prefetchHooksCallback: ({surahId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins: <
+                  T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic>>(state) {
+                if (surahId) {
+                  state = state.withJoin(
+                    currentTable: table,
+                    currentColumn: table.surahId,
+                    referencedTable:
+                        $$JuzQuartersTableReferences._surahIdTable(db),
+                    referencedColumn:
+                        $$JuzQuartersTableReferences._surahIdTable(db).id,
+                  ) as T;
+                }
+
+                return state;
+              },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ));
+}
+
+typedef $$JuzQuartersTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $JuzQuartersTable,
+    JuzQuarter,
+    $$JuzQuartersTableFilterComposer,
+    $$JuzQuartersTableOrderingComposer,
+    $$JuzQuartersTableAnnotationComposer,
+    $$JuzQuartersTableCreateCompanionBuilder,
+    $$JuzQuartersTableUpdateCompanionBuilder,
+    (JuzQuarter, $$JuzQuartersTableReferences),
+    JuzQuarter,
+    PrefetchHooks Function({bool surahId})>;
+typedef $$OnlineRecitationDraftsTableCreateCompanionBuilder
+    = OnlineRecitationDraftsCompanion Function({
+  required String clientSubmissionId,
+  required String ownerCloudUserId,
+  Value<String?> teacherId,
+  Value<String?> linkId,
+  Value<String?> assignmentId,
+  Value<String?> parentSubmissionId,
+  Value<int> attemptNumber,
+  required String recitationType,
+  required String selectionMode,
+  required String selectionMetaJson,
+  required String segmentsJson,
+  required String portionLabelAr,
+  Value<String?> studentNotes,
+  required String localAudioPath,
+  required int durationSec,
+  required int sizeBytes,
+  required String status,
+  Value<String?> tusUploadUrl,
+  Value<String?> lastErrorAr,
+  required DateTime createdAt,
+  required DateTime updatedAt,
+  Value<int> rowid,
+});
+typedef $$OnlineRecitationDraftsTableUpdateCompanionBuilder
+    = OnlineRecitationDraftsCompanion Function({
+  Value<String> clientSubmissionId,
+  Value<String> ownerCloudUserId,
+  Value<String?> teacherId,
+  Value<String?> linkId,
+  Value<String?> assignmentId,
+  Value<String?> parentSubmissionId,
+  Value<int> attemptNumber,
+  Value<String> recitationType,
+  Value<String> selectionMode,
+  Value<String> selectionMetaJson,
+  Value<String> segmentsJson,
+  Value<String> portionLabelAr,
+  Value<String?> studentNotes,
+  Value<String> localAudioPath,
+  Value<int> durationSec,
+  Value<int> sizeBytes,
+  Value<String> status,
+  Value<String?> tusUploadUrl,
+  Value<String?> lastErrorAr,
+  Value<DateTime> createdAt,
+  Value<DateTime> updatedAt,
+  Value<int> rowid,
+});
+
+class $$OnlineRecitationDraftsTableFilterComposer
+    extends Composer<_$AppDatabase, $OnlineRecitationDraftsTable> {
+  $$OnlineRecitationDraftsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get clientSubmissionId => $composableBuilder(
+      column: $table.clientSubmissionId,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get ownerCloudUserId => $composableBuilder(
+      column: $table.ownerCloudUserId,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get teacherId => $composableBuilder(
+      column: $table.teacherId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get linkId => $composableBuilder(
+      column: $table.linkId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get assignmentId => $composableBuilder(
+      column: $table.assignmentId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get parentSubmissionId => $composableBuilder(
+      column: $table.parentSubmissionId,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get attemptNumber => $composableBuilder(
+      column: $table.attemptNumber, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get recitationType => $composableBuilder(
+      column: $table.recitationType,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get selectionMode => $composableBuilder(
+      column: $table.selectionMode, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get selectionMetaJson => $composableBuilder(
+      column: $table.selectionMetaJson,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get segmentsJson => $composableBuilder(
+      column: $table.segmentsJson, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get portionLabelAr => $composableBuilder(
+      column: $table.portionLabelAr,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get studentNotes => $composableBuilder(
+      column: $table.studentNotes, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get localAudioPath => $composableBuilder(
+      column: $table.localAudioPath,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get durationSec => $composableBuilder(
+      column: $table.durationSec, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get sizeBytes => $composableBuilder(
+      column: $table.sizeBytes, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get status => $composableBuilder(
+      column: $table.status, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get tusUploadUrl => $composableBuilder(
+      column: $table.tusUploadUrl, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get lastErrorAr => $composableBuilder(
+      column: $table.lastErrorAr, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnFilters(column));
+}
+
+class $$OnlineRecitationDraftsTableOrderingComposer
+    extends Composer<_$AppDatabase, $OnlineRecitationDraftsTable> {
+  $$OnlineRecitationDraftsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get clientSubmissionId => $composableBuilder(
+      column: $table.clientSubmissionId,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get ownerCloudUserId => $composableBuilder(
+      column: $table.ownerCloudUserId,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get teacherId => $composableBuilder(
+      column: $table.teacherId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get linkId => $composableBuilder(
+      column: $table.linkId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get assignmentId => $composableBuilder(
+      column: $table.assignmentId,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get parentSubmissionId => $composableBuilder(
+      column: $table.parentSubmissionId,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get attemptNumber => $composableBuilder(
+      column: $table.attemptNumber,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get recitationType => $composableBuilder(
+      column: $table.recitationType,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get selectionMode => $composableBuilder(
+      column: $table.selectionMode,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get selectionMetaJson => $composableBuilder(
+      column: $table.selectionMetaJson,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get segmentsJson => $composableBuilder(
+      column: $table.segmentsJson,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get portionLabelAr => $composableBuilder(
+      column: $table.portionLabelAr,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get studentNotes => $composableBuilder(
+      column: $table.studentNotes,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get localAudioPath => $composableBuilder(
+      column: $table.localAudioPath,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get durationSec => $composableBuilder(
+      column: $table.durationSec, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get sizeBytes => $composableBuilder(
+      column: $table.sizeBytes, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get status => $composableBuilder(
+      column: $table.status, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get tusUploadUrl => $composableBuilder(
+      column: $table.tusUploadUrl,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get lastErrorAr => $composableBuilder(
+      column: $table.lastErrorAr, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnOrderings(column));
+}
+
+class $$OnlineRecitationDraftsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $OnlineRecitationDraftsTable> {
+  $$OnlineRecitationDraftsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get clientSubmissionId => $composableBuilder(
+      column: $table.clientSubmissionId, builder: (column) => column);
+
+  GeneratedColumn<String> get ownerCloudUserId => $composableBuilder(
+      column: $table.ownerCloudUserId, builder: (column) => column);
+
+  GeneratedColumn<String> get teacherId =>
+      $composableBuilder(column: $table.teacherId, builder: (column) => column);
+
+  GeneratedColumn<String> get linkId =>
+      $composableBuilder(column: $table.linkId, builder: (column) => column);
+
+  GeneratedColumn<String> get assignmentId => $composableBuilder(
+      column: $table.assignmentId, builder: (column) => column);
+
+  GeneratedColumn<String> get parentSubmissionId => $composableBuilder(
+      column: $table.parentSubmissionId, builder: (column) => column);
+
+  GeneratedColumn<int> get attemptNumber => $composableBuilder(
+      column: $table.attemptNumber, builder: (column) => column);
+
+  GeneratedColumn<String> get recitationType => $composableBuilder(
+      column: $table.recitationType, builder: (column) => column);
+
+  GeneratedColumn<String> get selectionMode => $composableBuilder(
+      column: $table.selectionMode, builder: (column) => column);
+
+  GeneratedColumn<String> get selectionMetaJson => $composableBuilder(
+      column: $table.selectionMetaJson, builder: (column) => column);
+
+  GeneratedColumn<String> get segmentsJson => $composableBuilder(
+      column: $table.segmentsJson, builder: (column) => column);
+
+  GeneratedColumn<String> get portionLabelAr => $composableBuilder(
+      column: $table.portionLabelAr, builder: (column) => column);
+
+  GeneratedColumn<String> get studentNotes => $composableBuilder(
+      column: $table.studentNotes, builder: (column) => column);
+
+  GeneratedColumn<String> get localAudioPath => $composableBuilder(
+      column: $table.localAudioPath, builder: (column) => column);
+
+  GeneratedColumn<int> get durationSec => $composableBuilder(
+      column: $table.durationSec, builder: (column) => column);
+
+  GeneratedColumn<int> get sizeBytes =>
+      $composableBuilder(column: $table.sizeBytes, builder: (column) => column);
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<String> get tusUploadUrl => $composableBuilder(
+      column: $table.tusUploadUrl, builder: (column) => column);
+
+  GeneratedColumn<String> get lastErrorAr => $composableBuilder(
+      column: $table.lastErrorAr, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$OnlineRecitationDraftsTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $OnlineRecitationDraftsTable,
+    OnlineRecitationDraft,
+    $$OnlineRecitationDraftsTableFilterComposer,
+    $$OnlineRecitationDraftsTableOrderingComposer,
+    $$OnlineRecitationDraftsTableAnnotationComposer,
+    $$OnlineRecitationDraftsTableCreateCompanionBuilder,
+    $$OnlineRecitationDraftsTableUpdateCompanionBuilder,
+    (
+      OnlineRecitationDraft,
+      BaseReferences<_$AppDatabase, $OnlineRecitationDraftsTable,
+          OnlineRecitationDraft>
+    ),
+    OnlineRecitationDraft,
+    PrefetchHooks Function()> {
+  $$OnlineRecitationDraftsTableTableManager(
+      _$AppDatabase db, $OnlineRecitationDraftsTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$OnlineRecitationDraftsTableFilterComposer(
+                  $db: db, $table: table),
+          createOrderingComposer: () =>
+              $$OnlineRecitationDraftsTableOrderingComposer(
+                  $db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$OnlineRecitationDraftsTableAnnotationComposer(
+                  $db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> clientSubmissionId = const Value.absent(),
+            Value<String> ownerCloudUserId = const Value.absent(),
+            Value<String?> teacherId = const Value.absent(),
+            Value<String?> linkId = const Value.absent(),
+            Value<String?> assignmentId = const Value.absent(),
+            Value<String?> parentSubmissionId = const Value.absent(),
+            Value<int> attemptNumber = const Value.absent(),
+            Value<String> recitationType = const Value.absent(),
+            Value<String> selectionMode = const Value.absent(),
+            Value<String> selectionMetaJson = const Value.absent(),
+            Value<String> segmentsJson = const Value.absent(),
+            Value<String> portionLabelAr = const Value.absent(),
+            Value<String?> studentNotes = const Value.absent(),
+            Value<String> localAudioPath = const Value.absent(),
+            Value<int> durationSec = const Value.absent(),
+            Value<int> sizeBytes = const Value.absent(),
+            Value<String> status = const Value.absent(),
+            Value<String?> tusUploadUrl = const Value.absent(),
+            Value<String?> lastErrorAr = const Value.absent(),
+            Value<DateTime> createdAt = const Value.absent(),
+            Value<DateTime> updatedAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              OnlineRecitationDraftsCompanion(
+            clientSubmissionId: clientSubmissionId,
+            ownerCloudUserId: ownerCloudUserId,
+            teacherId: teacherId,
+            linkId: linkId,
+            assignmentId: assignmentId,
+            parentSubmissionId: parentSubmissionId,
+            attemptNumber: attemptNumber,
+            recitationType: recitationType,
+            selectionMode: selectionMode,
+            selectionMetaJson: selectionMetaJson,
+            segmentsJson: segmentsJson,
+            portionLabelAr: portionLabelAr,
+            studentNotes: studentNotes,
+            localAudioPath: localAudioPath,
+            durationSec: durationSec,
+            sizeBytes: sizeBytes,
+            status: status,
+            tusUploadUrl: tusUploadUrl,
+            lastErrorAr: lastErrorAr,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String clientSubmissionId,
+            required String ownerCloudUserId,
+            Value<String?> teacherId = const Value.absent(),
+            Value<String?> linkId = const Value.absent(),
+            Value<String?> assignmentId = const Value.absent(),
+            Value<String?> parentSubmissionId = const Value.absent(),
+            Value<int> attemptNumber = const Value.absent(),
+            required String recitationType,
+            required String selectionMode,
+            required String selectionMetaJson,
+            required String segmentsJson,
+            required String portionLabelAr,
+            Value<String?> studentNotes = const Value.absent(),
+            required String localAudioPath,
+            required int durationSec,
+            required int sizeBytes,
+            required String status,
+            Value<String?> tusUploadUrl = const Value.absent(),
+            Value<String?> lastErrorAr = const Value.absent(),
+            required DateTime createdAt,
+            required DateTime updatedAt,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              OnlineRecitationDraftsCompanion.insert(
+            clientSubmissionId: clientSubmissionId,
+            ownerCloudUserId: ownerCloudUserId,
+            teacherId: teacherId,
+            linkId: linkId,
+            assignmentId: assignmentId,
+            parentSubmissionId: parentSubmissionId,
+            attemptNumber: attemptNumber,
+            recitationType: recitationType,
+            selectionMode: selectionMode,
+            selectionMetaJson: selectionMetaJson,
+            segmentsJson: segmentsJson,
+            portionLabelAr: portionLabelAr,
+            studentNotes: studentNotes,
+            localAudioPath: localAudioPath,
+            durationSec: durationSec,
+            sizeBytes: sizeBytes,
+            status: status,
+            tusUploadUrl: tusUploadUrl,
+            lastErrorAr: lastErrorAr,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$OnlineRecitationDraftsTableProcessedTableManager
+    = ProcessedTableManager<
+        _$AppDatabase,
+        $OnlineRecitationDraftsTable,
+        OnlineRecitationDraft,
+        $$OnlineRecitationDraftsTableFilterComposer,
+        $$OnlineRecitationDraftsTableOrderingComposer,
+        $$OnlineRecitationDraftsTableAnnotationComposer,
+        $$OnlineRecitationDraftsTableCreateCompanionBuilder,
+        $$OnlineRecitationDraftsTableUpdateCompanionBuilder,
+        (
+          OnlineRecitationDraft,
+          BaseReferences<_$AppDatabase, $OnlineRecitationDraftsTable,
+              OnlineRecitationDraft>
+        ),
+        OnlineRecitationDraft,
+        PrefetchHooks Function()>;
+typedef $$AudioCacheEntriesTableCreateCompanionBuilder
+    = AudioCacheEntriesCompanion Function({
+  required String submissionId,
+  required String ownerCloudUserId,
+  required String filePath,
+  required int sizeBytes,
+  required DateTime lastAccessedAt,
+  required DateTime createdAt,
+  Value<int> rowid,
+});
+typedef $$AudioCacheEntriesTableUpdateCompanionBuilder
+    = AudioCacheEntriesCompanion Function({
+  Value<String> submissionId,
+  Value<String> ownerCloudUserId,
+  Value<String> filePath,
+  Value<int> sizeBytes,
+  Value<DateTime> lastAccessedAt,
+  Value<DateTime> createdAt,
+  Value<int> rowid,
+});
+
+class $$AudioCacheEntriesTableFilterComposer
+    extends Composer<_$AppDatabase, $AudioCacheEntriesTable> {
+  $$AudioCacheEntriesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get submissionId => $composableBuilder(
+      column: $table.submissionId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get ownerCloudUserId => $composableBuilder(
+      column: $table.ownerCloudUserId,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get filePath => $composableBuilder(
+      column: $table.filePath, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get sizeBytes => $composableBuilder(
+      column: $table.sizeBytes, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get lastAccessedAt => $composableBuilder(
+      column: $table.lastAccessedAt,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnFilters(column));
+}
+
+class $$AudioCacheEntriesTableOrderingComposer
+    extends Composer<_$AppDatabase, $AudioCacheEntriesTable> {
+  $$AudioCacheEntriesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get submissionId => $composableBuilder(
+      column: $table.submissionId,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get ownerCloudUserId => $composableBuilder(
+      column: $table.ownerCloudUserId,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get filePath => $composableBuilder(
+      column: $table.filePath, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get sizeBytes => $composableBuilder(
+      column: $table.sizeBytes, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get lastAccessedAt => $composableBuilder(
+      column: $table.lastAccessedAt,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnOrderings(column));
+}
+
+class $$AudioCacheEntriesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $AudioCacheEntriesTable> {
+  $$AudioCacheEntriesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get submissionId => $composableBuilder(
+      column: $table.submissionId, builder: (column) => column);
+
+  GeneratedColumn<String> get ownerCloudUserId => $composableBuilder(
+      column: $table.ownerCloudUserId, builder: (column) => column);
+
+  GeneratedColumn<String> get filePath =>
+      $composableBuilder(column: $table.filePath, builder: (column) => column);
+
+  GeneratedColumn<int> get sizeBytes =>
+      $composableBuilder(column: $table.sizeBytes, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get lastAccessedAt => $composableBuilder(
+      column: $table.lastAccessedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$AudioCacheEntriesTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $AudioCacheEntriesTable,
+    AudioCacheEntry,
+    $$AudioCacheEntriesTableFilterComposer,
+    $$AudioCacheEntriesTableOrderingComposer,
+    $$AudioCacheEntriesTableAnnotationComposer,
+    $$AudioCacheEntriesTableCreateCompanionBuilder,
+    $$AudioCacheEntriesTableUpdateCompanionBuilder,
+    (
+      AudioCacheEntry,
+      BaseReferences<_$AppDatabase, $AudioCacheEntriesTable, AudioCacheEntry>
+    ),
+    AudioCacheEntry,
+    PrefetchHooks Function()> {
+  $$AudioCacheEntriesTableTableManager(
+      _$AppDatabase db, $AudioCacheEntriesTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AudioCacheEntriesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AudioCacheEntriesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AudioCacheEntriesTableAnnotationComposer(
+                  $db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> submissionId = const Value.absent(),
+            Value<String> ownerCloudUserId = const Value.absent(),
+            Value<String> filePath = const Value.absent(),
+            Value<int> sizeBytes = const Value.absent(),
+            Value<DateTime> lastAccessedAt = const Value.absent(),
+            Value<DateTime> createdAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              AudioCacheEntriesCompanion(
+            submissionId: submissionId,
+            ownerCloudUserId: ownerCloudUserId,
+            filePath: filePath,
+            sizeBytes: sizeBytes,
+            lastAccessedAt: lastAccessedAt,
+            createdAt: createdAt,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String submissionId,
+            required String ownerCloudUserId,
+            required String filePath,
+            required int sizeBytes,
+            required DateTime lastAccessedAt,
+            required DateTime createdAt,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              AudioCacheEntriesCompanion.insert(
+            submissionId: submissionId,
+            ownerCloudUserId: ownerCloudUserId,
+            filePath: filePath,
+            sizeBytes: sizeBytes,
+            lastAccessedAt: lastAccessedAt,
+            createdAt: createdAt,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$AudioCacheEntriesTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $AudioCacheEntriesTable,
+    AudioCacheEntry,
+    $$AudioCacheEntriesTableFilterComposer,
+    $$AudioCacheEntriesTableOrderingComposer,
+    $$AudioCacheEntriesTableAnnotationComposer,
+    $$AudioCacheEntriesTableCreateCompanionBuilder,
+    $$AudioCacheEntriesTableUpdateCompanionBuilder,
+    (
+      AudioCacheEntry,
+      BaseReferences<_$AppDatabase, $AudioCacheEntriesTable, AudioCacheEntry>
+    ),
+    AudioCacheEntry,
+    PrefetchHooks Function()>;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -15620,4 +19456,13 @@ class $AppDatabaseManager {
       $$ScheduleExceptionsTableTableManager(_db, _db.scheduleExceptions);
   $$JuzQuarterProgressTableTableManager get juzQuarterProgress =>
       $$JuzQuarterProgressTableTableManager(_db, _db.juzQuarterProgress);
+  $$MushafPagesTableTableManager get mushafPages =>
+      $$MushafPagesTableTableManager(_db, _db.mushafPages);
+  $$JuzQuartersTableTableManager get juzQuarters =>
+      $$JuzQuartersTableTableManager(_db, _db.juzQuarters);
+  $$OnlineRecitationDraftsTableTableManager get onlineRecitationDrafts =>
+      $$OnlineRecitationDraftsTableTableManager(
+          _db, _db.onlineRecitationDrafts);
+  $$AudioCacheEntriesTableTableManager get audioCacheEntries =>
+      $$AudioCacheEntriesTableTableManager(_db, _db.audioCacheEntries);
 }

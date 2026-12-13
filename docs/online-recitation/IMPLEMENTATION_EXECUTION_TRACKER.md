@@ -5,7 +5,7 @@
 - **Plan Version:** `1.0.0-approved` (`FROZEN`)
 - **Approved BRD Version:** `1.0.0-approved` (`FROZEN`)
 - **Approved Architecture Version:** Gate C Frozen + `v1.0.1` Review Errata (`2026-12-09`)
-- **Current Stage:** READY_FOR_IMPLEMENTATION
+- **Current Stage:** IMPLEMENTING
 - **Next Eligible Task:** T-005 (local Drift v11)
 
 > **Cross-Session Rule:** Every coding agent MUST update this tracker when starting a task (`IN_PROGRESS`), encountering a blocker (`BLOCKED` with reason & unblock condition), or completing a task (`DONE` with objective verification evidence & commit SHA). Never mark a blocked or unverified task `DONE`.
@@ -55,7 +55,7 @@ Allowed Statuses: `PENDING`, `IN_PROGRESS`, `BLOCKED`, `IN_REVIEW`, `DONE`.
 | `T-003` | 0 | Core Online Config, Extended `AppError`, SVG Icons & Dependencies | `T-001` | — | DONE | 8213063, b6724d6 | Scoped generation, 26/26 focused, 206/206 full, clean analysis. Debug APK passed. |
 | `T-004` | 0 | Canonical 604-Page & 240-Quarter Madinah Hafs Datasets | `T-001` | — | DONE | fdb82e5, d5207a9 | Tanzil and AlQuran Cloud agreed on 604 pages and 240 quarters. 6/6 reference tests. SQL output verified against both digests. |
 | **`CP-0`** | **0** | **Phase 0 Integration & Independent Review Checkpoint** | `T-001`–`T-004` | — | DONE | 91c2bbe | Local integration passed (208/208). Owner waived independent review for CP-0 only on 2026-12-12. Hosted CI unverified. |
-| `T-005` | 1 | Local Drift `v11` Migration & `SchemaVerifier` (`v1..v11`) | `T-002`,`T-003`,`T-004` | — | `PENDING` | — | — |
+| `T-005` | 1 | Local Drift `v11` Migration & `SchemaVerifier` (`v1..v11`) | `T-002`,`T-003`,`T-004` | — | `IN_PROGRESS` | — | — |
 | `T-006` | 1 | Supabase CLI Setup & Core SQL Migrations `0001`–`0004` | `T-004` | `MAN-001` | `PENDING` | — | — |
 | `T-007` | 1 | Cloud RLS Policies, Storage Policies & Anti-Escalation (`0005`) | `T-006` | — | `PENDING` | — | — |
 | `T-008` | 1 | Cloud Atomic `SECURITY DEFINER` RPCs (`0006` — 11 RPCs) | `T-007` | — | `PENDING` | — | — |

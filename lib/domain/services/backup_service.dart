@@ -580,6 +580,7 @@ class BackupData {
         'createdAt': e.createdAt.toIso8601String(),
       };
   static Session _sessionFromJson(Map<String, dynamic> m) => Session(
+        source: 'local',
         id: m['id'] as int,
         studentId: m['studentId'] as int?,
         groupId: m['groupId'] as int?,
@@ -657,6 +658,7 @@ class BackupData {
       };
   static SessionMemorization _memorizationFromJson(Map<String, dynamic> m) =>
       SessionMemorization(
+        sortOrder: 0,
         id: m['id'] as int,
         sessionId: m['sessionId'] as int,
         surahId: m['surahId'] as int,
