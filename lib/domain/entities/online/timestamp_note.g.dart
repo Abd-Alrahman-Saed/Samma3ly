@@ -11,7 +11,9 @@ _TimestampNote _$TimestampNoteFromJson(Map<String, dynamic> json) =>
       id: json['id'] as String,
       evaluationId: json['evaluationId'] as String,
       timestampMs: (json['timestampMs'] as num).toInt(),
-      category: json['category'] as String?,
+      surahId: (json['surahId'] as num?)?.toInt(),
+      ayahNumber: (json['ayahNumber'] as num?)?.toInt(),
+      category: json['category'] as String? ?? 'عام',
       noteText: json['noteText'] as String,
       createdAt: json['createdAt'] == null
           ? null
@@ -23,6 +25,8 @@ Map<String, dynamic> _$TimestampNoteToJson(_TimestampNote instance) =>
       'id': instance.id,
       'evaluationId': instance.evaluationId,
       'timestampMs': instance.timestampMs,
+      'surahId': instance.surahId,
+      'ayahNumber': instance.ayahNumber,
       'category': instance.category,
       'noteText': instance.noteText,
       'createdAt': instance.createdAt?.toIso8601String(),

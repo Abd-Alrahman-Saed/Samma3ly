@@ -160,6 +160,7 @@ class BackupService {
         passwordHash: Value(u.passwordHash),
         fullName: Value(u.fullName),
         role: Value(u.role),
+        cloudUserId: Value(u.cloudUserId),
         createdAt: Value(u.createdAt),
       ));
     }
@@ -192,6 +193,8 @@ class BackupService {
         lastCompletedSurahId: Value(s.lastCompletedSurahId),
         totalCompletedJuz: Value(s.totalCompletedJuz),
         level: Value(s.level),
+        cloudStudentId: Value(s.cloudStudentId),
+        cloudLinkId: Value(s.cloudLinkId),
         createdAt: Value(s.createdAt),
       ));
     }
@@ -227,6 +230,8 @@ class BackupService {
         date: Value(s.date),
         time: Value(s.time),
         notes: Value(s.notes),
+        onlineSubmissionId: Value(s.onlineSubmissionId),
+        source: Value(s.source),
         createdAt: Value(s.createdAt),
       ));
     }
@@ -487,6 +492,7 @@ class BackupData {
         'passwordHash': e.passwordHash,
         'fullName': e.fullName,
         'role': e.role,
+        if (e.cloudUserId != null) 'cloudUserId': e.cloudUserId,
         'createdAt': e.createdAt.toIso8601String(),
       };
   static User _userFromJson(Map<String, dynamic> m) => User(
@@ -495,6 +501,7 @@ class BackupData {
         passwordHash: m['passwordHash'] as String,
         fullName: m['fullName'] as String,
         role: m['role'] as String,
+        cloudUserId: m['cloudUserId'] as String?,
         createdAt: DateTime.parse(m['createdAt'] as String),
       );
 
@@ -541,6 +548,8 @@ class BackupData {
         'lastCompletedSurahId': e.lastCompletedSurahId,
         'totalCompletedJuz': e.totalCompletedJuz,
         'level': e.level,
+        if (e.cloudStudentId != null) 'cloudStudentId': e.cloudStudentId,
+        if (e.cloudLinkId != null) 'cloudLinkId': e.cloudLinkId,
         'createdAt': e.createdAt.toIso8601String(),
       };
   static Student _studentFromJson(Map<String, dynamic> m) => Student(
@@ -555,6 +564,8 @@ class BackupData {
         lastCompletedSurahId: m['lastCompletedSurahId'] as int?,
         totalCompletedJuz: m['totalCompletedJuz'] as int,
         level: m['level'] as String,
+        cloudStudentId: m['cloudStudentId'] as String?,
+        cloudLinkId: m['cloudLinkId'] as String?,
         createdAt: DateTime.parse(m['createdAt'] as String),
       );
 
@@ -572,10 +583,14 @@ class BackupData {
         'date': e.date.toIso8601String(),
         'time': e.time,
         'notes': e.notes,
+        if (e.onlineSubmissionId != null)
+          'onlineSubmissionId': e.onlineSubmissionId,
+        if (e.source != 'local') 'source': e.source,
         'createdAt': e.createdAt.toIso8601String(),
       };
   static Session _sessionFromJson(Map<String, dynamic> m) => Session(
-        source: 'local',
+        source: (m['source'] as String?) ?? 'local',
+        onlineSubmissionId: m['onlineSubmissionId'] as String?,
         id: m['id'] as int,
         studentId: m['studentId'] as int?,
         groupId: m['groupId'] as int?,

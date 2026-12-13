@@ -89,9 +89,18 @@ class SessionDao extends DatabaseAccessor<AppDatabase> with _$SessionDaoMixin {
     ).get();
   }
 
+  Future<Session?> getByOnlineSubmissionId(String onlineSubmissionId) =>
+      (select(sessions)
+            ..where((t) => t.onlineSubmissionId.equals(onlineSubmissionId)))
+          .getSingleOrNull();
+
   /// Count of [studentId]'s sessions whose attendance (in
   /// `SessionAttendances`, since v4/Sprint 2) matches [attendanceStatus].
-  Future<int> countByStudentAndAttendance(int studentId, String attendanceStatus) {
+  Future<int> countByStudentAndAttendance(
+    int studentId,
+    String attendanceStatus, {
+    bool excludeRepeatOutcome = false,
+  }) {
     final query = select(sessions).join([
       innerJoin(
         sessionAttendances,
@@ -100,6 +109,12 @@ class SessionDao extends DatabaseAccessor<AppDatabase> with _$SessionDaoMixin {
     ])
       ..where(sessions.studentId.equals(studentId))
       ..where(sessionAttendances.attendanceStatus.equals(attendanceStatus));
+    if (excludeRepeatOutcome) {
+      query.where(
+        sessionAttendances.recitationOutcome.isNull() |
+            sessionAttendances.recitationOutcome.equals('يُعاد').not(),
+      );
+    }
     return query.get().then((rows) => rows.length);
   }
 
@@ -164,10 +179,12 @@ class SessionDao extends DatabaseAccessor<AppDatabase> with _$SessionDaoMixin {
   Future<List<SessionMemorization>> getMemorizationsForStudent(
     int studentId, {
     String? attendanceStatus,
+    bool excludeRepeatOutcome = false,
   }) {
+    final needAttendance = attendanceStatus != null || excludeRepeatOutcome;
     final query = select(sessionMemorizations).join([
       innerJoin(sessions, sessions.id.equalsExp(sessionMemorizations.sessionId)),
-      if (attendanceStatus != null)
+      if (needAttendance)
         innerJoin(
           sessionAttendances,
           sessionAttendances.sessionId.equalsExp(sessions.id) & sessionAttendances.studentId.equals(studentId),
@@ -176,6 +193,12 @@ class SessionDao extends DatabaseAccessor<AppDatabase> with _$SessionDaoMixin {
     query.where(sessions.studentId.equals(studentId));
     if (attendanceStatus != null) {
       query.where(sessionAttendances.attendanceStatus.equals(attendanceStatus));
+    }
+    if (excludeRepeatOutcome) {
+      query.where(
+        sessionAttendances.recitationOutcome.isNull() |
+            sessionAttendances.recitationOutcome.equals('يُعاد').not(),
+      );
     }
     return query.map((row) => row.readTable(sessionMemorizations)).get();
   }

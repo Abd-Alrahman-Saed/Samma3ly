@@ -9,6 +9,7 @@ import 'data/remote/google_oauth_adapter.dart';
 import 'data/remote/resumable_audio_uploader.dart';
 import 'data/remote/supabase_assignment_repo.dart';
 import 'data/remote/supabase_cloud_auth_repo.dart';
+import 'data/remote/supabase_evaluation_repo.dart';
 import 'data/remote/supabase_relationship_repo.dart';
 import 'data/remote/supabase_submission_repo.dart';
 import 'data/repositories/online/local_recitation_draft_repo.dart';
@@ -17,9 +18,11 @@ import 'domain/repositories/online/audio_cache_repository.dart';
 import 'domain/repositories/online/audio_player_gateway.dart';
 import 'domain/repositories/online/audio_recorder_gateway.dart';
 import 'domain/repositories/online/cloud_auth_repository.dart';
+import 'domain/repositories/online/evaluation_repository.dart';
 import 'domain/repositories/online/recitation_draft_repository.dart';
 import 'domain/repositories/online/relationship_repository.dart';
 import 'domain/repositories/online/submission_repository.dart';
+import 'domain/services/online/online_session_sync_service.dart';
 import 'domain/services/online/quran_portion_resolver.dart';
 import 'domain/services/online/submission_upload_orchestrator.dart';
 import 'providers.dart';
@@ -70,6 +73,20 @@ final assignmentRepositoryProvider = Provider<AssignmentRepository>(
 
 final submissionRepositoryProvider = Provider<SubmissionRepository>(
   (ref) => SupabaseSubmissionRepo(),
+);
+
+final evaluationRepositoryProvider = Provider<EvaluationRepository>(
+  (ref) => SupabaseEvaluationRepo(),
+);
+
+final onlineSessionSyncServiceProvider = Provider<OnlineSessionSyncService>(
+  (ref) => OnlineSessionSyncService(
+    db: ref.watch(appDatabaseProvider),
+    studentDao: ref.watch(studentDaoProvider),
+    sessionDao: ref.watch(sessionDaoProvider),
+    progressService: ref.watch(progressServiceProvider),
+    portionResolver: ref.watch(quranPortionResolverProvider),
+  ),
 );
 
 final localRecitationDraftRepoProvider = Provider<LocalRecitationDraftRepo>(

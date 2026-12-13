@@ -1,0 +1,309 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../../../core/errors/app_error.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/grade_utils.dart';
+import '../../../../data/audio/audio_export_helper.dart';
+import '../../../../domain/entities/online/recitation_evaluation.dart';
+import '../../../../domain/entities/online/recitation_submission.dart';
+import '../../../../domain/repositories/online/audio_player_gateway.dart';
+import '../../../../domain/services/online/audio_retention_formatter.dart';
+import '../../../../online_providers.dart';
+import '../../assignments/screens/student_assignments_screen.dart';
+
+class StudentEvaluationDetailScreen extends ConsumerStatefulWidget {
+  const StudentEvaluationDetailScreen({
+    super.key,
+    required this.submissionId,
+  });
+
+  final String submissionId;
+
+  @override
+  ConsumerState<StudentEvaluationDetailScreen> createState() =>
+      _StudentEvaluationDetailScreenState();
+}
+
+class _StudentEvaluationDetailScreenState
+    extends ConsumerState<StudentEvaluationDetailScreen> {
+  RecitationSubmission? _submission;
+  RecitationEvaluation? _evaluation;
+  String? _cachedAudioPath;
+  AudioPlaybackState _playback = const AudioPlaybackState();
+  bool _loading = true;
+  String? _errorAr;
+  StreamSubscription<AudioPlaybackState>? _playSub;
+
+  @override
+  void initState() {
+    super.initState();
+    _playSub = ref.read(audioPlayerGatewayProvider).watchState().listen((s) {
+      if (mounted) setState(() => _playback = s);
+    });
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _playSub?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _errorAr = null;
+    });
+    try {
+      final sub = await ref
+          .read(submissionRepositoryProvider)
+          .getSubmissionById(widget.submissionId);
+      if (sub == null) {
+        throw const AppError.validation(message: 'التسميع غير موجود.');
+      }
+      final eval = await ref
+          .read(evaluationRepositoryProvider)
+          .getEvaluationForSubmission(widget.submissionId);
+
+      String? audioPath;
+      final profile = ref.read(onlineProfileProvider);
+      if (profile != null && sub.isAudioAvailable) {
+        try {
+          audioPath = await ref
+              .read(audioCacheRepositoryProvider)
+              .getOrDownloadAudio(
+                ownerCloudUserId: profile.id,
+                submissionId: sub.id,
+                activePlaybackSubmissionId: sub.id,
+              );
+          await ref.read(audioPlayerGatewayProvider).loadFile(audioPath);
+        } catch (_) {}
+      }
+
+      if (!mounted) return;
+      setState(() {
+        _submission = sub;
+        _evaluation = eval != null && eval.isPublished ? eval : null;
+        _cachedAudioPath = audioPath;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _errorAr = e is AppError ? e.message : 'تعذر تحميل التقييم.';
+        _loading = false;
+      });
+    }
+  }
+
+  String _fmtMs(int ms) {
+    final d = Duration(milliseconds: ms);
+    return '${d.inMinutes.toString().padLeft(2, '0')}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final sub = _submission;
+    final eval = _evaluation;
+
+    return Scaffold(
+      backgroundColor: AppColors.appBackground,
+      appBar: AppBar(
+        title: const Text('تفاصيل التقييم'),
+        actions: [
+          if (_cachedAudioPath != null && sub != null)
+            IconButton(
+              tooltip: 'حفظ نسخة على الجهاز',
+              icon: const Icon(Icons.download_outlined),
+              onPressed: () => saveAudioCopyToDevice(
+                context,
+                localFilePath: _cachedAudioPath!,
+                labelAr: sub.portion.portionLabelAr,
+              ),
+            ),
+        ],
+      ),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : _errorAr != null
+              ? Center(child: Text(_errorAr!))
+              : ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    if (sub != null) ...[
+                      Text(
+                        sub.portion.portionLabelAr,
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                      const SizedBox(height: 6),
+                      if (!sub.isAudioAvailable)
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFEF3C7),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Text(
+                            'انتهت صلاحية التسجيل الصوتي — التقييم النصي محفوظ',
+                            style: TextStyle(fontFamily: 'Cairo', fontSize: 13),
+                          ),
+                        )
+                      else ...[
+                        Text(
+                          AudioRetentionFormatter.formatExpiryCountdown(
+                            audioStatus: sub.audioStatus,
+                            audioExpiresAt: sub.audioExpiresAt,
+                          ),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                        if (_cachedAudioPath != null) ...[
+                          const SizedBox(height: 10),
+                          Card(
+                            child: Padding(
+                              padding: const EdgeInsets.all(10),
+                              child: Row(
+                                children: [
+                                  IconButton(
+                                    iconSize: 36,
+                                    icon: Icon(
+                                      _playback.isPlaying
+                                          ? Icons.pause_circle
+                                          : Icons.play_circle,
+                                      color: AppColors.primary,
+                                    ),
+                                    onPressed: () {
+                                      final p =
+                                          ref.read(audioPlayerGatewayProvider);
+                                      _playback.isPlaying ? p.pause() : p.play();
+                                    },
+                                  ),
+                                  Expanded(
+                                    child: Slider(
+                                      value: _playback.duration.inMilliseconds > 0
+                                          ? _playback.position.inMilliseconds
+                                              .clamp(
+                                                0,
+                                                _playback
+                                                    .duration.inMilliseconds,
+                                              )
+                                              .toDouble()
+                                          : 0.0,
+                                      max: _playback.duration.inMilliseconds > 0
+                                          ? _playback.duration.inMilliseconds
+                                              .toDouble()
+                                          : 1.0,
+                                      onChanged: (ms) => ref
+                                          .read(audioPlayerGatewayProvider)
+                                          .seek(Duration(milliseconds: ms.round())),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ],
+                    const SizedBox(height: 16),
+                    if (eval == null)
+                      const Card(
+                        child: Padding(
+                          padding: EdgeInsets.all(16),
+                          child: Text('التسميع بانتظار تقييم المعلم.'),
+                        ),
+                      )
+                    else ...[
+                      Wrap(
+                        spacing: 8,
+                        children: [
+                          Chip(
+                            label: Text(eval.recitationOutcome ?? ''),
+                            backgroundColor: eval.isPassed
+                                ? const Color(0xFFE8F3EE)
+                                : const Color(0xFFFEE2E2),
+                          ),
+                          if (eval.editVersion > 1)
+                            const Chip(label: Text('تم التعديل')),
+                        ],
+                      ),
+                      if (eval.hasScores && eval.finalScore != null) ...[
+                        const SizedBox(height: 10),
+                        Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: Text(
+                              'الدرجة النهائية: ${eval.finalScore} / 10 (${GradeUtils.scoreToGrade(eval.finalScore!)})\nالحفظ: ${eval.memorizationScore} • التجويد: ${eval.tajweedScore} • الطلاقة: ${eval.fluencyScore} • الدقة: ${eval.accuracyScore}',
+                            ),
+                          ),
+                        ),
+                      ],
+                      if (eval.generalNotes != null &&
+                          eval.generalNotes!.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: Text(eval.generalNotes!),
+                          ),
+                        ),
+                      ],
+                      if (eval.timestampNotes.isNotEmpty) ...[
+                        const SizedBox(height: 14),
+                        const Text(
+                          'ملاحظات المعلم الزمنية',
+                          style: TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        const SizedBox(height: 6),
+                        for (final n in eval.timestampNotes)
+                          Card(
+                            child: ListTile(
+                              leading: Tooltip(
+                                message: _cachedAudioPath == null
+                                    ? 'التسجيل الصوتي غير متاح للانتقال الزمني'
+                                    : 'اضغط للانتقال إلى ${_fmtMs(n.timestampMs)}',
+                                child: ActionChip(
+                                  label: Text(_fmtMs(n.timestampMs)),
+                                  onPressed: _cachedAudioPath == null
+                                      ? null
+                                      : () async {
+                                          final p = ref
+                                              .read(audioPlayerGatewayProvider);
+                                          await p.seek(n.position);
+                                          await p.play();
+                                        },
+                                ),
+                              ),
+                              title: Text(n.noteText),
+                              subtitle: Text(n.category),
+                            ),
+                          ),
+                      ],
+                      if (eval.needsRepeat && sub != null) ...[
+                        const SizedBox(height: 16),
+                        SizedBox(
+                          height: 48,
+                          child: ElevatedButton(
+                            onPressed: () => context.push(
+                              '/student/record',
+                              extra: StudentRecordArgs(
+                                portion: sub.portion,
+                                assignmentId: sub.assignmentId,
+                                parentSubmissionId: sub.id,
+                              ),
+                            ),
+                            child: const Text('إعادة التسميع'),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ],
+                ),
+    );
+  }
+}

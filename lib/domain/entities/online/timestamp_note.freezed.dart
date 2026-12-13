@@ -17,7 +17,9 @@ mixin _$TimestampNote {
   String get id;
   String get evaluationId;
   int get timestampMs;
-  String? get category;
+  int? get surahId;
+  int? get ayahNumber;
+  String get category;
   String get noteText;
   DateTime? get createdAt;
 
@@ -42,6 +44,9 @@ mixin _$TimestampNote {
                 other.evaluationId == evaluationId) &&
             (identical(other.timestampMs, timestampMs) ||
                 other.timestampMs == timestampMs) &&
+            (identical(other.surahId, surahId) || other.surahId == surahId) &&
+            (identical(other.ayahNumber, ayahNumber) ||
+                other.ayahNumber == ayahNumber) &&
             (identical(other.category, category) ||
                 other.category == category) &&
             (identical(other.noteText, noteText) ||
@@ -53,11 +58,11 @@ mixin _$TimestampNote {
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
   int get hashCode => Object.hash(runtimeType, id, evaluationId, timestampMs,
-      category, noteText, createdAt);
+      surahId, ayahNumber, category, noteText, createdAt);
 
   @override
   String toString() {
-    return 'TimestampNote(id: $id, evaluationId: $evaluationId, timestampMs: $timestampMs, category: $category, noteText: $noteText, createdAt: $createdAt)';
+    return 'TimestampNote(id: $id, evaluationId: $evaluationId, timestampMs: $timestampMs, surahId: $surahId, ayahNumber: $ayahNumber, category: $category, noteText: $noteText, createdAt: $createdAt)';
   }
 }
 
@@ -71,7 +76,9 @@ abstract mixin class $TimestampNoteCopyWith<$Res> {
       {String id,
       String evaluationId,
       int timestampMs,
-      String? category,
+      int? surahId,
+      int? ayahNumber,
+      String category,
       String noteText,
       DateTime? createdAt});
 }
@@ -92,7 +99,9 @@ class _$TimestampNoteCopyWithImpl<$Res>
     Object? id = null,
     Object? evaluationId = null,
     Object? timestampMs = null,
-    Object? category = freezed,
+    Object? surahId = freezed,
+    Object? ayahNumber = freezed,
+    Object? category = null,
     Object? noteText = null,
     Object? createdAt = freezed,
   }) {
@@ -109,10 +118,18 @@ class _$TimestampNoteCopyWithImpl<$Res>
           ? _self.timestampMs
           : timestampMs // ignore: cast_nullable_to_non_nullable
               as int,
-      category: freezed == category
+      surahId: freezed == surahId
+          ? _self.surahId
+          : surahId // ignore: cast_nullable_to_non_nullable
+              as int?,
+      ayahNumber: freezed == ayahNumber
+          ? _self.ayahNumber
+          : ayahNumber // ignore: cast_nullable_to_non_nullable
+              as int?,
+      category: null == category
           ? _self.category
           : category // ignore: cast_nullable_to_non_nullable
-              as String?,
+              as String,
       noteText: null == noteText
           ? _self.noteText
           : noteText // ignore: cast_nullable_to_non_nullable
@@ -218,16 +235,30 @@ extension TimestampNotePatterns on TimestampNote {
 
   @optionalTypeArgs
   TResult maybeWhen<TResult extends Object?>(
-    TResult Function(String id, String evaluationId, int timestampMs,
-            String? category, String noteText, DateTime? createdAt)?
+    TResult Function(
+            String id,
+            String evaluationId,
+            int timestampMs,
+            int? surahId,
+            int? ayahNumber,
+            String category,
+            String noteText,
+            DateTime? createdAt)?
         $default, {
     required TResult orElse(),
   }) {
     final _that = this;
     switch (_that) {
       case _TimestampNote() when $default != null:
-        return $default(_that.id, _that.evaluationId, _that.timestampMs,
-            _that.category, _that.noteText, _that.createdAt);
+        return $default(
+            _that.id,
+            _that.evaluationId,
+            _that.timestampMs,
+            _that.surahId,
+            _that.ayahNumber,
+            _that.category,
+            _that.noteText,
+            _that.createdAt);
       case _:
         return orElse();
     }
@@ -248,15 +279,29 @@ extension TimestampNotePatterns on TimestampNote {
 
   @optionalTypeArgs
   TResult when<TResult extends Object?>(
-    TResult Function(String id, String evaluationId, int timestampMs,
-            String? category, String noteText, DateTime? createdAt)
+    TResult Function(
+            String id,
+            String evaluationId,
+            int timestampMs,
+            int? surahId,
+            int? ayahNumber,
+            String category,
+            String noteText,
+            DateTime? createdAt)
         $default,
   ) {
     final _that = this;
     switch (_that) {
       case _TimestampNote():
-        return $default(_that.id, _that.evaluationId, _that.timestampMs,
-            _that.category, _that.noteText, _that.createdAt);
+        return $default(
+            _that.id,
+            _that.evaluationId,
+            _that.timestampMs,
+            _that.surahId,
+            _that.ayahNumber,
+            _that.category,
+            _that.noteText,
+            _that.createdAt);
       case _:
         throw StateError('Unexpected subclass');
     }
@@ -276,15 +321,29 @@ extension TimestampNotePatterns on TimestampNote {
 
   @optionalTypeArgs
   TResult? whenOrNull<TResult extends Object?>(
-    TResult? Function(String id, String evaluationId, int timestampMs,
-            String? category, String noteText, DateTime? createdAt)?
+    TResult? Function(
+            String id,
+            String evaluationId,
+            int timestampMs,
+            int? surahId,
+            int? ayahNumber,
+            String category,
+            String noteText,
+            DateTime? createdAt)?
         $default,
   ) {
     final _that = this;
     switch (_that) {
       case _TimestampNote() when $default != null:
-        return $default(_that.id, _that.evaluationId, _that.timestampMs,
-            _that.category, _that.noteText, _that.createdAt);
+        return $default(
+            _that.id,
+            _that.evaluationId,
+            _that.timestampMs,
+            _that.surahId,
+            _that.ayahNumber,
+            _that.category,
+            _that.noteText,
+            _that.createdAt);
       case _:
         return null;
     }
@@ -298,7 +357,9 @@ class _TimestampNote extends TimestampNote {
       {required this.id,
       required this.evaluationId,
       required this.timestampMs,
-      this.category,
+      this.surahId,
+      this.ayahNumber,
+      this.category = 'عام',
       required this.noteText,
       this.createdAt})
       : super._();
@@ -312,7 +373,12 @@ class _TimestampNote extends TimestampNote {
   @override
   final int timestampMs;
   @override
-  final String? category;
+  final int? surahId;
+  @override
+  final int? ayahNumber;
+  @override
+  @JsonKey()
+  final String category;
   @override
   final String noteText;
   @override
@@ -343,6 +409,9 @@ class _TimestampNote extends TimestampNote {
                 other.evaluationId == evaluationId) &&
             (identical(other.timestampMs, timestampMs) ||
                 other.timestampMs == timestampMs) &&
+            (identical(other.surahId, surahId) || other.surahId == surahId) &&
+            (identical(other.ayahNumber, ayahNumber) ||
+                other.ayahNumber == ayahNumber) &&
             (identical(other.category, category) ||
                 other.category == category) &&
             (identical(other.noteText, noteText) ||
@@ -354,11 +423,11 @@ class _TimestampNote extends TimestampNote {
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
   int get hashCode => Object.hash(runtimeType, id, evaluationId, timestampMs,
-      category, noteText, createdAt);
+      surahId, ayahNumber, category, noteText, createdAt);
 
   @override
   String toString() {
-    return 'TimestampNote(id: $id, evaluationId: $evaluationId, timestampMs: $timestampMs, category: $category, noteText: $noteText, createdAt: $createdAt)';
+    return 'TimestampNote(id: $id, evaluationId: $evaluationId, timestampMs: $timestampMs, surahId: $surahId, ayahNumber: $ayahNumber, category: $category, noteText: $noteText, createdAt: $createdAt)';
   }
 }
 
@@ -374,7 +443,9 @@ abstract mixin class _$TimestampNoteCopyWith<$Res>
       {String id,
       String evaluationId,
       int timestampMs,
-      String? category,
+      int? surahId,
+      int? ayahNumber,
+      String category,
       String noteText,
       DateTime? createdAt});
 }
@@ -395,7 +466,9 @@ class __$TimestampNoteCopyWithImpl<$Res>
     Object? id = null,
     Object? evaluationId = null,
     Object? timestampMs = null,
-    Object? category = freezed,
+    Object? surahId = freezed,
+    Object? ayahNumber = freezed,
+    Object? category = null,
     Object? noteText = null,
     Object? createdAt = freezed,
   }) {
@@ -412,10 +485,18 @@ class __$TimestampNoteCopyWithImpl<$Res>
           ? _self.timestampMs
           : timestampMs // ignore: cast_nullable_to_non_nullable
               as int,
-      category: freezed == category
+      surahId: freezed == surahId
+          ? _self.surahId
+          : surahId // ignore: cast_nullable_to_non_nullable
+              as int?,
+      ayahNumber: freezed == ayahNumber
+          ? _self.ayahNumber
+          : ayahNumber // ignore: cast_nullable_to_non_nullable
+              as int?,
+      category: null == category
           ? _self.category
           : category // ignore: cast_nullable_to_non_nullable
-              as String?,
+              as String,
       noteText: null == noteText
           ? _self.noteText
           : noteText // ignore: cast_nullable_to_non_nullable

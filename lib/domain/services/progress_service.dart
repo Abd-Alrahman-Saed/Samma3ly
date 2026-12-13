@@ -38,6 +38,7 @@ class ProgressService {
     final presentSessionsCount = await _sessionDao.countByStudentAndAttendance(
       studentId,
       AttendanceStatus.present.arabic,
+      excludeRepeatOutcome: true,
     );
 
     // Single joined query instead of one getMemorizationsBySession() call per
@@ -45,6 +46,7 @@ class ProgressService {
     final memorizations = await _sessionDao.getMemorizationsForStudent(
       studentId,
       attendanceStatus: AttendanceStatus.present.arabic,
+      excludeRepeatOutcome: true,
     );
     final sortedMemorizations = [...memorizations]..sort((a, b) {
         final cmp = a.surahId.compareTo(b.surahId);
@@ -105,6 +107,7 @@ class ProgressService {
     final memorizations = await _sessionDao.getMemorizationsForStudent(
       studentId,
       attendanceStatus: AttendanceStatus.present.arabic,
+      excludeRepeatOutcome: true,
     );
 
     for (final goal in goals) {

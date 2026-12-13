@@ -9,7 +9,9 @@ abstract class TimestampNote with _$TimestampNote {
     required String id,
     required String evaluationId,
     required int timestampMs,
-    String? category,
+    int? surahId,
+    int? ayahNumber,
+    @Default('عام') String category,
     required String noteText,
     DateTime? createdAt,
   }) = _TimestampNote;
