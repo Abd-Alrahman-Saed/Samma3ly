@@ -1,15 +1,27 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'data/audio/just_audio_player_gateway.dart';
+import 'data/audio/lru_audio_cache_repository_impl.dart';
+import 'data/audio/record_audio_recorder_gateway.dart';
 import 'data/local/database/daos/audio_cache_dao.dart';
 import 'data/local/database/daos/quran_reference_dao.dart';
 import 'data/local/database/daos/recitation_draft_dao.dart';
 import 'data/remote/google_oauth_adapter.dart';
+import 'data/remote/resumable_audio_uploader.dart';
 import 'data/remote/supabase_assignment_repo.dart';
 import 'data/remote/supabase_cloud_auth_repo.dart';
 import 'data/remote/supabase_relationship_repo.dart';
+import 'data/remote/supabase_submission_repo.dart';
+import 'data/repositories/online/local_recitation_draft_repo.dart';
 import 'domain/repositories/online/assignment_repository.dart';
+import 'domain/repositories/online/audio_cache_repository.dart';
+import 'domain/repositories/online/audio_player_gateway.dart';
+import 'domain/repositories/online/audio_recorder_gateway.dart';
 import 'domain/repositories/online/cloud_auth_repository.dart';
+import 'domain/repositories/online/recitation_draft_repository.dart';
 import 'domain/repositories/online/relationship_repository.dart';
+import 'domain/repositories/online/submission_repository.dart';
 import 'domain/services/online/quran_portion_resolver.dart';
+import 'domain/services/online/submission_upload_orchestrator.dart';
 import 'providers.dart';
 
 export 'features/online/auth/providers/app_mode_provider.dart';
@@ -55,3 +67,59 @@ final relationshipRepositoryProvider = Provider<RelationshipRepository>(
 final assignmentRepositoryProvider = Provider<AssignmentRepository>(
   (ref) => SupabaseAssignmentRepo(),
 );
+
+final submissionRepositoryProvider = Provider<SubmissionRepository>(
+  (ref) => SupabaseSubmissionRepo(),
+);
+
+final localRecitationDraftRepoProvider = Provider<LocalRecitationDraftRepo>(
+  (ref) => LocalRecitationDraftRepo(ref.watch(recitationDraftDaoProvider)),
+);
+
+final recitationDraftRepositoryProvider = Provider<RecitationDraftRepository>(
+  (ref) => ref.watch(localRecitationDraftRepoProvider),
+);
+
+final audioRecorderGatewayProvider = Provider<AudioRecorderGateway>((ref) {
+  final gw = RecordAudioRecorderGateway();
+  ref.onDispose(gw.dispose);
+  return gw;
+});
+
+final audioPlayerGatewayProvider = Provider<AudioPlayerGateway>((ref) {
+  final gw = JustAudioPlayerGateway();
+  ref.onDispose(gw.dispose);
+  return gw;
+});
+
+final audioCacheRepositoryProvider = Provider<AudioCacheRepository>(
+  (ref) => LruAudioCacheRepositoryImpl(
+    audioCacheDao: ref.watch(audioCacheDaoProvider),
+    fetchSignedUrl: (submissionId) =>
+        ref.read(submissionRepositoryProvider).getSignedAudioUrl(submissionId),
+  ),
+);
+
+final audioTransferGatewayProvider = Provider<AudioTransferGateway>(
+  (ref) => ResumableAudioUploader(),
+);
+
+final submissionUploadOrchestratorProvider =
+    Provider<SubmissionUploadOrchestrator>((ref) {
+  final draftRepo = ref.watch(localRecitationDraftRepoProvider);
+  return SubmissionUploadOrchestrator(
+    submissionRepo: ref.watch(submissionRepositoryProvider),
+    draftRepo: draftRepo,
+    uploader: ref.watch(audioTransferGatewayProvider),
+    audioCacheRepo: ref.watch(audioCacheRepositoryProvider),
+    getTusUrl: (owner, id) => draftRepo.getTusUploadUrl(
+      ownerCloudUserId: owner,
+      clientSubmissionId: id,
+    ),
+    saveTusUrl: (owner, id, url) => draftRepo.saveTusUploadUrl(
+      ownerCloudUserId: owner,
+      clientSubmissionId: id,
+      tusUploadUrl: url,
+    ),
+  );
+});

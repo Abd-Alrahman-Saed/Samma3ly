@@ -3,13 +3,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:quran_mobile/core/widgets/app_shell.dart';
 import 'package:quran_mobile/core/widgets/student_shell.dart';
 import 'package:quran_mobile/features/auth/providers/auth_provider.dart';
+import 'package:quran_mobile/domain/entities/online/recitation_draft.dart';
 import 'package:quran_mobile/features/online/assignments/screens/student_assignments_screen.dart';
 import 'package:quran_mobile/features/online/assignments/screens/teacher_assignments_screen.dart';
 import 'package:quran_mobile/features/online/auth/providers/app_mode_provider.dart';
 import 'package:quran_mobile/features/online/auth/providers/online_auth_provider.dart';
 import 'package:quran_mobile/features/online/auth/screens/online_onboarding_screen.dart';
 import 'package:quran_mobile/features/online/auth/screens/student_shell_screens.dart';
+import 'package:quran_mobile/features/online/recording/screens/student_recorder_screen.dart';
 import 'package:quran_mobile/features/online/relationships/screens/teacher_online_students_screen.dart';
+import 'package:quran_mobile/features/online/submissions/screens/student_submissions_screen.dart';
+import 'package:quran_mobile/features/online/submissions/screens/submission_summary_screen.dart';
 import 'package:quran_mobile/features/auth/screens/setup_screen.dart';
 import 'package:quran_mobile/features/onboarding/screens/onboarding_screen.dart';
 import 'package:quran_mobile/features/dashboard/screens/dashboard_screen.dart';
@@ -158,19 +162,30 @@ final goRouterProvider = Provider<GoRouter>((ref) {
               final args = state.extra is StudentRecordArgs
                   ? state.extra as StudentRecordArgs
                   : null;
-              return OnlineSectionPlaceholderScreen(
-                title: 'تسجيل التسميع',
-                subtitle: args?.portion?.portionLabelAr ?? 'اختر النطاق وابدأ التسجيل الصوتي.',
-              );
+              return StudentRecorderScreen(args: args);
             },
+          ),
+          GoRoute(
+            path: '/student/submit-summary',
+            name: 'studentSubmitSummary',
+            builder: (_, state) => SubmissionSummaryScreen(
+              draft: state.extra as RecitationDraft,
+            ),
           ),
           GoRoute(
             path: '/student/submissions',
             name: 'studentSubmissions',
-            builder: (_, __) => const OnlineSectionPlaceholderScreen(
-              title: 'تسميعاتي',
-              subtitle: 'سجل تسميعاتك الصوتية وتقييمات المعلم.',
-            ),
+            builder: (_, __) => const StudentSubmissionsScreen(),
+            routes: [
+              GoRoute(
+                path: ':id',
+                name: 'studentSubmissionDetail',
+                builder: (_, state) => OnlineSectionPlaceholderScreen(
+                  title: 'تفاصيل التقييم',
+                  subtitle: 'التسميع: ${state.pathParameters['id']}',
+                ),
+              ),
+            ],
           ),
           GoRoute(
             path: '/student/profile',

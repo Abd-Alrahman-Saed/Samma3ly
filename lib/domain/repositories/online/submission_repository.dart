@@ -25,6 +25,8 @@ class UploadInitiationResult {
 abstract interface class SubmissionRepository {
   Future<UploadInitiationResult> initiateUpload({
     required String clientSubmissionId,
+    required String teacherId,
+    required String linkId,
     required QuranPortion portion,
     required int expectedSizeBytes,
     required int durationSec,
