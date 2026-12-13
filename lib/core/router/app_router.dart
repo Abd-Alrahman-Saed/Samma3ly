@@ -1,7 +1,12 @@
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:quran_mobile/core/widgets/app_shell.dart';
+import 'package:quran_mobile/core/widgets/student_shell.dart';
 import 'package:quran_mobile/features/auth/providers/auth_provider.dart';
+import 'package:quran_mobile/features/online/auth/providers/app_mode_provider.dart';
+import 'package:quran_mobile/features/online/auth/providers/online_auth_provider.dart';
+import 'package:quran_mobile/features/online/auth/screens/online_onboarding_screen.dart';
+import 'package:quran_mobile/features/online/auth/screens/student_shell_screens.dart';
 import 'package:quran_mobile/features/auth/screens/setup_screen.dart';
 import 'package:quran_mobile/features/onboarding/screens/onboarding_screen.dart';
 import 'package:quran_mobile/features/dashboard/screens/dashboard_screen.dart';
@@ -28,20 +33,52 @@ import 'package:quran_mobile/features/settings/screens/settings_screen.dart';
 
 final goRouterProvider = Provider<GoRouter>((ref) {
   final isLoggedIn = ref.watch(isLoggedInProvider);
+  final onlineProfile = ref.watch(onlineProfileProvider);
+  final appMode = ref.watch(appModeProvider);
 
   return GoRouter(
     initialLocation: '/',
     redirect: (context, state) {
       final location = state.matchedLocation;
 
-      if (location == '/onboarding') return null;
-
-      if (location == '/setup') {
-        if (isLoggedIn) return '/';
+      if (location == '/onboarding' || location == '/online/onboarding') {
         return null;
       }
 
-      if (!isLoggedIn) return '/setup';
+      if (location.startsWith('/student')) {
+        if (onlineProfile == null || !onlineProfile.isStudent) {
+          return onlineProfile != null ? '/online/onboarding' : '/setup';
+        }
+        return null;
+      }
+
+      if (location == '/setup') {
+        if (isLoggedIn) return '/';
+        if (onlineProfile != null) {
+          if (!onlineProfile.hasAnyRole) return '/online/onboarding';
+          if (onlineProfile.isStudent && !onlineProfile.isTeacher) {
+            return '/student';
+          }
+        }
+        return null;
+      }
+
+      if (!isLoggedIn) {
+        if (onlineProfile != null && onlineProfile.isStudent && !onlineProfile.isTeacher) {
+          return '/student';
+        }
+        if (onlineProfile != null && !onlineProfile.hasAnyRole) {
+          return '/online/onboarding';
+        }
+        return '/setup';
+      }
+
+      if (location == '/' &&
+          appMode == AppMode.onlineStudent &&
+          onlineProfile != null &&
+          onlineProfile.isStudent) {
+        return '/student';
+      }
 
       return null;
     },
@@ -55,6 +92,75 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         path: '/onboarding',
         name: 'onboarding',
         builder: (_, state) => OnboardingScreen(nextRoute: state.uri.queryParameters['next'] ?? 'dashboard'),
+      ),
+      GoRoute(
+        path: '/online/onboarding',
+        name: 'onlineOnboarding',
+        builder: (_, __) => const OnlineOnboardingScreen(),
+      ),
+      GoRoute(
+        path: '/online/teacher/students',
+        name: 'onlineTeacherStudents',
+        builder: (_, __) => const OnlineSectionPlaceholderScreen(
+          title: 'طلاب التسميع الأونلاين',
+          subtitle: 'إدارة كود الدعوة وطلبات الانضمام والطلاب المرتبطين.',
+        ),
+      ),
+      GoRoute(
+        path: '/online/teacher/assignments',
+        name: 'onlineTeacherAssignments',
+        builder: (_, __) => const OnlineSectionPlaceholderScreen(
+          title: 'مهام التسميع الأونلاين',
+          subtitle: 'إنشاء ومتابعة مهام التسميع المسندة للطلاب.',
+        ),
+      ),
+      GoRoute(
+        path: '/online/teacher/inbox',
+        name: 'onlineTeacherInbox',
+        builder: (_, __) => const OnlineSectionPlaceholderScreen(
+          title: 'صندوق التسميع الأونلاين',
+          subtitle: 'التسميعات الصوتية الواردة بانتظار التقييم.',
+        ),
+      ),
+      GoRoute(
+        path: '/online/notifications',
+        name: 'onlineNotifications',
+        builder: (_, __) => const OnlineSectionPlaceholderScreen(
+          title: 'الإشعارات السحابية',
+          subtitle: 'جميع تنبيهات التسميع والارتباط والتقييم.',
+        ),
+      ),
+      ShellRoute(
+        builder: (_, state, child) =>
+            StudentShell(location: state.matchedLocation, child: child),
+        routes: [
+          GoRoute(
+            path: '/student',
+            name: 'studentHome',
+            builder: (_, __) => const StudentHomePlaceholderScreen(),
+          ),
+          GoRoute(
+            path: '/student/assignments',
+            name: 'studentAssignments',
+            builder: (_, __) => const OnlineSectionPlaceholderScreen(
+              title: 'المهام المطلوبة',
+              subtitle: 'مهام التسميع المسندة من معلمك.',
+            ),
+          ),
+          GoRoute(
+            path: '/student/submissions',
+            name: 'studentSubmissions',
+            builder: (_, __) => const OnlineSectionPlaceholderScreen(
+              title: 'تسميعاتي',
+              subtitle: 'سجل تسميعاتك الصوتية وتقييمات المعلم.',
+            ),
+          ),
+          GoRoute(
+            path: '/student/profile',
+            name: 'studentProfile',
+            builder: (_, __) => const StudentProfileScreen(),
+          ),
+        ],
       ),
       ShellRoute(
         builder: (_, state, child) => AppShell(location: state.matchedLocation, child: child),

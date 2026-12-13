@@ -32,4 +32,38 @@ class StudentDao extends DatabaseAccessor<AppDatabase> with _$StudentDaoMixin {
 
   Future<int> countWithCompletedSurah() =>
       (select(students)..where((t) => t.lastCompletedSurahId.isNotNull())).get().then((list) => list.length);
+
+  Future<Student?> findByCloudStudentId(String cloudStudentId) =>
+      (select(students)..where((t) => t.cloudStudentId.equals(cloudStudentId)))
+          .getSingleOrNull();
+
+  Future<List<Student>> listUnlinked() =>
+      (select(students)..where((t) => t.cloudStudentId.isNull())).get();
+
+  Future<void> linkCloudStudent({
+    required int localStudentId,
+    required String cloudStudentId,
+    required String cloudLinkId,
+  }) async {
+    await (update(students)..where((t) => t.id.equals(localStudentId))).write(
+      StudentsCompanion(
+        cloudStudentId: Value(cloudStudentId),
+        cloudLinkId: Value(cloudLinkId),
+      ),
+    );
+  }
+
+  Future<void> clearCloudLinkForLinkId(String cloudLinkId) async {
+    await (update(students)..where((t) => t.cloudLinkId.equals(cloudLinkId)))
+        .write(const StudentsCompanion(cloudLinkId: Value(null)));
+  }
+
+  Future<void> clearAllCloudLinks() async {
+    await update(students).write(
+      const StudentsCompanion(
+        cloudStudentId: Value(null),
+        cloudLinkId: Value(null),
+      ),
+    );
+  }
 }

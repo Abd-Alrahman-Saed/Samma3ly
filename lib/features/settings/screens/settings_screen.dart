@@ -11,6 +11,7 @@ import 'package:quran_mobile/core/widgets/confirm_dialog.dart';
 import 'package:quran_mobile/core/utils/date_utils.dart';
 import 'package:quran_mobile/features/auth/providers/auth_provider.dart';
 import 'package:quran_mobile/features/dashboard/providers/dashboard_provider.dart';
+import 'package:quran_mobile/features/online/auth/widgets/cloud_account_settings_section.dart';
 import 'package:quran_mobile/features/settings/providers/notification_settings_provider.dart';
 import 'package:quran_mobile/providers.dart';
 
@@ -58,6 +59,10 @@ class SettingsScreen extends ConsumerWidget {
             const _SectionLabel('الملف الشخصي'),
             const SizedBox(height: 8),
             _TeacherRow(fullName: user?.fullName ?? ''),
+            const SizedBox(height: 20),
+            const _SectionLabel('التسميع الأونلاين'),
+            const SizedBox(height: 8),
+            const CloudAccountSettingsSection(),
             const SizedBox(height: 20),
             const _SectionLabel('النسخ الاحتياطي'),
             const SizedBox(height: 8),

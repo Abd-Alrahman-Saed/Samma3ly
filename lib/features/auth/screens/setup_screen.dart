@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:quran_mobile/core/config/online_config.dart';
 import 'package:quran_mobile/core/icons/app_icons.dart';
 import 'package:quran_mobile/core/theme/app_colors.dart';
 import 'package:quran_mobile/core/widgets/app_form_field.dart';
 import 'package:quran_mobile/core/widgets/app_logo_mark.dart';
 import 'package:quran_mobile/core/widgets/app_snackbar.dart';
 import 'package:quran_mobile/features/auth/providers/auth_provider.dart';
+import 'package:quran_mobile/features/online/auth/providers/online_auth_provider.dart';
 
 /// شاشة الإعداد الأولي — تُعرض مرة واحدة فقط عند أول تشغيل للتطبيق. تطبيق
 /// شخصي لمعلّم واحد بلا كلمة مرور: الاسم فقط، ثم دخول مباشر بلا أي شاشة
@@ -85,6 +87,37 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
                           : const Text('ابدأ'),
                     ),
                   ),
+                  if (OnlineConfig.isConfigured) ...[
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton(
+                        onPressed: _isLoading
+                            ? null
+                            : () async {
+                                setState(() => _isLoading = true);
+                                try {
+                                  final profile = await ref
+                                      .read(onlineAuthProvider.notifier)
+                                      .signInWithGoogle();
+                                  if (!context.mounted) return;
+                                  if (!profile.hasAnyRole) {
+                                    context.go('/online/onboarding');
+                                  } else if (profile.isStudent && !profile.isTeacher) {
+                                    context.go('/student');
+                                  } else {
+                                    context.go('/');
+                                  }
+                                } catch (e) {
+                                  if (context.mounted) AppSnackbar.error(context, e);
+                                } finally {
+                                  if (mounted) setState(() => _isLoading = false);
+                                }
+                              },
+                        child: const Text('تسجيل الدخول بحساب جوجل (التسميع الأونلاين)'),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),

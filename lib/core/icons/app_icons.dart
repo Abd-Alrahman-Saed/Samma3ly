@@ -139,6 +139,9 @@ class AppIcons {
   static const stop = '<path d="M5 5h14v14H5z" fill="none" stroke="#000" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>';
   static const send = '<path d="M3 4l18 8-18 8 3-8zM6 12h15" fill="none" stroke="#000" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>';
   static const cloud = '<path d="M6 18a4.5 4.5 0 0 1-.4-9A6.5 6.5 0 0 1 18 8a5 5 0 0 1 0 10z" fill="none" stroke="#000" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>';
+  static const switchRole = '<path d="M7 7h11l-3-3M17 17H6l3 3" fill="none" stroke="#000" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>';
+  static const bell = '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0" fill="none" stroke="#000" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>';
+  static const inbox = '<path d="M4 13V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v7M4 13l2 7h12l2-7M4 13h5l1.5 2.5h3L15 13h5" fill="none" stroke="#000" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>';
 
   static const admin = person; // نفس أيقونة الشخص — شاشة الإعداد الأولي
 

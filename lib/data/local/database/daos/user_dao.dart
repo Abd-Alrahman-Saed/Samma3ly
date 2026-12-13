@@ -28,4 +28,16 @@ class UserDao extends DatabaseAccessor<AppDatabase> with _$UserDaoMixin {
 
   Future<int> countByRole(String role) =>
       (select(users)..where((t) => t.role.equals(role))).get().then((list) => list.length);
+
+  Future<void> setCloudUserId(int userId, String? cloudUserId) async {
+    await (update(users)..where((t) => t.id.equals(userId))).write(
+      UsersCompanion(cloudUserId: Value(cloudUserId)),
+    );
+  }
+
+  Future<void> clearCloudUserId(String cloudUserId) async {
+    await (update(users)..where((t) => t.cloudUserId.equals(cloudUserId))).write(
+      const UsersCompanion(cloudUserId: Value(null)),
+    );
+  }
 }

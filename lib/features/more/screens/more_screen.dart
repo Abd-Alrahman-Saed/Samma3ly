@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:quran_mobile/core/icons/app_icons.dart';
 import 'package:quran_mobile/core/theme/app_colors.dart';
+import 'package:quran_mobile/core/widgets/mode_switcher_bar.dart';
+import 'package:quran_mobile/features/online/auth/providers/online_auth_provider.dart';
 
 /// Item 3.7 (nav restructure) — the "المزيد" tab: everything that doesn't
 /// get one of the 4 primary tabs (اليوم/الحلقات/الطلاب/التقارير). None of
@@ -9,11 +12,13 @@ import 'package:quran_mobile/core/theme/app_colors.dart';
 /// routes; this just gives them a shared, always-reachable home in the
 /// nav instead of only being linked from wherever a Dashboard quick-link
 /// happened to point.
-class MoreScreen extends StatelessWidget {
+class MoreScreen extends ConsumerWidget {
   const MoreScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final profile = ref.watch(onlineProfileProvider);
+
     return Scaffold(
       body: SafeArea(
         child: ListView(
@@ -21,6 +26,36 @@ class MoreScreen extends StatelessWidget {
           children: [
             Text('المزيد', style: Theme.of(context).textTheme.headlineSmall),
             const SizedBox(height: 16),
+            if (profile != null) ...[
+              const ModeSwitcherBar(),
+              if (profile.hasDualRole) const SizedBox(height: 12),
+              if (profile.isTeacher) ...[
+                _MoreRow(
+                  icon: AppIcons.inbox,
+                  label: 'صندوق التسميع الأونلاين',
+                  onTap: () => context.push('/online/teacher/inbox'),
+                ),
+                const SizedBox(height: 8),
+                _MoreRow(
+                  icon: AppIcons.people,
+                  label: 'طلاب التسميع الأونلاين وكود الدعوة',
+                  onTap: () => context.push('/online/teacher/students'),
+                ),
+                const SizedBox(height: 8),
+                _MoreRow(
+                  icon: AppIcons.calendarCheck,
+                  label: 'مهام التسميع الأونلاين',
+                  onTap: () => context.push('/online/teacher/assignments'),
+                ),
+                const SizedBox(height: 8),
+              ],
+              _MoreRow(
+                icon: AppIcons.bell,
+                label: 'الإشعارات السحابية',
+                onTap: () => context.push('/online/notifications'),
+              ),
+              const SizedBox(height: 8),
+            ],
             _MoreRow(icon: AppIcons.calendarCheck, label: 'الجلسات', onTap: () => context.goNamed('sessionsList')),
             const SizedBox(height: 8),
             _MoreRow(icon: AppIcons.clock, label: 'الجداول', onTap: () => context.goNamed('schedulesList')),
