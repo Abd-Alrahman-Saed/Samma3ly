@@ -5,8 +5,8 @@
 - **Plan Version:** `1.0.0-approved` (`FROZEN`)
 - **Approved BRD Version:** `1.0.0-approved` (`FROZEN`)
 - **Approved Architecture Version:** Gate C Frozen + `v1.0.1` Review Errata (`2026-12-09`)
-- **Current Stage:** Phase 1 — CP-1 DONE locally
-- **Next Eligible Task:** Phase 2 T-011 and T-012.
+- **Current Stage:** Phase 3 — T-014 READY
+- **Next Eligible Task:** `T-014` Pure-Dart Online Domain Entities, Repo Contracts & `QuranPortionResolver`
 
 > **Cross-Session Rule:** Every coding agent MUST update this tracker when starting a task (`IN_PROGRESS`), encountering a blocker (`BLOCKED` with reason & unblock condition), or completing a task (`DONE` with objective verification evidence & commit SHA). Never mark a blocked or unverified task `DONE`.
 
@@ -62,10 +62,10 @@ Allowed Statuses: `PENDING`, `IN_PROGRESS`, `BLOCKED`, `IN_REVIEW`, `DONE`.
 | `T-009` | 1 | Automated `pgTAP` RLS, Storage & RPC Security Denial Suite | `T-008` | — | DONE | cf4e2bc, e0ffc10 | Local pgTAP 216/216 and two concurrent database tests PASS. |
 | `T-010` | 1 | Edge Fns: `initiate-upload`, `finalize-submission`, `get-audio-url` | `T-008` | `MAN-001` | DONE | bf6cedb, e0ffc10 | Local Deno 2/2 and 9 steps PASS. Direct PUT, signed TUS, replay denial, storage deletion, recovery, quotas, TTL and participant access. See Amendment 001. |
 | **`CP-1`** | **1** | **Phase 1 Schema & Security Review Checkpoint (`AC-027`)** | `T-005`–`T-010` | — | DONE | e0ffc10 | INDEPENDENT AI REVIEW PASS. Migration 25/25, Flutter 233/233, pgTAP 216/216, concurrency 2/2, Deno 2/2 with 9 steps. |
-| `T-011` | 2 | Edge Fn `lifecycle-action` (Withdraw, Terminate, Account Delete) | `T-010` | — | `PENDING` | — | — |
-| `T-012` | 2 | Edge Fn `dispatch-push` (FCM HTTP v1 Metadata-Only) | `T-010` | — | `PENDING` | — | — |
-| `T-013` | 2 | Edge Fn `retention-sweep`, `0007_pg_cron` & GH Actions Ops | `T-011`,`T-012` | — | `PENDING` | — | — |
-| **`CP-2`** | **2** | **Phase 2 Backend Lifecycle & Ops Review Checkpoint** | `T-011`–`T-013` | — | `PENDING` | — | — |
+| `T-011` | 2 | Edge Fn `lifecycle-action` (Withdraw, Terminate, Account Delete) | `T-010` | — | DONE | d52734e | Local pgTAP (`lifecycle_security_test.sql` 7/7) & Deno `lifecycle_action_test.ts` (7/7 steps: withdraw, interrupt-resume, concurrency, terminate, student/teacher account delete + physical blob deletion) PASS. |
+| `T-012` | 2 | Edge Fn `dispatch-push` (FCM HTTP v1 Metadata-Only) | `T-010` | — | DONE | 03cb9d5 | Local pgTAP (`dispatch_security_test.sql` 5/5) & Deno `dispatch_push_test.ts` (2/2: 12 event types, RS256 JWT, zero PII/URLs, conditional dead-token pruning, outage degradation) PASS. |
+| `T-013` | 2 | Edge Fn `retention-sweep`, `0007_pg_cron` & GH Actions Ops | `T-011`,`T-012` | — | DONE | ba8bc50, a9de845 | Local reset `0001`–`0010` PASS, pgTAP (`retention_security_test.sql` 10/10, total 238/238) PASS, Deno `retention_sweep_test.ts` (5/5 steps: auth, 14d/60d expiry, day 7/14/45 reminders + batching, orphans, 75% warning, partial failure retry) PASS, `ops-maintenance.yml` aligned with `DOG-001`/`MAN-010`. |
+| **`CP-2`** | **2** | **Phase 2 Backend Lifecycle & Ops Review Checkpoint** | `T-011`–`T-013` | — | DONE | a9de845 | INDEPENDENT AI REVIEW round 2 PASS (0 BLOCKER, 0 MAJOR). Reset `0001`–`0010` + parity PASS, pgTAP 238/238 PASS, Deno fmt/lint/check + 4 test suites PASS, `flutter analyze --no-pub` 0 issues. Hosted services/CI not verified. |
 | `T-014` | 3 | Pure-Dart Online Domain Entities, Repo Contracts & `QuranPortionResolver` | `T-005` | — | `PENDING` | — | — |
 | `T-015` | 3 | Fail-Safe Bootstrap, Google Sign-In v7, Guardian Consent & Delete UI | `T-011`,`T-014` | `MAN-011` | `PENDING` | — | — |
 | `T-016` | 3 | Dual-Role Mode Switcher, Isolated `StudentShell` & `AppRouter` | `T-015` | — | `PENDING` | — | — |
@@ -140,3 +140,6 @@ Allowed Statuses: `PENDING`, `IN_PROGRESS`, `BLOCKED`, `IN_REVIEW`, `DONE`.
 | 2026-12-13 | Codex | feat/online-recitation-phase-1 | T-009 | DONE | cf4e2bc, e0ffc10 Local pgTAP 216/216 and two concurrent database tests PASS. |
 | 2026-12-13 | Codex | feat/online-recitation-phase-1 | T-010 | DONE | bf6cedb, e0ffc10 Local Deno 2/2 and 9 steps PASS. Direct PUT, signed TUS, replay denial, storage deletion, recovery, quotas, TTL and participant access. See Amendment 001. |
 | 2026-12-13 | Codex | feat/online-recitation-phase-1 | CP-1 | DONE | OWNER-DELEGATED AUTONOMOUS DECISION. INDEPENDENT AI REVIEW passed on e0ffc10. Local reset 0001–0006 and row parity PASS, 18 forced RLS tables, 11 user RPCs and 4 service-only helpers. Flutter analysis clean, 25/25 migrations, 233/233 tests, Android debug APK PASS. pgTAP 216/216, concurrency 2/2, Deno 2/2 with 9 steps including 7 MiB signed TUS and HEAD resume. [Amendment 001](AMENDMENT_001_UPLOAD.md) applies to FR-030 and T-022. Hosted CI, hosted services, iOS and physical devices not verified. |
+| 2026-12-13 | Codex | feat/online-recitation-phase-2 | T-011 | IN_PROGRESS | — Lifecycle and physical deletion. |
+| 2026-12-13 | Codex | feat/online-recitation-phase-2 | T-012 | IN_PROGRESS | — Metadata-only dispatch alongside T-011. |
+| 2026-12-13 | Antigravity | feat/online-recitation-phase-2 | T-011, T-012, T-013, CP-2 | DONE | OWNER-DELEGATED AUTONOMOUS DECISION. Committed T-011 (`d52734e`), T-012 (`03cb9d5`), T-013 (`ba8bc50`) and CP-2 review remediation (`a9de845`). INDEPENDENT AI REVIEW round 2 PASS (0 BLOCKER, 0 MAJOR; 1 non-blocking MINOR-1 tracked for upload retry). Local reset `0001`–`0010` + parity PASS, pgTAP 238/238 PASS, Deno fmt/lint/check + all 4 Edge Function suites PASS, `flutter analyze --no-pub` clean. Hosted CI/services/devices not verified. Next eligible task: `T-014` (Phase 3). |
