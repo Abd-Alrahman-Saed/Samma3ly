@@ -1,0 +1,113 @@
+name: Ops Maintenance (Keep-Alive, Retention Fallback & Encrypted DB Backup)
+
+on:
+  schedule:
+    # Daily 03:30 UTC: retention-sweep fallback & Supabase Free inactivity keep-alive
+    - cron: '30 3 * * *'
+    # Weekly Sunday 04:00 UTC: encrypted logical pg_dump backup
+    - cron: '0 4 * * 0'
+  workflow_dispatch:
+    inputs:
+      run_backup:
+        description: 'Also run encrypted logical PostgreSQL backup'
+        required: false
+        default: 'false'
+        type: choice
+        options:
+          - 'false'
+          - 'true'
+
+permissions:
+  contents: read
+
+jobs:
+  daily-retention-keepalive:
+    name: Daily Retention Sweep & Keep-Alive
+    runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.event.schedule == '30 3 * * *'
+    steps:
+      - name: Verify required secrets are configured
+        env:
+          SUPABASE_PROJECT_URL: ${{ secrets.SUPABASE_PROJECT_URL }}
+          CRON_SHARED_SECRET: ${{ secrets.CRON_SHARED_SECRET }}
+        run: |
+          if [ -z "$SUPABASE_PROJECT_URL" ] || [ -z "$CRON_SHARED_SECRET" ]; then
+            echo "Required secrets SUPABASE_PROJECT_URL / CRON_SHARED_SECRET are not configured."
+            exit 1
+          fi
+
+      - name: Invoke retention-sweep Edge Function
+        env:
+          SUPABASE_PROJECT_URL: ${{ secrets.SUPABASE_PROJECT_URL }}
+          CRON_SHARED_SECRET: ${{ secrets.CRON_SHARED_SECRET }}
+        run: |
+          set -euo pipefail
+          ENDPOINT="${SUPABASE_PROJECT_URL%/}/functions/v1/retention-sweep"
+          HTTP_CODE=$(curl -sS -o /tmp/sweep_response.json -w "%{http_code}" \
+            -X POST "$ENDPOINT" \
+            -H "Content-Type: application/json" \
+            -H "X-Cron-Secret: ${CRON_SHARED_SECRET}" \
+            -d '{}')
+          echo "HTTP status: ${HTTP_CODE}"
+          cat /tmp/sweep_response.json
+          echo ""
+          if [ "$HTTP_CODE" -ne 200 ]; then
+            exit 1
+          fi
+
+  weekly-encrypted-backup:
+    name: Weekly Encrypted Logical pg_dump Backup
+    runs-on: ubuntu-latest
+    if: >-
+      (github.event_name == 'schedule' && github.event.schedule == '0 4 * * 0') ||
+      (github.event_name == 'workflow_dispatch' && inputs.run_backup == 'true')
+    steps:
+      - name: Verify backup secrets are configured
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ] || [ -z "$BACKUP_ENCRYPTION_KEY" ]; then
+            echo "Required secrets SUPABASE_DB_URL / BACKUP_ENCRYPTION_KEY are not configured."
+            exit 1
+          fi
+
+      - name: Install PostgreSQL 15 client tools
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-15 openssl
+
+      - name: Run pg_dump and encrypt with AES-256-CBC PBKDF2
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
+        run: |
+          set -euo pipefail
+          STAMP=$(date -u +"%Y%m%dT%H%M%SZ")
+          OUT_FILE="samma3ly-db-backup-${STAMP}.dump.enc"
+          pg_dump "$SUPABASE_DB_URL" \
+            --format=custom \
+            --no-owner \
+            --no-acl \
+            | openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt \
+              -pass env:BACKUP_ENCRYPTION_KEY \
+              -out "$OUT_FILE"
+          if [ ! -s "$OUT_FILE" ]; then
+            echo "Encrypted backup file is empty."
+            exit 1
+          fi
+          sha256sum "$OUT_FILE" > "${OUT_FILE}.sha256"
+          echo "BACKUP_FILE=${OUT_FILE}" >> "$GITHUB_ENV"
+
+      - name: Upload encrypted backup artifact (30d retention)
+        uses: actions/upload-artifact@v4
+        with:
+          name: samma3ly-db-backup-${{ github.run_id }}
+          path: |
+            ${{ env.BACKUP_FILE }}
+            ${{ env.BACKUP_FILE }}.sha256
+          retention-days: 30
+          if-no-files-found: error
