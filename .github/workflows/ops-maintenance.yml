@@ -32,9 +32,10 @@ jobs:
         env:
           SUPABASE_PROJECT_URL: ${{ secrets.SUPABASE_PROJECT_URL }}
           CRON_SHARED_SECRET: ${{ secrets.CRON_SHARED_SECRET }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
-          if [ -z "$SUPABASE_PROJECT_URL" ] || [ -z "$CRON_SHARED_SECRET" ]; then
-            echo "Required secrets SUPABASE_PROJECT_URL / CRON_SHARED_SECRET are not configured."
+          if [ -z "$SUPABASE_PROJECT_URL" ] || [ -z "$CRON_SHARED_SECRET" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "Required secrets SUPABASE_PROJECT_URL / CRON_SHARED_SECRET / SUPABASE_ANON_KEY are not configured."
             exit 1
           fi
 
@@ -42,12 +43,14 @@ jobs:
         env:
           SUPABASE_PROJECT_URL: ${{ secrets.SUPABASE_PROJECT_URL }}
           CRON_SHARED_SECRET: ${{ secrets.CRON_SHARED_SECRET }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
           set -euo pipefail
           ENDPOINT="${SUPABASE_PROJECT_URL%/}/functions/v1/retention-sweep"
           HTTP_CODE=$(curl -sS -o /tmp/sweep_response.json -w "%{http_code}" \
             -X POST "$ENDPOINT" \
             -H "Content-Type: application/json" \
+            -H "apikey: ${SUPABASE_ANON_KEY}" \
             -H "X-Cron-Secret: ${CRON_SHARED_SECRET}" \
             -d '{}')
           echo "HTTP status: ${HTTP_CODE}"
