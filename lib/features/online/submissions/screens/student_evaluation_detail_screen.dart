@@ -32,6 +32,8 @@ class _StudentEvaluationDetailScreenState
   RecitationSubmission? _submission;
   RecitationEvaluation? _evaluation;
   String? _cachedAudioPath;
+  bool _audioLoading = false;
+  String? _audioErrorAr;
   AudioPlaybackState _playback = const AudioPlaybackState();
   bool _loading = true;
   String? _errorAr;
@@ -71,33 +73,67 @@ class _StudentEvaluationDetailScreenState
           .read(evaluationRepositoryProvider)
           .getEvaluationForSubmission(widget.submissionId);
 
-      String? audioPath;
-      final profile = ref.read(onlineProfileProvider);
-      if (profile != null && sub.isAudioAvailable) {
-        try {
-          audioPath = await ref
-              .read(audioCacheRepositoryProvider)
-              .getOrDownloadAudio(
-                ownerCloudUserId: profile.id,
-                submissionId: sub.id,
-                activePlaybackSubmissionId: sub.id,
-              );
-          await ref.read(audioPlayerGatewayProvider).loadFile(audioPath);
-        } catch (_) {}
-      }
-
       if (!mounted) return;
       setState(() {
         _submission = sub;
         _evaluation = eval != null && eval.isPublished ? eval : null;
-        _cachedAudioPath = audioPath;
+        _cachedAudioPath = null;
+        _audioErrorAr = null;
         _loading = false;
       });
+      if (sub.isAudioAvailable) {
+        await _loadAudio(sub);
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _errorAr = e is AppError ? e.message : 'تعذر تحميل التقييم.';
         _loading = false;
+      });
+    }
+  }
+
+  Future<void> _loadAudio(RecitationSubmission sub) async {
+    final ownerId = ref.read(onlineProfileProvider)?.id ??
+        ref.read(cloudAuthRepositoryProvider).currentUserId;
+    if (ownerId == null || ownerId.isEmpty) {
+      if (mounted) {
+        setState(() {
+          _audioLoading = false;
+          _audioErrorAr = 'تعذر التحقق من جلسة الحساب لتحميل التسجيل الصوتي.';
+        });
+      }
+      return;
+    }
+    if (mounted) {
+      setState(() {
+        _audioLoading = true;
+        _audioErrorAr = null;
+      });
+    }
+    try {
+      final audioPath = await ref
+          .read(audioCacheRepositoryProvider)
+          .getOrDownloadAudio(
+            ownerCloudUserId: ownerId,
+            submissionId: sub.id,
+            activePlaybackSubmissionId: sub.id,
+          );
+      await ref.read(audioPlayerGatewayProvider).loadFile(audioPath);
+      if (!mounted) return;
+      setState(() {
+        _cachedAudioPath = audioPath;
+        _audioLoading = false;
+        _audioErrorAr = null;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _cachedAudioPath = null;
+        _audioLoading = false;
+        _audioErrorAr = e is AppError
+            ? e.message
+            : 'تعذر تحميل التسجيل الصوتي. تحقق من الاتصال وحاول مجدداً.';
       });
     }
   }
@@ -165,7 +201,26 @@ class _StudentEvaluationDetailScreenState
                             color: AppColors.textSecondary,
                           ),
                         ),
-                        if (_cachedAudioPath != null) ...[
+                        if (_audioLoading) ...[
+                          const SizedBox(height: 10),
+                          const Card(
+                            child: Padding(
+                              padding: EdgeInsets.all(14),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(strokeWidth: 2),
+                                  ),
+                                  SizedBox(width: 12),
+                                  Text('جاري تحميل التسجيل الصوتي...'),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ] else if (_cachedAudioPath != null) ...[
                           const SizedBox(height: 10),
                           Card(
                             child: Padding(
@@ -205,6 +260,31 @@ class _StudentEvaluationDetailScreenState
                                           .read(audioPlayerGatewayProvider)
                                           .seek(Duration(milliseconds: ms.round())),
                                     ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ] else if (_audioErrorAr != null) ...[
+                          const SizedBox(height: 10),
+                          Card(
+                            child: Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Text(
+                                    _audioErrorAr!,
+                                    style: const TextStyle(
+                                      color: AppColors.error,
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  OutlinedButton.icon(
+                                    onPressed: () => _loadAudio(sub),
+                                    icon: const Icon(Icons.refresh),
+                                    label: const Text('إعادة تحميل التسجيل الصوتي'),
                                   ),
                                 ],
                               ),
@@ -289,19 +369,19 @@ class _StudentEvaluationDetailScreenState
                       ],
                       if (eval.needsRepeat && sub != null) ...[
                         const SizedBox(height: 16),
-                        SizedBox(
-                          height: 48,
-                          child: ElevatedButton(
-                            onPressed: () => context.push(
-                              '/student/record',
-                              extra: StudentRecordArgs(
-                                portion: sub.portion,
-                                assignmentId: sub.assignmentId,
-                                parentSubmissionId: sub.id,
-                              ),
-                            ),
-                            child: const Text('إعادة التسميع'),
+                        ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            minimumSize: const Size(double.infinity, 54),
                           ),
+                          onPressed: () => context.push(
+                            '/student/record',
+                            extra: StudentRecordArgs(
+                              portion: sub.portion,
+                              assignmentId: sub.assignmentId,
+                              parentSubmissionId: sub.id,
+                            ),
+                          ),
+                          child: const Text('إعادة التسميع'),
                         ),
                       ],
                     ],

@@ -52,6 +52,8 @@ class _TeacherEvaluationScreenState
   String? _outcome;
   List<TimestampNote> _notes = [];
   String? _cachedAudioPath;
+  bool _audioLoading = false;
+  String? _audioErrorAr;
   AudioPlaybackState _playback = const AudioPlaybackState();
   bool _loading = true;
   bool _saving = false;
@@ -97,28 +99,12 @@ class _TeacherEvaluationScreenState
           .read(evaluationRepositoryProvider)
           .getEvaluationForSubmission(widget.submissionId);
 
-      String? audioPath;
-      final profile = ref.read(onlineProfileProvider);
-      if (profile != null && sub.isAudioAvailable) {
-        try {
-          audioPath = await ref
-              .read(audioCacheRepositoryProvider)
-              .getOrDownloadAudio(
-                ownerCloudUserId: profile.id,
-                submissionId: sub.id,
-                activePlaybackSubmissionId: sub.id,
-              );
-          await ref.read(audioPlayerGatewayProvider).loadFile(audioPath);
-        } catch (_) {
-          // Keep evaluation UI usable even if audio fails/expires.
-        }
-      }
-
       if (!mounted) return;
       setState(() {
         _submission = sub;
         _evaluation = eval;
-        _cachedAudioPath = audioPath;
+        _cachedAudioPath = null;
+        _audioErrorAr = null;
         _outcome = eval?.recitationOutcome;
         _notes = List.of(eval?.timestampNotes ?? const []);
         _generalNotesCtrl.text = eval?.generalNotes ?? '';
@@ -128,11 +114,59 @@ class _TeacherEvaluationScreenState
         _accuracyCtrl.text = eval?.accuracyScore?.toString() ?? '';
         _loading = false;
       });
+      if (sub.isAudioAvailable) {
+        await _loadAudio(sub);
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _errorAr = e is AppError ? e.message : 'تعذر تحميل بيانات التقييم.';
         _loading = false;
+      });
+    }
+  }
+
+  Future<void> _loadAudio(RecitationSubmission sub) async {
+    final ownerId = ref.read(onlineProfileProvider)?.id ??
+        ref.read(cloudAuthRepositoryProvider).currentUserId;
+    if (ownerId == null || ownerId.isEmpty) {
+      if (mounted) {
+        setState(() {
+          _audioLoading = false;
+          _audioErrorAr = 'تعذر التحقق من جلسة الحساب لتحميل التسجيل الصوتي.';
+        });
+      }
+      return;
+    }
+    if (mounted) {
+      setState(() {
+        _audioLoading = true;
+        _audioErrorAr = null;
+      });
+    }
+    try {
+      final audioPath = await ref
+          .read(audioCacheRepositoryProvider)
+          .getOrDownloadAudio(
+            ownerCloudUserId: ownerId,
+            submissionId: sub.id,
+            activePlaybackSubmissionId: sub.id,
+          );
+      await ref.read(audioPlayerGatewayProvider).loadFile(audioPath);
+      if (!mounted) return;
+      setState(() {
+        _cachedAudioPath = audioPath;
+        _audioLoading = false;
+        _audioErrorAr = null;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _cachedAudioPath = null;
+        _audioLoading = false;
+        _audioErrorAr = e is AppError
+            ? e.message
+            : 'تعذر تحميل التسجيل الصوتي. تحقق من الاتصال وحاول مجدداً.';
       });
     }
   }
@@ -177,28 +211,35 @@ class _TeacherEvaluationScreenState
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDlg) => AlertDialog(
           title: Text('ملاحظة عند ${_fmtMs(posMs)}'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Wrap(
-                spacing: 6,
-                children: [
-                  for (final c in _categories)
-                    ChoiceChip(
-                      label: Text(c),
-                      selected: category == c,
-                      onSelected: (_) => setDlg(() => category = c),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: textCtrl,
-                maxLines: 2,
-                maxLength: 500,
-                decoration: const InputDecoration(labelText: 'نص الملاحظة'),
-              ),
-            ],
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Wrap(
+                  spacing: 6,
+                  children: [
+                    for (final c in _categories)
+                      ChoiceChip(
+                        label: Text(c),
+                        selected: category == c,
+                        onSelected: (_) => setDlg(() => category = c),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: textCtrl,
+                  minLines: 2,
+                  maxLines: null,
+                  keyboardType: TextInputType.multiline,
+                  maxLength: 500,
+                  decoration: const InputDecoration(
+                    labelText: 'نص الملاحظة',
+                    alignLabelWithHint: true,
+                  ),
+                ),
+              ],
+            ),
           ),
           actions: [
             TextButton(
@@ -499,8 +540,63 @@ class _TeacherEvaluationScreenState
                           ),
                         ),
                       ),
+                    if (sub != null &&
+                        sub.studentNotes != null &&
+                        sub.studentNotes!.trim().isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'ملاحظات الطالب',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 13,
+                                  color: AppColors.primary,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(sub.studentNotes!.trim()),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 12),
-                    if (_cachedAudioPath != null)
+                    if (sub != null && !sub.isAudioAvailable)
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFEF3C7),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Text(
+                          'انتهت صلاحية التسجيل الصوتي — يمكنك متابعة التقييم النصي.',
+                          style: TextStyle(fontFamily: 'Cairo', fontSize: 13),
+                        ),
+                      )
+                    else if (_audioLoading)
+                      const Card(
+                        child: Padding(
+                          padding: EdgeInsets.all(16),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              ),
+                              SizedBox(width: 12),
+                              Text('جاري تحميل التسجيل الصوتي...'),
+                            ],
+                          ),
+                        ),
+                      )
+                    else if (_cachedAudioPath != null)
                       Card(
                         child: Padding(
                           padding: const EdgeInsets.all(12),
@@ -577,12 +673,64 @@ class _TeacherEvaluationScreenState
                                     .read(audioPlayerGatewayProvider)
                                     .seek(Duration(milliseconds: ms.round())),
                               ),
+                              Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 12),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text(
+                                      _fmtMs(_playback.position.inMilliseconds),
+                                      style: const TextStyle(
+                                        fontSize: 11.5,
+                                        color: AppColors.textSecondary,
+                                      ),
+                                    ),
+                                    Text(
+                                      _fmtMs(
+                                        _playback.duration.inMilliseconds > 0
+                                            ? _playback.duration.inMilliseconds
+                                            : (sub?.audioDurationSec ?? 0) * 1000,
+                                      ),
+                                      style: const TextStyle(
+                                        fontSize: 11.5,
+                                        color: AppColors.textSecondary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 8),
                               ElevatedButton.icon(
                                 onPressed: _addTimestampNote,
                                 icon: const Icon(Icons.add_comment_outlined),
                                 label: const Text(
                                   'إضافة ملاحظة عند اللحظة الحالية',
                                 ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                    else if (sub != null)
+                      Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Text(
+                                _audioErrorAr ??
+                                    'تعذر تحميل التسجيل الصوتي حالياً.',
+                                style: const TextStyle(
+                                  color: AppColors.error,
+                                  fontSize: 13,
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              OutlinedButton.icon(
+                                onPressed: () => _loadAudio(sub),
+                                icon: const Icon(Icons.refresh),
+                                label: const Text('إعادة تحميل التسجيل الصوتي'),
                               ),
                             ],
                           ),
@@ -691,10 +839,13 @@ class _TeacherEvaluationScreenState
                     const SizedBox(height: 12),
                     TextField(
                       controller: _generalNotesCtrl,
-                      maxLines: 3,
+                      minLines: 3,
+                      maxLines: null,
+                      keyboardType: TextInputType.multiline,
                       maxLength: 2000,
                       decoration: const InputDecoration(
                         labelText: 'ملاحظات عامة للطالب (اختياري)',
+                        alignLabelWithHint: true,
                       ),
                     ),
                     const SizedBox(height: 16),

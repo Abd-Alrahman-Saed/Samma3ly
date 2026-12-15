@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../domain/entities/online/quran_portion.dart';
 import '../../../../domain/entities/online/recitation_assignment.dart';
+import '../../../../domain/entities/online/recitation_draft.dart';
 import '../../../../online_providers.dart';
 
 class StudentRecordArgs {
@@ -11,11 +12,13 @@ class StudentRecordArgs {
     this.portion,
     this.assignmentId,
     this.parentSubmissionId,
+    this.draft,
   });
 
   final QuranPortion? portion;
   final String? assignmentId;
   final String? parentSubmissionId;
+  final RecitationDraft? draft;
 }
 
 final studentAssignmentsProvider =
