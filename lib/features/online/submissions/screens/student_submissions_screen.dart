@@ -204,12 +204,24 @@ class _StudentSubmissionsScreenState
                     for (final d in _drafts)
                       Card(
                         child: ListTile(
+                          onTap: () async {
+                            await context.push(
+                              '/student/record',
+                              extra: StudentRecordArgs(
+                                draft: d,
+                                portion: d.portion,
+                                assignmentId: d.assignmentId,
+                                parentSubmissionId: d.parentSubmissionId,
+                              ),
+                            );
+                            if (mounted) _loadInitial();
+                          },
                           title: Text(d.portion.portionLabelAr),
                           subtitle: Text(
                             d.syncStatus == DraftSyncStatus.uploadFailed
                                 ? (d.lastError ??
-                                    'فشل الإرسال — اضغط لإعادة المحاولة')
-                                : 'مسودة محلية (${d.audioDurationSec} ث)',
+                                    'فشل الإرسال — اضغط للفتح أو إعادة المحاولة')
+                                : 'مسودة محلية (${d.audioDurationSec} ث) — اضغط للفتح والتعديل',
                           ),
                           trailing: Row(
                             mainAxisSize: MainAxisSize.min,

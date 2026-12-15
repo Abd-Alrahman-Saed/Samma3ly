@@ -30,6 +30,8 @@ class MoreScreen extends StatelessWidget {
             Text('المزيد', style: Theme.of(context).textTheme.headlineSmall),
             const SizedBox(height: 16),
             if (hasScope) const _OnlineMoreSection(),
+            _MoreRow(icon: AppIcons.people, label: 'الحلقات', onTap: () => context.goNamed('groupsList')),
+            const SizedBox(height: 8),
             _MoreRow(icon: AppIcons.calendarCheck, label: 'الجلسات', onTap: () => context.goNamed('sessionsList')),
             const SizedBox(height: 8),
             _MoreRow(icon: AppIcons.clock, label: 'الجداول', onTap: () => context.goNamed('schedulesList')),

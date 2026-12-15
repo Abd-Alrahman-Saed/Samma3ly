@@ -63,7 +63,13 @@ class _QuranPortionPickerState extends State<QuranPortionPicker> {
     });
   }
 
-  String _surahLabel(int id) => widget.surahNames[id] ?? 'سورة $id';
+  String _surahLabel(int id) {
+    final override = widget.surahNames[id]?.trim();
+    if (override != null && override.isNotEmpty) {
+      return override.startsWith('سورة ') ? override : 'سورة $override';
+    }
+    return QuranUtils.getSurahLabel(id);
+  }
 
   void _recompute({bool notify = true}) {
     try {

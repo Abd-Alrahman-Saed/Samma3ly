@@ -10,6 +10,7 @@ _OnlineProfile _$OnlineProfileFromJson(Map<String, dynamic> json) =>
     _OnlineProfile(
       id: json['id'] as String,
       displayName: json['displayName'] as String,
+      phone: json['phone'] as String?,
       isTeacher: json['isTeacher'] as bool? ?? false,
       isStudent: json['isStudent'] as bool? ?? false,
       isOperator: json['isOperator'] as bool? ?? false,
@@ -29,6 +30,7 @@ Map<String, dynamic> _$OnlineProfileToJson(_OnlineProfile instance) =>
     <String, dynamic>{
       'id': instance.id,
       'displayName': instance.displayName,
+      'phone': instance.phone,
       'isTeacher': instance.isTeacher,
       'isStudent': instance.isStudent,
       'isOperator': instance.isOperator,

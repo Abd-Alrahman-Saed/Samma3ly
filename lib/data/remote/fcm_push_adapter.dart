@@ -135,14 +135,18 @@ class FcmPushAdapter {
     required OnlineNotificationRepository notificationRepo,
     PushMessagingGateway? gateway,
     ForegroundPushDisplay? foregroundDisplay,
+    Future<void> Function()? localPermissionRequester,
   })  : _repo = notificationRepo,
         _gateway = gateway ?? FirebasePushMessagingGateway(),
         _foregroundDisplay = foregroundDisplay ??
-            NotificationService.instance.showOnlinePushNotification;
+            NotificationService.instance.showOnlinePushNotification,
+        _localPermissionRequester = localPermissionRequester ??
+            NotificationService.instance.requestPermissions;
 
   final OnlineNotificationRepository _repo;
   final PushMessagingGateway _gateway;
   final ForegroundPushDisplay _foregroundDisplay;
+  final Future<void> Function() _localPermissionRequester;
 
   bool _initialized = false;
   bool _enabled = false;
@@ -240,6 +244,9 @@ class FcmPushAdapter {
     if (!_enabled) return;
 
     try {
+      try {
+        await _localPermissionRequester();
+      } catch (_) {}
       await _gateway.requestPermission();
       final token = await _gateway.getToken();
       if (token != null && token.trim().isNotEmpty) {

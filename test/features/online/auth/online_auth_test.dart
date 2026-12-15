@@ -79,11 +79,13 @@ class FakeCloudAuthRepository implements CloudAuthRepository {
   @override
   Future<OnlineProfile> updateProfile({
     String? displayName,
+    String? phone,
     bool? isTeacher,
     bool? isStudent,
   }) async {
     profile = profile!.copyWith(
       displayName: displayName ?? profile!.displayName,
+      phone: phone ?? profile!.phone,
       isTeacher: isTeacher ?? profile!.isTeacher,
       isStudent: isStudent ?? profile!.isStudent,
     );

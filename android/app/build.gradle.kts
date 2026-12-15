@@ -32,6 +32,7 @@ android {
         // حقيقي، وإلا اعتبره أندرويد تطبيقاً مختلفاً تماماً (يفرض حذف
         // النسخة القديمة يدوياً، فتُفقَد بيانات المستخدم المحلية).
         applicationId = "com.samma3ly.app"
+        manifestPlaceholders["appLabel"] = "سمَّعلي"
         minSdk = maxOf(flutter.minSdkVersion, 23)
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
@@ -53,6 +54,10 @@ android {
     }
 
     buildTypes {
+        debug {
+            applicationIdSuffix = ".debug"
+            manifestPlaceholders["appLabel"] = "سمَّعلي Debug"
+        }
         release {
             // مفتاح توقيع ثابت (android/key.properties، غير متتبَّع في
             // Git) — لازم يكون نفسه في كل نسخة تُنشَر مستقبلاً، وإلا رفض
@@ -82,4 +87,16 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+}
+
+// Allow debug builds with `.debug` applicationIdSuffix to compile even when
+// google-services.json only registers the release package name (`com.samma3ly.app`).
+tasks.configureEach {
+    if (name == "processDebugGoogleServices") {
+        val gsFile = file("google-services.json")
+        val hasDebugClient = gsFile.exists() && gsFile.readText().contains("com.samma3ly.app.debug")
+        if (!hasDebugClient) {
+            enabled = false
+        }
+    }
 }

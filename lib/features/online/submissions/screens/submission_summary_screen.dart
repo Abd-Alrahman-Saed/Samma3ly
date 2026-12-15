@@ -147,12 +147,12 @@ class _SubmissionSummaryScreenState
                 ),
                 const SizedBox(height: 12),
               ],
-              SizedBox(
-                height: 48,
-                child: ElevatedButton(
-                  onPressed: _submit,
-                  child: Text(_error != null ? 'إعادة المحاولة' : 'إرسال التسميع الآن'),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  minimumSize: const Size(double.infinity, 54),
                 ),
+                onPressed: _submit,
+                child: Text(_error != null ? 'إعادة المحاولة' : 'إرسال التسميع الآن'),
               ),
             ],
           ],

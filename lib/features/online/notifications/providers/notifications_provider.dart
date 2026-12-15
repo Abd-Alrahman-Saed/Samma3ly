@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/services/notification_service.dart';
 import '../../../../domain/entities/online/online_notification.dart';
 import '../../../../domain/repositories/online/online_notification_repository.dart';
 import '../../../../online_providers.dart';
 import '../../assignments/screens/student_assignments_screen.dart';
 import '../../assignments/screens/teacher_assignments_screen.dart';
 import '../../relationships/providers/relationship_provider.dart';
+import '../notification_deep_link.dart';
 
 /// Incremented whenever a Realtime notification signals new/updated teacher
 /// inbox activity (`submission_received`, `pending_review_reminder`, `relationship_ended`).
@@ -237,8 +239,17 @@ final notificationsProvider =
   final repo = ref.watch(onlineNotificationRepositoryProvider);
   final notifier = NotificationsNotifier(
     repo,
-    onIncomingEvent: (incoming) =>
-        invalidateOnlineProvidersForNotification(ref, incoming),
+    onIncomingEvent: (incoming) {
+      invalidateOnlineProvidersForNotification(ref, incoming);
+      unawaited(
+        NotificationService.instance.showOnlinePushNotification(
+          dedupeKey: incoming.id,
+          title: incoming.titleAr,
+          body: incoming.bodyAr,
+          routePayload: NotificationDeepLink.routeForNotification(incoming),
+        ),
+      );
+    },
   );
   final profile = ref.watch(onlineProfileProvider);
   if (profile != null) {

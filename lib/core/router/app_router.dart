@@ -44,7 +44,9 @@ import 'package:quran_mobile/features/settings/screens/settings_screen.dart';
 
 final goRouterProvider = Provider<GoRouter>((ref) {
   final isLoggedIn = ref.watch(isLoggedInProvider);
-  final onlineProfile = ref.watch(onlineProfileProvider);
+  final onlineAuthAsync = ref.watch(onlineAuthProvider);
+  final onlineProfile = onlineAuthAsync.valueOrNull;
+  final isOnlineHydrating = onlineAuthAsync.isLoading;
   final appMode = ref.watch(appModeProvider);
 
   return GoRouter(
@@ -56,7 +58,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         return null;
       }
 
-      if (location.startsWith('/student')) {
+      if (location == '/student' || location.startsWith('/student/')) {
         if (onlineProfile == null || !onlineProfile.isStudent) {
           return onlineProfile != null ? '/online/onboarding' : '/setup';
         }
@@ -65,6 +67,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
 
       if (location.startsWith('/online/teacher')) {
         if (onlineProfile == null) {
+          if (isOnlineHydrating) return null;
           return isLoggedIn ? '/settings' : '/setup';
         }
         if (!onlineProfile.isTeacher) {
@@ -75,6 +78,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
 
       if (location == '/online/notifications') {
         if (onlineProfile == null) {
+          if (isOnlineHydrating) return null;
           return isLoggedIn ? '/settings' : '/setup';
         }
         return null;
@@ -142,11 +146,6 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         path: '/online/teacher/assignments',
         name: 'onlineTeacherAssignments',
         builder: (_, __) => const TeacherAssignmentsScreen(),
-      ),
-      GoRoute(
-        path: '/online/teacher/inbox',
-        name: 'onlineTeacherInbox',
-        builder: (_, __) => const TeacherInboxScreen(),
       ),
       GoRoute(
         path: '/online/teacher/submissions/:id',
@@ -232,6 +231,11 @@ final goRouterProvider = Provider<GoRouter>((ref) {
             path: '/',
             name: 'dashboard',
             builder: (_, __) => const DashboardScreen(),
+          ),
+          GoRoute(
+            path: '/online/teacher/inbox',
+            name: 'onlineTeacherInbox',
+            builder: (_, __) => const TeacherInboxScreen(),
           ),
           GoRoute(
             path: '/students',

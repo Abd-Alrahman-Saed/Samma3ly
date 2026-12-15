@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../../domain/entities/online/teacher_student_link.dart';
 import '../../../../online_providers.dart';
+import '../../../../providers.dart';
 import '../providers/relationship_provider.dart';
 
 class TeacherOnlineStudentsScreen extends ConsumerStatefulWidget {
@@ -343,8 +345,22 @@ class _TeacherOnlineStudentsScreenState
                 for (final link in data.activeLinks)
                   Card(
                     child: ListTile(
+                      onTap: () async {
+                        final local = await ref
+                            .read(studentDaoProvider)
+                            .findByCloudStudentId(link.studentId);
+                        if (!context.mounted) return;
+                        if (local != null) {
+                          context.push('/students/${local.id}');
+                        } else {
+                          AppSnackbar.error(
+                            context,
+                            'لا يوجد ملف محلي مرتبط بهذا الطالب حالياً.',
+                          );
+                        }
+                      },
                       title: Text(link.studentDisplayName ?? 'طالب'),
-                      subtitle: const Text('ارتباط نشط'),
+                      subtitle: const Text('ارتباط نشط — اضغط لعرض ملف الطالب'),
                       trailing: TextButton(
                         onPressed: _busy ? null : () => _terminateLink(link),
                         style: TextButton.styleFrom(

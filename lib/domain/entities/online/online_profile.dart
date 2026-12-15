@@ -8,6 +8,7 @@ abstract class OnlineProfile with _$OnlineProfile {
   const factory OnlineProfile({
     required String id,
     required String displayName,
+    String? phone,
     @Default(false) bool isTeacher,
     @Default(false) bool isStudent,
     @Default(false) bool isOperator,

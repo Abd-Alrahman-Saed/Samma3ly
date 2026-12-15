@@ -163,6 +163,7 @@ class SupabaseCloudAuthRepo implements CloudAuthRepository {
   @override
   Future<OnlineProfile> updateProfile({
     String? displayName,
+    String? phone,
     bool? isTeacher,
     bool? isStudent,
   }) async {
@@ -179,6 +180,15 @@ class SupabaseCloudAuthRepo implements CloudAuthRepository {
         );
       }
       payload['display_name'] = trimmed;
+    }
+    if (phone != null) {
+      final trimmedPhone = phone.trim();
+      if (trimmedPhone.length > 30) {
+        throw const AppError.validation(
+          message: 'رقم الهاتف طويل جداً (الحد الأقصى 30 رمزاً).',
+        );
+      }
+      payload['phone'] = trimmedPhone.isEmpty ? null : trimmedPhone;
     }
     if (isTeacher != null) payload['is_teacher'] = isTeacher;
     if (isStudent != null) payload['is_student'] = isStudent;
@@ -281,6 +291,7 @@ class SupabaseCloudAuthRepo implements CloudAuthRepository {
     return OnlineProfile(
       id: row['id'] as String,
       displayName: (row['display_name'] as String?) ?? 'مستخدم سمعلي',
+      phone: row['phone'] as String?,
       isTeacher: (row['is_teacher'] as bool?) ?? false,
       isStudent: (row['is_student'] as bool?) ?? false,
       isOperator: (row['is_operator'] as bool?) ?? false,

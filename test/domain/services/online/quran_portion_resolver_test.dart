@@ -54,6 +54,48 @@ void main() {
       expect(portion.portionLabelAr, 'الإخلاص (كاملة)');
     });
 
+    test('defaults to canonical Arabic surah names when surahName is omitted',
+        () {
+      expect(
+        resolver
+            .resolveFullSurah(
+              recitationType: RecitationType.newMemorization,
+              surahId: 102,
+            )
+            .portionLabelAr,
+        'سورة التكاثر (كاملة)',
+      );
+      expect(
+        resolver
+            .resolveSurahAyah(
+              recitationType: RecitationType.revision,
+              surahId: 74,
+              fromAyah: 1,
+              toAyah: 10,
+            )
+            .portionLabelAr,
+        'سورة المدثر (1–10)',
+      );
+      expect(
+        resolver
+            .resolveFullSurah(
+              recitationType: RecitationType.revision,
+              surahId: 87,
+            )
+            .portionLabelAr,
+        'سورة الأعلى (كاملة)',
+      );
+      expect(
+        resolver
+            .resolveFullSurah(
+              recitationType: RecitationType.revision,
+              surahId: 114,
+            )
+            .portionLabelAr,
+        'سورة الناس (كاملة)',
+      );
+    });
+
     test('resolves multi-surah Page 604 into 3 canonical ordered segments', () {
       final portion = resolver.resolvePageRange(
         recitationType: RecitationType.revision,

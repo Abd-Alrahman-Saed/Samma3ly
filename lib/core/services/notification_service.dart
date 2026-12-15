@@ -110,6 +110,18 @@ class NotificationService {
         }
       },
     );
+    await _plugin
+        .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
+        ?.createNotificationChannel(
+          const AndroidNotificationChannel(
+            onlinePushChannelId,
+            'إشعارات التسميع الأونلاين',
+            description: 'تنبيهات فورية للتسميعات الجديدة والتقييمات والربط السحابي',
+            importance: Importance.max,
+            playSound: true,
+            enableVibration: true,
+          ),
+        );
     _initialized = true;
   }
 

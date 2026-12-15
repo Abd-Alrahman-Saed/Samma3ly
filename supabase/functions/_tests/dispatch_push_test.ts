@@ -179,7 +179,10 @@ Deno.test("verified RS256 assertions, private metadata, recipient scoping, pruni
       const m = payload.message;
       assert(
         Object.keys(payload).length === 1 &&
-          Object.keys(m).sort().join() === "data,notification,token",
+          Object.keys(m).sort().join() === "android,data,notification,token" &&
+          m.android.priority === "HIGH" &&
+          m.android.notification.channel_id === "samma3ly_online_push" &&
+          m.android.notification.sound === "default",
       );
       assert(
         m.data.type === type &&

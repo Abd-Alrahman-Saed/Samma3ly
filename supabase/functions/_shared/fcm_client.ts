@@ -78,15 +78,41 @@ async function credentials(config: string, send: Transport) {
   };
 }
 
-async function deadToken(res: Response) {
-  if (res.status !== 404 && res.status !== 400) return false;
-  // Generic INVALID_ARGUMENT can describe a bad message instead of a bad registration.
-  const details = (await res.json()).error?.details;
-  return Array.isArray(details) &&
-    details.some((d) =>
-      d["@type"] === "type.googleapis.com/google.firebase.fcm.v1.FcmError" &&
-      (d.errorCode === "UNREGISTERED" || d.errorCode === "INVALID_ARGUMENT")
-    );
+type FcmFailureInfo = {
+  dead: boolean;
+  reason: string;
+};
+
+async function inspectFcmError(res: Response): Promise<FcmFailureInfo> {
+  let raw: Record<string, unknown> | null = null;
+  try {
+    raw = await res.json();
+  } catch {
+    return { dead: false, reason: `HTTP_${res.status}` };
+  }
+  const err = raw?.error as Record<string, unknown> | undefined;
+  const fcmStatus = typeof err?.status === "string" ? err.status : "";
+  const details = Array.isArray(err?.details) ? err.details : [];
+  let fcmCode = "";
+  for (const d of details) {
+    if (
+      d && typeof d === "object" &&
+      (d as Record<string, unknown>)["@type"] ===
+        "type.googleapis.com/google.firebase.fcm.v1.FcmError" &&
+      typeof (d as Record<string, unknown>).errorCode === "string"
+    ) {
+      fcmCode = (d as Record<string, unknown>).errorCode as string;
+      break;
+    }
+  }
+  const dead = (res.status === 404 || res.status === 400) &&
+    (fcmCode === "UNREGISTERED" || fcmCode === "INVALID_ARGUMENT");
+  const reason = [
+    `HTTP_${res.status}`,
+    fcmStatus,
+    fcmCode,
+  ].filter((x) => x.length > 0).join(":");
+  return { dead, reason };
 }
 
 type Device = { id: string; fcm_token: string };
@@ -108,8 +134,12 @@ export async function dispatch(
     return response({ code: "INVALID_REQUEST" }, 422);
   }
   let sent = 0, pruned = 0, failed = 0;
+  let lastError: string | undefined;
   try {
-    if (!config) throw new Error("unconfigured");
+    if (!config) {
+      lastError = "FIREBASE_CONFIG_MISSING";
+      throw new Error("unconfigured");
+    }
     const row = await db(
       "/rest/v1/notifications?id=eq." + id +
         "&select=recipient_id,type,entity_type,entity_id",
@@ -157,7 +187,19 @@ export async function dispatch(
               "Content-Type": "application/json",
             },
             body: JSON.stringify({
-              message: { token: device.fcm_token, notification, data },
+              message: {
+                token: device.fcm_token,
+                notification,
+                data,
+                android: {
+                  priority: "HIGH",
+                  notification: {
+                    channel_id: "samma3ly_online_push",
+                    sound: "default",
+                    notification_priority: "PRIORITY_MAX",
+                  },
+                },
+              },
             }),
           });
           if (res.ok) {
@@ -165,8 +207,9 @@ export async function dispatch(
             sent++;
             return;
           }
-          if (!await deadToken(res)) {
-            await res.body?.cancel();
+          const info = await inspectFcmError(res);
+          lastError = info.reason;
+          if (!info.dead) {
             failed++;
             return;
           }
@@ -180,20 +223,34 @@ export async function dispatch(
           });
           if (!prune.ok) throw new Error("prune");
           if (await prune.json() === true) pruned++;
-        } catch {
+        } catch (err) {
+          lastError ??= err instanceof Error ? err.name : "SEND_EXCEPTION";
           failed++;
         }
       }));
       if (devices.length < 8) break;
       cursor = "&id=gt." + uuid(devices[devices.length - 1].id);
     }
-  } catch {
+  } catch (err) {
+    lastError ??= err instanceof Error ? err.message : "DISPATCH_ERROR";
     failed++;
   }
   if (failed) {
     console.warn(
-      JSON.stringify({ event: "push_degraded", sent, pruned, failed }),
+      JSON.stringify({
+        event: "push_degraded",
+        sent,
+        pruned,
+        failed,
+        last_error: lastError,
+      }),
     );
   }
-  return response({ status: failed ? "degraded" : "ok", sent, pruned, failed });
+  return response({
+    status: failed ? "degraded" : "ok",
+    sent,
+    pruned,
+    failed,
+    ...(lastError ? { last_error: lastError } : {}),
+  });
 }

@@ -53,7 +53,18 @@ class _StudentRecorderScreenState extends ConsumerState<StudentRecorderScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _portion = widget.args?.portion;
+    final initialDraft = widget.args?.draft;
+    _portion = initialDraft?.portion ?? widget.args?.portion;
+    if (initialDraft != null) {
+      _currentDraftId = initialDraft.clientSubmissionId;
+      _notesCtrl.text = initialDraft.studentNotes ?? '';
+      _recorded = RecordingResult(
+        filePath: initialDraft.localAudioPath,
+        durationSec: initialDraft.audioDurationSec,
+        sizeBytes: initialDraft.audioSizeBytes,
+      );
+      _loadDraftAudio(initialDraft);
+    }
     _loadPrivacyFlag();
     final recorder = ref.read(audioRecorderGatewayProvider);
     final player = ref.read(audioPlayerGatewayProvider);
@@ -93,6 +104,30 @@ class _StudentRecorderScreenState extends ConsumerState<StudentRecorderScreen>
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached) {
       ref.read(audioRecorderGatewayProvider).handleInterruption();
+    }
+  }
+
+  Future<void> _loadDraftAudio(RecitationDraft draft) async {
+    try {
+      final file = File(draft.localAudioPath);
+      if (!await file.exists()) {
+        if (mounted) {
+          setState(() => _recorded = null);
+          AppSnackbar.error(
+            context,
+            'ملف التسجيل الصوتي غير موجود على الجهاز. يمكنك إعادة التسجيل.',
+          );
+        }
+        return;
+      }
+      await ref.read(audioPlayerGatewayProvider).loadFile(draft.localAudioPath);
+    } catch (_) {
+      if (mounted) {
+        AppSnackbar.error(
+          context,
+          'تعذر تحميل ملف التسجيل للمعاينة. يمكنك إعادة المحاولة أو إعادة التسجيل.',
+        );
+      }
     }
   }
 
@@ -186,6 +221,17 @@ class _StudentRecorderScreenState extends ConsumerState<StudentRecorderScreen>
     );
     if (!ok || !mounted) return;
     await ref.read(audioPlayerGatewayProvider).stop();
+    final existingDraftId = _currentDraftId;
+    final ownerId = ref.read(onlineProfileProvider)?.id ??
+        ref.read(cloudAuthRepositoryProvider).currentUserId;
+    if (existingDraftId != null && ownerId != null) {
+      try {
+        await ref.read(recitationDraftRepositoryProvider).delete(
+              clientSubmissionId: existingDraftId,
+              ownerCloudUserId: ownerId,
+            );
+      } catch (_) {}
+    }
     if (_recorded != null) {
       final f = File(_recorded!.filePath);
       if (await f.exists()) {
@@ -278,7 +324,10 @@ class _StudentRecorderScreenState extends ConsumerState<StudentRecorderScreen>
               ),
               const SizedBox(height: 16),
             ],
-            if (widget.args?.portion != null)
+            if (widget.args?.portion != null &&
+                (widget.args?.draft == null ||
+                    widget.args?.assignmentId != null ||
+                    widget.args?.parentSubmissionId != null))
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
@@ -345,44 +394,56 @@ class _StudentRecorderScreenState extends ConsumerState<StudentRecorderScreen>
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             if (_recorderState == RecorderState.idle)
-                              SizedBox(
-                                height: 48,
-                                child: ElevatedButton.icon(
-                                  onPressed: _privacyAccepted
-                                      ? _startRecording
-                                      : null,
-                                  icon: const Icon(Icons.mic),
-                                  label: const Text('بدء التسجيل'),
+                              ElevatedButton.icon(
+                                style: ElevatedButton.styleFrom(
+                                  minimumSize: const Size(190, 54),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 24,
+                                    vertical: 14,
+                                  ),
                                 ),
+                                onPressed: _privacyAccepted
+                                    ? _startRecording
+                                    : null,
+                                icon: const Icon(Icons.mic),
+                                label: const Text('بدء التسجيل'),
                               )
                             else ...[
-                              SizedBox(
-                                height: 48,
-                                child: OutlinedButton(
-                                  onPressed: () {
-                                    final gw = ref
-                                        .read(audioRecorderGatewayProvider);
-                                    if (_recorderState ==
-                                        RecorderState.recording) {
-                                      gw.pause();
-                                    } else {
-                                      gw.resume();
-                                    }
-                                  },
-                                  child: Text(
-                                    _recorderState == RecorderState.recording
-                                        ? 'إيقاف مؤقت'
-                                        : 'استئناف',
+                              OutlinedButton(
+                                style: OutlinedButton.styleFrom(
+                                  minimumSize: const Size(120, 52),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 18,
+                                    vertical: 12,
                                   ),
+                                ),
+                                onPressed: () {
+                                  final gw = ref
+                                      .read(audioRecorderGatewayProvider);
+                                  if (_recorderState ==
+                                      RecorderState.recording) {
+                                    gw.pause();
+                                  } else {
+                                    gw.resume();
+                                  }
+                                },
+                                child: Text(
+                                  _recorderState == RecorderState.recording
+                                      ? 'إيقاف مؤقت'
+                                      : 'استئناف',
                                 ),
                               ),
                               const SizedBox(width: 12),
-                              SizedBox(
-                                height: 48,
-                                child: ElevatedButton(
-                                  onPressed: _stopRecording,
-                                  child: const Text('إنهاء التسجيل'),
+                              ElevatedButton(
+                                style: ElevatedButton.styleFrom(
+                                  minimumSize: const Size(130, 52),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 20,
+                                    vertical: 12,
+                                  ),
                                 ),
+                                onPressed: _stopRecording,
+                                child: const Text('إنهاء التسجيل'),
                               ),
                             ],
                           ],
@@ -447,10 +508,13 @@ class _StudentRecorderScreenState extends ConsumerState<StudentRecorderScreen>
                         const SizedBox(height: 8),
                         TextField(
                           controller: _notesCtrl,
-                          maxLines: 2,
+                          minLines: 2,
+                          maxLines: null,
+                          keyboardType: TextInputType.multiline,
                           maxLength: 500,
                           decoration: const InputDecoration(
                             labelText: 'ملاحظات للمعلم (اختياري)',
+                            alignLabelWithHint: true,
                           ),
                         ),
                         const SizedBox(height: 12),
@@ -481,20 +545,24 @@ class _StudentRecorderScreenState extends ConsumerState<StudentRecorderScreen>
                           ],
                         ),
                         const SizedBox(height: 8),
-                        SizedBox(
-                          height: 48,
-                          child: ElevatedButton(
-                            onPressed: () async {
-                              final draft = await _persistDraft();
-                              if (draft != null && context.mounted) {
-                                context.push(
-                                  '/student/submit-summary',
-                                  extra: draft,
-                                );
-                              }
-                            },
-                            child: const Text('مراجعة وإرسال للمعلم'),
+                        ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            minimumSize: const Size(double.infinity, 54),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 24,
+                              vertical: 14,
+                            ),
                           ),
+                          onPressed: () async {
+                            final draft = await _persistDraft();
+                            if (draft != null && context.mounted) {
+                              context.push(
+                                '/student/submit-summary',
+                                extra: draft,
+                              );
+                            }
+                          },
+                          child: const Text('مراجعة وإرسال للمعلم'),
                         ),
                       ],
                     ),

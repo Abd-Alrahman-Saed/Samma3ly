@@ -255,6 +255,45 @@ void main() {
     expect(find.textContaining('عدد المقاطع: 3'), findsOneWidget);
   });
 
+  testWidgets('QuranPortionPicker displays canonical Arabic surah names without surahNames map', (tester) async {
+    QuranPortion? latest;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Directionality(
+          textDirection: TextDirection.rtl,
+          child: Scaffold(
+            body: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: QuranPortionPicker(
+                initialPortion: const QuranPortion(
+                  recitationType: RecitationType.newMemorization,
+                  selectionMode: SelectionMode.fullSurah,
+                  segments: [
+                    QuranSegment(
+                      segmentOrder: 1,
+                      surahId: 102,
+                      fromAyah: 1,
+                      toAyah: 8,
+                      isFullSurah: true,
+                    ),
+                  ],
+                  portionLabelAr: 'سورة التكاثر (كاملة)',
+                ),
+                onChanged: (p) => latest = p,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('102. سورة التكاثر'), findsOneWidget);
+    expect(find.text('102. سورة 102'), findsNothing);
+    expect(latest, isNotNull);
+    expect(latest!.portionLabelAr, 'سورة التكاثر (كاملة)');
+  });
+
   testWidgets('TS-018: StudentAssignmentsScreen launches pre-filled recorder with StudentRecordArgs', (tester) async {
     const samplePortion = QuranPortion(
       recitationType: RecitationType.newMemorization,

@@ -252,7 +252,7 @@ class QuranPortionResolver {
   String _surahLabel(int surahId, String? surahName) {
     final trimmed = surahName?.trim();
     if (trimmed != null && trimmed.isNotEmpty) return trimmed;
-    return 'سورة $surahId';
+    return QuranUtils.getSurahLabel(surahId);
   }
 
   List<QuranSegment> _mergeContiguous(Iterable<(int, int, int)> raw) {

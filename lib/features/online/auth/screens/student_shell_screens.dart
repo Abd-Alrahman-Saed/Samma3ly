@@ -2,12 +2,30 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/mode_switcher_bar.dart';
 import '../../../../core/widgets/student_shell.dart';
+import '../../../../domain/entities/online/quran_portion.dart';
+import '../../../../domain/entities/online/recitation_assignment.dart';
+import '../../../../domain/entities/online/recitation_submission.dart';
+import '../../../../online_providers.dart';
+import '../../assignments/screens/student_assignments_screen.dart';
+import '../../notifications/providers/notifications_provider.dart';
 import '../../notifications/screens/notifications_screen.dart';
+import '../../relationships/providers/relationship_provider.dart';
 import '../../relationships/widgets/student_connection_card.dart';
-import '../providers/online_auth_provider.dart';
 import '../widgets/cloud_account_settings_section.dart';
+
+final studentHomeRecentSubmissionsProvider =
+    FutureProvider.autoDispose<List<RecitationSubmission>>((ref) async {
+  ref.watch(onlineRoleSwitchEpochProvider);
+  ref.watch(studentSubmissionsRefreshTickProvider);
+  final profile = ref.watch(onlineProfileProvider);
+  if (profile == null || !profile.isStudent) return const [];
+  return ref
+      .watch(submissionRepositoryProvider)
+      .listStudentSubmissions(offset: 0, limit: 5);
+});
 
 class StudentHomePlaceholderScreen extends ConsumerWidget {
   const StudentHomePlaceholderScreen({super.key});
@@ -15,62 +33,370 @@ class StudentHomePlaceholderScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(onlineProfileProvider);
+    final link = ref.watch(studentActiveLinkProvider).valueOrNull;
+    final hasActiveTeacher = link != null && link.isActive;
+    final assignmentsAsync = ref.watch(studentAssignmentsProvider);
+    final recentSubsAsync = ref.watch(studentHomeRecentSubmissionsProvider);
+
+    final activeAssignments =
+        (assignmentsAsync.valueOrNull ?? const <RecitationAssignment>[])
+            .where((a) => a.status == AssignmentStatus.assigned)
+            .toList();
+    final recentSubs =
+        recentSubsAsync.valueOrNull ?? const <RecitationSubmission>[];
+
     return Scaffold(
       backgroundColor: AppColors.appBackground,
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-          children: [
-            const ModeSwitcherBar(),
-            if (profile?.hasDualRole == true) const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'مرحباً ${profile?.displayName ?? "يا طالب القرآن"}',
-                    style: Theme.of(context).textTheme.headlineSmall,
-                  ),
-                ),
-                InkWell(
-                  onTap: () => context.push('/online/notifications'),
-                  borderRadius: BorderRadius.circular(12),
-                  child: const Padding(
-                    padding: EdgeInsets.all(8),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.notifications_outlined,
-                          color: StudentShell.studentAccent,
-                        ),
-                        SizedBox(width: 4),
-                        UnreadNotificationBadge(),
-                      ],
+        child: RefreshIndicator(
+          onRefresh: () async {
+            ref.invalidate(studentActiveLinkProvider);
+            ref.invalidate(studentAssignmentsProvider);
+            ref.invalidate(studentHomeRecentSubmissionsProvider);
+          },
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+            children: [
+              const ModeSwitcherBar(),
+              if (profile?.hasDualRole == true) const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'مرحباً ${profile?.displayName ?? "يا طالب القرآن"}',
+                      style: Theme.of(context).textTheme.headlineSmall,
                     ),
                   ),
+                  InkWell(
+                    onTap: () => context.push('/online/notifications'),
+                    borderRadius: BorderRadius.circular(12),
+                    child: const Padding(
+                      padding: EdgeInsets.all(8),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.notifications_outlined,
+                            color: StudentShell.studentAccent,
+                          ),
+                          SizedBox(width: 4),
+                          UnreadNotificationBadge(),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              const StudentConnectionCard(showTerminateAction: false),
+              if (hasActiveTeacher) ...[
+                const SizedBox(height: 14),
+                ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    minimumSize: const Size(double.infinity, 54),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 14,
+                    ),
+                  ),
+                  onPressed: () async {
+                    await context.push('/student/record');
+                    ref.invalidate(studentHomeRecentSubmissionsProvider);
+                  },
+                  icon: const Icon(Icons.mic),
+                  label: const Text('تسجيل تسميع جديد'),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _StudentShortcutCard(
+                        icon: Icons.assignment_outlined,
+                        label: 'المهام',
+                        count: activeAssignments.length,
+                        onTap: () => context.go('/student/assignments'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _StudentShortcutCard(
+                        icon: Icons.mic_none_outlined,
+                        label: 'تسميعاتي',
+                        count: recentSubs.length,
+                        onTap: () => context.go('/student/submissions'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _StudentShortcutCard(
+                        icon: Icons.notifications_none_outlined,
+                        label: 'الإشعارات',
+                        onTap: () => context.push('/online/notifications'),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'مهام التسميع المطلوبة (${activeAssignments.length})',
+                      style: const TextStyle(
+                        fontFamily: 'Cairo',
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () => context.go('/student/assignments'),
+                      child: const Text('عرض الكل'),
+                    ),
+                  ],
+                ),
+                if (activeAssignments.isEmpty)
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppColors.cardBorder),
+                    ),
+                    child: const Text(
+                      'لا توجد مهام تسميع مطلوبة حالياً. يمكنك تسجيل تسميع حر في أي وقت.',
+                      style: TextStyle(
+                        fontFamily: 'Cairo',
+                        fontSize: 12.5,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  )
+                else
+                  for (final a in activeAssignments.take(3))
+                    Card(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      child: ListTile(
+                        leading: const CircleAvatar(
+                          backgroundColor: Color(0xFFFBF3DD),
+                          child: Icon(
+                            Icons.assignment_turned_in_outlined,
+                            color: Color(0xFFB45309),
+                            size: 19,
+                          ),
+                        ),
+                        title: Text(
+                          a.portion.portionLabelAr,
+                          style: const TextStyle(
+                            fontFamily: 'Cairo',
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        subtitle: Text(
+                          a.instructions?.isNotEmpty == true
+                              ? a.instructions!
+                              : a.portion.recitationType.arabicLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        trailing: const Icon(
+                          Icons.mic,
+                          color: AppColors.primary,
+                        ),
+                        onTap: () async {
+                          await context.push(
+                            '/student/record',
+                            extra: StudentRecordArgs(
+                              portion: a.portion,
+                              assignmentId: a.id,
+                            ),
+                          );
+                          ref.invalidate(studentAssignmentsProvider);
+                          ref.invalidate(studentHomeRecentSubmissionsProvider);
+                        },
+                      ),
+                    ),
+                const SizedBox(height: 14),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      'آخر التسميعات',
+                      style: TextStyle(
+                        fontFamily: 'Cairo',
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () => context.go('/student/submissions'),
+                      child: const Text('عرض الكل'),
+                    ),
+                  ],
+                ),
+                recentSubsAsync.when(
+                  loading: () => const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 10),
+                    child: LinearProgressIndicator(minHeight: 3),
+                  ),
+                  error: (_, __) => Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppColors.cardBorder),
+                    ),
+                    child: const Text(
+                      'تعذر تحميل آخر التسميعات حالياً.',
+                      style: TextStyle(
+                        fontFamily: 'Cairo',
+                        fontSize: 12.5,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ),
+                  data: (subs) {
+                    if (subs.isEmpty) {
+                      return Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: AppColors.cardBorder),
+                        ),
+                        child: const Text(
+                          'لم ترسل أي تسميعات بعد. ابدأ بأول تسميع من الزر أعلاه.',
+                          style: TextStyle(
+                            fontFamily: 'Cairo',
+                            fontSize: 12.5,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      );
+                    }
+                    return Column(
+                      children: [
+                        for (final sub in subs.take(4))
+                          Card(
+                            margin: const EdgeInsets.only(bottom: 8),
+                            child: ListTile(
+                              title: Text(
+                                sub.portion.portionLabelAr,
+                                style: const TextStyle(
+                                  fontFamily: 'Cairo',
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              subtitle: Text(
+                                sub.publishedOutcome != null
+                                    ? '${sub.status.arabicLabel} • ${sub.publishedOutcome}'
+                                    : sub.status.arabicLabel,
+                                style: TextStyle(
+                                  fontFamily: 'Cairo',
+                                  fontSize: 12,
+                                  color: sub.publishedOutcome == 'اجتاز'
+                                      ? AppColors.primary
+                                      : sub.publishedOutcome == 'يُعاد'
+                                          ? AppColors.error
+                                          : AppColors.textSecondary,
+                                ),
+                              ),
+                              trailing: const Icon(
+                                Icons.chevron_left,
+                                color: AppColors.textMuted,
+                              ),
+                              onTap: () =>
+                                  context.push('/student/submissions/${sub.id}'),
+                            ),
+                          ),
+                      ],
+                    );
+                  },
                 ),
               ],
-            ),
-            const SizedBox(height: 8),
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: StudentShell.studentBannerBg,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFFE6D096)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _StudentShortcutCard extends StatelessWidget {
+  const _StudentShortcutCard({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.count,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final int? count;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppColors.cardBorder),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(icon, size: 18, color: AppColors.primary),
+                  if (count != null && count! > 0) ...[
+                    const SizedBox(width: 4),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 1,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.primary,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        '$count',
+                        style: const TextStyle(
+                          fontFamily: 'Cairo',
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
               ),
-              child: const Text(
-                'وضع الطالب — ارتبط بمعلمك لبدء إرسال التسميعات واستقبال المهام.',
-                style: TextStyle(
+              const SizedBox(height: 4),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
                   fontFamily: 'Cairo',
-                  fontSize: 13,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
                   color: AppColors.textPrimary,
                 ),
               ),
-            ),
-            const SizedBox(height: 14),
-            const StudentConnectionCard(),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -92,11 +418,125 @@ class StudentProfileScreen extends ConsumerWidget {
             const SizedBox(height: 12),
             const ModeSwitcherBar(),
             const SizedBox(height: 12),
+            const _EditableStudentProfileCard(),
+            const SizedBox(height: 12),
             const StudentConnectionCard(),
             const SizedBox(height: 12),
             const CloudAccountSettingsSection(),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _EditableStudentProfileCard extends ConsumerStatefulWidget {
+  const _EditableStudentProfileCard();
+
+  @override
+  ConsumerState<_EditableStudentProfileCard> createState() =>
+      _EditableStudentProfileCardState();
+}
+
+class _EditableStudentProfileCardState
+    extends ConsumerState<_EditableStudentProfileCard> {
+  final _nameCtrl = TextEditingController();
+  final _phoneCtrl = TextEditingController();
+  bool _seeded = false;
+  bool _saving = false;
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _phoneCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final name = _nameCtrl.text.trim();
+    if (name.isEmpty) {
+      AppSnackbar.error(context, 'يرجى إدخال الاسم.');
+      return;
+    }
+    setState(() => _saving = true);
+    try {
+      await ref.read(onlineAuthProvider.notifier).updateProfileDetails(
+            displayName: name,
+            phone: _phoneCtrl.text.trim(),
+          );
+      if (mounted) {
+        AppSnackbar.success(context, 'تم تحديث بيانات الملف الشخصي بنجاح.');
+      }
+    } catch (e) {
+      if (mounted) AppSnackbar.error(context, e);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final profile = ref.watch(onlineProfileProvider);
+    if (profile == null) return const SizedBox.shrink();
+    if (!_seeded) {
+      _seeded = true;
+      _nameCtrl.text = profile.displayName;
+      _phoneCtrl.text = profile.phone ?? '';
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.cardBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'ملفي الشخصي',
+            style: TextStyle(
+              fontFamily: 'Cairo',
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _nameCtrl,
+            decoration: const InputDecoration(
+              labelText: 'الاسم',
+              prefixIcon: Icon(Icons.person_outline),
+            ),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _phoneCtrl,
+            keyboardType: TextInputType.phone,
+            decoration: const InputDecoration(
+              labelText: 'رقم الهاتف (اختياري)',
+              prefixIcon: Icon(Icons.phone_outlined),
+            ),
+          ),
+          const SizedBox(height: 12),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              minimumSize: const Size(double.infinity, 50),
+            ),
+            onPressed: _saving ? null : _save,
+            child: _saving
+                ? const SizedBox(
+                    height: 18,
+                    width: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: AppColors.onPrimary,
+                    ),
+                  )
+                : const Text('حفظ بيانات الملف الشخصي'),
+          ),
+        ],
       ),
     );
   }

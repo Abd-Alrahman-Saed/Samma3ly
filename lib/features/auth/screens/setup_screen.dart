@@ -66,55 +66,68 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
                   const SizedBox(height: 14),
                   const Text('مرحباً بك', style: TextStyle(fontFamily: 'Reem Kufi', fontSize: 20, color: AppColors.textPrimary)),
                   const SizedBox(height: 4),
-                  const Text(
-                    'أدخل اسمك لبدء استخدام التطبيق',
-                    style: TextStyle(fontFamily: 'Cairo', fontSize: 12.5, color: AppColors.textSecondary),
+                  Text(
+                    OnlineConfig.isConfigured
+                        ? 'سجّل الدخول بحساب جوجل لتحديد دورك (معلم أو طالب) والبدء في استخدام التطبيق'
+                        : 'أدخل اسمك لبدء استخدام التطبيق',
+                    style: const TextStyle(fontFamily: 'Cairo', fontSize: 12.5, color: AppColors.textSecondary),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 24),
-                  AppFormField(
-                    controller: _fullNameController,
-                    label: 'الاسم',
-                    validator: (v) => v == null || v.trim().isEmpty ? 'الرجاء إدخال الاسم' : null,
-                  ),
-                  const SizedBox(height: 20),
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      onPressed: _isLoading ? null : _setup,
-                      child: _isLoading
-                          ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.onPrimary))
-                          : const Text('ابدأ'),
+                  if (OnlineConfig.isConfigured)
+                    ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        minimumSize: const Size(double.infinity, 54),
+                      ),
+                      onPressed: _isLoading
+                          ? null
+                          : () async {
+                              setState(() => _isLoading = true);
+                              try {
+                                final profile = await ref
+                                    .read(onlineAuthProvider.notifier)
+                                    .signInWithGoogle();
+                                if (!context.mounted) return;
+                                if (!profile.hasAnyRole) {
+                                  context.go('/online/onboarding');
+                                } else if (profile.isStudent && !profile.isTeacher) {
+                                  context.go('/student');
+                                } else {
+                                  ref.invalidate(authStateProvider);
+                                  context.go('/');
+                                }
+                              } catch (e) {
+                                if (context.mounted) AppSnackbar.error(context, e);
+                              } finally {
+                                if (mounted) setState(() => _isLoading = false);
+                              }
+                            },
+                      icon: _isLoading
+                          ? const SizedBox(
+                              height: 18,
+                              width: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: AppColors.onPrimary,
+                              ),
+                            )
+                          : const Icon(Icons.login_rounded),
+                      label: const Text('تسجيل الدخول بحساب جوجل'),
+                    )
+                  else ...[
+                    AppFormField(
+                      controller: _fullNameController,
+                      label: 'الاسم',
+                      validator: (v) => v == null || v.trim().isEmpty ? 'الرجاء إدخال الاسم' : null,
                     ),
-                  ),
-                  if (OnlineConfig.isConfigured) ...[
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 20),
                     SizedBox(
                       width: double.infinity,
-                      child: OutlinedButton(
-                        onPressed: _isLoading
-                            ? null
-                            : () async {
-                                setState(() => _isLoading = true);
-                                try {
-                                  final profile = await ref
-                                      .read(onlineAuthProvider.notifier)
-                                      .signInWithGoogle();
-                                  if (!context.mounted) return;
-                                  if (!profile.hasAnyRole) {
-                                    context.go('/online/onboarding');
-                                  } else if (profile.isStudent && !profile.isTeacher) {
-                                    context.go('/student');
-                                  } else {
-                                    context.go('/');
-                                  }
-                                } catch (e) {
-                                  if (context.mounted) AppSnackbar.error(context, e);
-                                } finally {
-                                  if (mounted) setState(() => _isLoading = false);
-                                }
-                              },
-                        child: const Text('تسجيل الدخول بحساب جوجل (التسميع الأونلاين)'),
+                      child: ElevatedButton(
+                        onPressed: _isLoading ? null : _setup,
+                        child: _isLoading
+                            ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.onPrimary))
+                            : const Text('ابدأ'),
                       ),
                     ),
                   ],
