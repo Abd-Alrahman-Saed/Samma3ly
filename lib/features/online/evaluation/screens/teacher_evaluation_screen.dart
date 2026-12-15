@@ -42,10 +42,11 @@ class _TeacherEvaluationScreenState
   static const _categories = ['تجويد', 'حفظ', 'طلاقة', 'تشكيل', 'عام'];
 
   final _generalNotesCtrl = TextEditingController();
-  final _memCtrl = TextEditingController();
-  final _tajweedCtrl = TextEditingController();
-  final _fluencyCtrl = TextEditingController();
-  final _accuracyCtrl = TextEditingController();
+  bool _includeScores = true;
+  double _memScore = 8.0;
+  double _tajweedScore = 8.0;
+  double _fluencyScore = 8.0;
+  double _accuracyScore = 8.0;
 
   RecitationSubmission? _submission;
   RecitationEvaluation? _evaluation;
@@ -76,10 +77,6 @@ class _TeacherEvaluationScreenState
     _playSub?.cancel();
     _player?.stop();
     _generalNotesCtrl.dispose();
-    _memCtrl.dispose();
-    _tajweedCtrl.dispose();
-    _fluencyCtrl.dispose();
-    _accuracyCtrl.dispose();
     super.dispose();
   }
 
@@ -108,10 +105,11 @@ class _TeacherEvaluationScreenState
         _outcome = eval?.recitationOutcome;
         _notes = List.of(eval?.timestampNotes ?? const []);
         _generalNotesCtrl.text = eval?.generalNotes ?? '';
-        _memCtrl.text = eval?.memorizationScore?.toString() ?? '';
-        _tajweedCtrl.text = eval?.tajweedScore?.toString() ?? '';
-        _fluencyCtrl.text = eval?.fluencyScore?.toString() ?? '';
-        _accuracyCtrl.text = eval?.accuracyScore?.toString() ?? '';
+        _includeScores = eval == null ? true : eval.hasScores;
+        _memScore = eval?.memorizationScore ?? 8.0;
+        _tajweedScore = eval?.tajweedScore ?? 8.0;
+        _fluencyScore = eval?.fluencyScore ?? 8.0;
+        _accuracyScore = eval?.accuracyScore ?? 8.0;
         _loading = false;
       });
       if (sub.isAudioAvailable) {
@@ -172,35 +170,25 @@ class _TeacherEvaluationScreenState
   }
 
   (double?, double?, double?, double?)? _parseScores() {
-    final raw = [
-      _memCtrl.text.trim(),
-      _tajweedCtrl.text.trim(),
-      _fluencyCtrl.text.trim(),
-      _accuracyCtrl.text.trim(),
-    ];
-    if (raw.every((s) => s.isEmpty)) return (null, null, null, null);
-    if (raw.any((s) => s.isEmpty)) {
-      AppSnackbar.error(
-        context,
-        'أدخل جميع الدرجات الأربع أو اتركها جميعاً فارغة.',
-      );
-      return null;
-    }
-    final parsed = raw.map(double.tryParse).toList();
-    if (parsed.any((v) => v == null || !v.isFinite || v < 0.0 || v > 10.0)) {
-      AppSnackbar.error(context, 'الدرجات يجب أن تكون بين 0.0 و 10.0.');
-      return null;
-    }
-    double round1(double v) => (v * 10).roundToDouble() / 10.0;
+    if (!_includeScores) return (null, null, null, null);
+    double round1(double v) => (v.clamp(0.0, 10.0) * 10).roundToDouble() / 10.0;
     return (
-      round1(parsed[0]!),
-      round1(parsed[1]!),
-      round1(parsed[2]!),
-      round1(parsed[3]!),
+      round1(_memScore),
+      round1(_tajweedScore),
+      round1(_fluencyScore),
+      round1(_accuracyScore),
     );
   }
 
   Future<void> _addTimestampNote() async {
+    if (_playback.isPlaying) {
+      await _player?.pause();
+    } else {
+      try {
+        await _player?.pause();
+      } catch (_) {}
+    }
+    if (!mounted) return;
     final maxMs = (_submission?.audioDurationSec ?? 900) * 1000;
     final posMs = _playback.position.inMilliseconds.clamp(0, maxMs);
     final textCtrl = TextEditingController();
@@ -492,14 +480,9 @@ class _TeacherEvaluationScreenState
   @override
   Widget build(BuildContext context) {
     final sub = _submission;
-    final parsed = [
-      double.tryParse(_memCtrl.text.trim()),
-      double.tryParse(_tajweedCtrl.text.trim()),
-      double.tryParse(_fluencyCtrl.text.trim()),
-      double.tryParse(_accuracyCtrl.text.trim()),
-    ];
-    final liveAvg = parsed.every((v) => v != null)
-        ? ((parsed[0]! + parsed[1]! + parsed[2]! + parsed[3]!) / 4.0 * 10)
+    final liveAvg = _includeScores
+        ? (((_memScore + _tajweedScore + _fluencyScore + _accuracyScore) / 4.0) *
+                    10)
                 .roundToDouble() /
             10.0
         : null;
@@ -778,64 +761,98 @@ class _TeacherEvaluationScreenState
                           setState(() => _outcome = s.isEmpty ? null : s.first),
                     ),
                     const SizedBox(height: 14),
-                    const Text(
-                      'الدرجات (اختياري — 0 إلى 10)',
-                      style: TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: _memCtrl,
-                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                            decoration: const InputDecoration(labelText: 'الحفظ'),
-                            onChanged: (_) => setState(() {}),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: TextField(
-                            controller: _tajweedCtrl,
-                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                            decoration: const InputDecoration(labelText: 'التجويد'),
-                            onChanged: (_) => setState(() {}),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: _fluencyCtrl,
-                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                            decoration: const InputDecoration(labelText: 'الطلاقة'),
-                            onChanged: (_) => setState(() {}),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: TextField(
-                            controller: _accuracyCtrl,
-                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                            decoration: const InputDecoration(labelText: 'الدقة'),
-                            onChanged: (_) => setState(() {}),
-                          ),
-                        ),
-                      ],
-                    ),
-                    if (liveAvg != null) ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        'المتوسط النهائي: $liveAvg / 10 (${GradeUtils.scoreToGrade(liveAvg)})',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.primary,
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const Text(
+                                  'تقييم الدرجات (0 إلى 10)',
+                                  style: TextStyle(
+                                    fontFamily: 'Cairo',
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    if (liveAvg != null)
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                          vertical: 4,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFE8F3EE),
+                                          borderRadius:
+                                              BorderRadius.circular(20),
+                                        ),
+                                        child: Text(
+                                          '${liveAvg.toStringAsFixed(1)} / 10 (${GradeUtils.scoreToGrade(liveAvg)})',
+                                          style: const TextStyle(
+                                            fontFamily: 'Cairo',
+                                            fontSize: 11.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: AppColors.primary,
+                                          ),
+                                        ),
+                                      ),
+                                    Switch(
+                                      value: _includeScores,
+                                      onChanged: (v) =>
+                                          setState(() => _includeScores = v),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                            if (_includeScores) ...[
+                              const SizedBox(height: 8),
+                              _EvalScoreSlider(
+                                label: 'الحفظ',
+                                value: _memScore,
+                                onChanged: (v) =>
+                                    setState(() => _memScore = v),
+                              ),
+                              _EvalScoreSlider(
+                                label: 'التجويد',
+                                value: _tajweedScore,
+                                onChanged: (v) =>
+                                    setState(() => _tajweedScore = v),
+                              ),
+                              _EvalScoreSlider(
+                                label: 'الطلاقة',
+                                value: _fluencyScore,
+                                onChanged: (v) =>
+                                    setState(() => _fluencyScore = v),
+                              ),
+                              _EvalScoreSlider(
+                                label: 'الدقة',
+                                value: _accuracyScore,
+                                onChanged: (v) =>
+                                    setState(() => _accuracyScore = v),
+                              ),
+                            ] else
+                              const Padding(
+                                padding: EdgeInsets.only(top: 4),
+                                child: Text(
+                                  'سيتم نشر التقييم بقرار (اجتاز / يُعاد) بدون درجات رقمية.',
+                                  style: TextStyle(
+                                    fontFamily: 'Cairo',
+                                    fontSize: 12,
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
+                              ),
+                          ],
                         ),
                       ),
-                    ],
+                    ),
                     const SizedBox(height: 12),
                     TextField(
                       controller: _generalNotesCtrl,
@@ -854,6 +871,9 @@ class _TeacherEvaluationScreenState
                         if (_evaluation?.isPublished != true) ...[
                           Expanded(
                             child: OutlinedButton(
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: const Size(0, 52),
+                              ),
                               onPressed: _saving ? null : _saveDraft,
                               child: const Text('حفظ مسودة'),
                             ),
@@ -862,6 +882,9 @@ class _TeacherEvaluationScreenState
                         ],
                         Expanded(
                           child: ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              minimumSize: const Size(0, 52),
+                            ),
                             onPressed: _saving ? null : _publishOrEdit,
                             child: Text(
                               _evaluation?.isPublished == true
@@ -874,6 +897,67 @@ class _TeacherEvaluationScreenState
                     ),
                   ],
                 ),
+    );
+  }
+}
+
+class _EvalScoreSlider extends StatelessWidget {
+  const _EvalScoreSlider({
+    required this.label,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final String label;
+  final double value;
+  final ValueChanged<double> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              label,
+              style: const TextStyle(
+                fontFamily: 'Cairo',
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textPrimary,
+              ),
+            ),
+            Text(
+              '${value.toStringAsFixed(1)} / 10',
+              style: const TextStyle(
+                fontFamily: 'Cairo',
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+                color: AppColors.primary,
+              ),
+            ),
+          ],
+        ),
+        SliderTheme(
+          data: SliderTheme.of(context).copyWith(
+            trackHeight: 4,
+            activeTrackColor: AppColors.primary,
+            inactiveTrackColor: AppColors.dividerLight,
+            thumbColor: AppColors.primary,
+            overlayColor: AppColors.primary.withValues(alpha: 0.12),
+            thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 8),
+          ),
+          child: Slider(
+            min: 0,
+            max: 10,
+            divisions: 20,
+            value: value.clamp(0.0, 10.0),
+            onChanged: onChanged,
+          ),
+        ),
+      ],
     );
   }
 }

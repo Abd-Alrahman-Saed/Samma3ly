@@ -11,7 +11,9 @@ import 'package:quran_mobile/core/widgets/skeletons.dart';
 import 'package:quran_mobile/core/widgets/staggered_list_item.dart';
 import 'package:quran_mobile/data/local/database/app_database.dart' hide Student;
 import 'package:quran_mobile/domain/entities/student.dart';
+import 'package:quran_mobile/features/online/relationships/providers/relationship_provider.dart';
 import 'package:quran_mobile/features/students/providers/student_provider.dart';
+import 'package:quran_mobile/online_providers.dart';
 import 'package:quran_mobile/providers.dart';
 
 class StudentListScreen extends ConsumerStatefulWidget {
@@ -69,6 +71,11 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
     final studentsAsync = ref.watch(refreshableStudentListProvider);
     final surahsAsync = ref.watch(surahListProvider);
     final surahNames = <int, String>{for (final s in surahsAsync.valueOrNull ?? const []) s.id: s.name};
+    final onlineProfile = ref.watch(onlineProfileProvider);
+    final isOnlineTeacher = onlineProfile?.isTeacher == true;
+    final pendingCount = isOnlineTeacher
+        ? (ref.watch(teacherRelationshipsProvider).valueOrNull?.pendingLinks.length ?? 0)
+        : 0;
 
     return Scaffold(
       body: SafeArea(
@@ -94,6 +101,41 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                 ],
               ),
             ),
+            if (isOnlineTeacher)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
+                child: Material(
+                  color: const Color(0xFFE8F3EE),
+                  borderRadius: BorderRadius.circular(12),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () => context.push('/online/teacher/students'),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.cloud_done_outlined, size: 20, color: AppColors.primary),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              pendingCount > 0
+                                  ? 'طلاب الأونلاين وكود الدعوة ($pendingCount طلب جديد)'
+                                  : 'طلاب الأونلاين وكود الدعوة',
+                              style: const TextStyle(
+                                fontFamily: 'Cairo',
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.primary,
+                              ),
+                            ),
+                          ),
+                          const AppIcon(AppIcons.chevronLeft, size: 15, color: AppColors.primary),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 10, 20, 4),
               child: TextField(

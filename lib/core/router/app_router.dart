@@ -44,7 +44,9 @@ import 'package:quran_mobile/features/settings/screens/settings_screen.dart';
 
 final goRouterProvider = Provider<GoRouter>((ref) {
   final isLoggedIn = ref.watch(isLoggedInProvider);
-  final onlineProfile = ref.watch(onlineProfileProvider);
+  final onlineAuthAsync = ref.watch(onlineAuthProvider);
+  final onlineProfile = onlineAuthAsync.valueOrNull;
+  final isOnlineHydrating = onlineAuthAsync.isLoading;
   final appMode = ref.watch(appModeProvider);
 
   return GoRouter(
@@ -65,6 +67,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
 
       if (location.startsWith('/online/teacher')) {
         if (onlineProfile == null) {
+          if (isOnlineHydrating) return null;
           return isLoggedIn ? '/settings' : '/setup';
         }
         if (!onlineProfile.isTeacher) {
@@ -75,6 +78,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
 
       if (location == '/online/notifications') {
         if (onlineProfile == null) {
+          if (isOnlineHydrating) return null;
           return isLoggedIn ? '/settings' : '/setup';
         }
         return null;

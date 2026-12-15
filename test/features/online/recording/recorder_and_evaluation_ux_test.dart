@@ -22,6 +22,7 @@ import 'package:quran_mobile/domain/repositories/online/submission_repository.da
 import 'package:quran_mobile/features/online/assignments/screens/student_assignments_screen.dart';
 import 'package:quran_mobile/features/online/evaluation/screens/teacher_evaluation_screen.dart';
 import 'package:quran_mobile/features/online/recording/screens/student_recorder_screen.dart';
+import 'package:quran_mobile/features/online/submissions/screens/student_evaluation_detail_screen.dart';
 import 'package:quran_mobile/online_providers.dart';
 
 class _FakeRecorderGateway implements AudioRecorderGateway {
@@ -61,6 +62,7 @@ class _FakeRecorderGateway implements AudioRecorderGateway {
 class _FakePlayerGateway implements AudioPlayerGateway {
   final _ctrl = StreamController<AudioPlaybackState>.broadcast();
   String? lastLoadedPath;
+  int pauseCalls = 0;
 
   @override
   Future<Duration?> loadFile(String localFilePath) async {
@@ -75,7 +77,9 @@ class _FakePlayerGateway implements AudioPlayerGateway {
   }
 
   @override
-  Future<void> pause() async {}
+  Future<void> pause() async {
+    pauseCalls++;
+  }
   @override
   Future<void> play() async {}
   @override
@@ -219,11 +223,14 @@ class _FakeSingleSubmissionRepo implements SubmissionRepository {
 }
 
 class _FakeEvalRepo implements EvaluationRepository {
+  _FakeEvalRepo({this.existing});
+  final RecitationEvaluation? existing;
+
   @override
   Future<RecitationEvaluation?> getEvaluationForSubmission(
     String submissionId,
   ) async =>
-      null;
+      existing;
   @override
   Future<RecitationEvaluation> editPublishedEvaluation({
     required String evaluationId,
@@ -407,6 +414,25 @@ void main() {
     expect(find.text('إضافة ملاحظة عند اللحظة الحالية'), findsOneWidget);
     expect(player.lastLoadedPath, '/tmp/sub-80.m4a');
 
+    // Tapping add timestamp note auto-pauses playback before opening dialog
+    await tester.tap(find.text('إضافة ملاحظة عند اللحظة الحالية'));
+    await tester.pumpAndSettle();
+    expect(player.pauseCalls, greaterThanOrEqualTo(1));
+    await tester.tap(find.text('إلغاء'));
+    await tester.pumpAndSettle();
+
+    // Verify 0-10 score sliders are rendered (1 playback slider + 4 criteria sliders)
+    final scoresHeader = find.text('تقييم الدرجات (0 إلى 10)');
+    await tester.scrollUntilVisible(
+      scoresHeader,
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('الحفظ'), findsOneWidget);
+    expect(find.text('التجويد'), findsOneWidget);
+    expect(find.text('الطلاقة'), findsOneWidget);
+    expect(find.text('الدقة'), findsOneWidget);
+
     // Scroll to general notes field and verify it is auto-growing (maxLines == null)
     final generalNotesFinder =
         find.widgetWithText(TextField, 'ملاحظات عامة للطالب (اختياري)');
@@ -418,5 +444,74 @@ void main() {
     final generalNotesField = tester.widget<TextField>(generalNotesFinder);
     expect(generalNotesField.minLines, 3);
     expect(generalNotesField.maxLines, isNull);
+  });
+
+  testWidgets(
+      'StudentEvaluationDetailScreen displays organized final score and 4 criterion progress boxes',
+      (tester) async {
+    final now = DateTime.now().toUtc();
+    final sub = RecitationSubmission(
+      id: 'sub-80',
+      clientSubmissionId: 'c-80',
+      linkId: 'l-1',
+      teacherId: 'teacher-1',
+      studentId: 'student-1',
+      portion: samplePortion,
+      status: SubmissionStatus.evaluated,
+      audioStoragePath: 'teacher-1/student-1/sub-80.m4a',
+      audioSizeBytes: 342 * 1024,
+      audioDurationSec: 56,
+      audioStatus: AudioStatus.available,
+      audioExpiresAt: now.add(const Duration(days: 14)),
+      submittedAt: now,
+    );
+    final eval = RecitationEvaluation(
+      id: 'eval-1',
+      submissionId: 'sub-80',
+      teacherId: 'teacher-1',
+      studentId: 'student-1',
+      status: EvaluationStatus.published,
+      recitationOutcome: 'اجتاز',
+      memorizationScore: 9.5,
+      tajweedScore: 8.5,
+      fluencyScore: 9.0,
+      accuracyScore: 8.0,
+      finalScore: 8.8,
+      generalNotes: 'أحسنت بارك الله فيك',
+      publishedAt: now,
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          onlineProfileProvider.overrideWithValue(
+            const OnlineProfile(id: 'student-1', displayName: 'طالب', isStudent: true),
+          ),
+          cloudAuthRepositoryProvider
+              .overrideWithValue(_FakeCloudAuthRepo('student-1')),
+          submissionRepositoryProvider
+              .overrideWithValue(_FakeSingleSubmissionRepo(sub)),
+          evaluationRepositoryProvider
+              .overrideWithValue(_FakeEvalRepo(existing: eval)),
+          audioCacheRepositoryProvider.overrideWithValue(_FakeAudioCacheRepo()),
+          audioPlayerGatewayProvider.overrideWithValue(_FakePlayerGateway()),
+        ],
+        child: const MaterialApp(
+          home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: StudentEvaluationDetailScreen(submissionId: 'sub-80'),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('الدرجة النهائية'), findsOneWidget);
+    expect(find.text('8.8 / 10'), findsOneWidget);
+    expect(find.text('الحفظ'), findsOneWidget);
+    expect(find.text('التجويد'), findsOneWidget);
+    expect(find.text('الطلاقة'), findsOneWidget);
+    expect(find.text('الدقة'), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsNWidgets(4));
   });
 }

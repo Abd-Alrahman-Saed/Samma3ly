@@ -7,7 +7,9 @@ import '../../../../online_providers.dart';
 import '../providers/relationship_provider.dart';
 
 class StudentConnectionCard extends ConsumerStatefulWidget {
-  const StudentConnectionCard({super.key});
+  const StudentConnectionCard({super.key, this.showTerminateAction = true});
+
+  final bool showTerminateAction;
 
   @override
   ConsumerState<StudentConnectionCard> createState() =>
@@ -175,50 +177,64 @@ class _StudentConnectionCardState extends ConsumerState<StudentConnectionCard> {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                'معلمك الحالي: ${link.teacherDisplayName ?? "المعلم"}',
-                style: const TextStyle(
-                  fontFamily: 'Cairo',
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.primary,
-                ),
+              Row(
+                children: [
+                  const Icon(
+                    Icons.school_outlined,
+                    size: 20,
+                    color: AppColors.primary,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'معلمك الحالي: ${link.teacherDisplayName ?? "المعلم"}',
+                      style: const TextStyle(
+                        fontFamily: 'Cairo',
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 8),
-              TextButton(
-                onPressed: _busy
-                    ? null
-                    : () async {
-                        final ok = await showConfirmDialog(
-                          context,
-                          title: 'إنهاء الارتباط بالمعلم',
-                          message:
-                              'سيتم حذف تسجيلاتك غير المُقيّمة وإلغاء المهام المفتوحة، بينما تبقى التقييمات المنشورة محفوظة للقراءة فقط.',
-                          confirmLabel: 'إنهاء الارتباط',
-                          destructive: true,
-                        );
-                        if (!ok || !context.mounted) return;
-                        setState(() => _busy = true);
-                        try {
-                          await ref
-                              .read(relationshipRepositoryProvider)
-                              .terminateLink(link.id);
-                          ref.invalidate(studentActiveLinkProvider);
-                          if (context.mounted) {
-                            AppSnackbar.success(
-                              context,
-                              'تم إنهاء الارتباط بنجاح.',
-                            );
+              if (widget.showTerminateAction) ...[
+                const SizedBox(height: 8),
+                TextButton(
+                  onPressed: _busy
+                      ? null
+                      : () async {
+                          final ok = await showConfirmDialog(
+                            context,
+                            title: 'إنهاء الارتباط بالمعلم',
+                            message:
+                                'سيتم حذف تسجيلاتك غير المُقيّمة وإلغاء المهام المفتوحة، بينما تبقى التقييمات المنشورة محفوظة للقراءة فقط.',
+                            confirmLabel: 'إنهاء الارتباط',
+                            destructive: true,
+                          );
+                          if (!ok || !context.mounted) return;
+                          setState(() => _busy = true);
+                          try {
+                            await ref
+                                .read(relationshipRepositoryProvider)
+                                .terminateLink(link.id);
+                            ref.invalidate(studentActiveLinkProvider);
+                            if (context.mounted) {
+                              AppSnackbar.success(
+                                context,
+                                'تم إنهاء الارتباط بنجاح.',
+                              );
+                            }
+                          } catch (e) {
+                            if (context.mounted) AppSnackbar.error(context, e);
+                          } finally {
+                            if (mounted) setState(() => _busy = false);
                           }
-                        } catch (e) {
-                          if (context.mounted) AppSnackbar.error(context, e);
-                        } finally {
-                          if (mounted) setState(() => _busy = false);
-                        }
-                      },
-                style: TextButton.styleFrom(foregroundColor: AppColors.error),
-                child: const Text('إنهاء الارتباط'),
-              ),
+                        },
+                  style: TextButton.styleFrom(foregroundColor: AppColors.error),
+                  child: const Text('إنهاء الارتباط'),
+                ),
+              ],
             ],
           );
         },

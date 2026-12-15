@@ -157,7 +157,19 @@ export async function dispatch(
               "Content-Type": "application/json",
             },
             body: JSON.stringify({
-              message: { token: device.fcm_token, notification, data },
+              message: {
+                token: device.fcm_token,
+                notification,
+                data,
+                android: {
+                  priority: "HIGH",
+                  notification: {
+                    channel_id: "samma3ly_online_push",
+                    sound: "default",
+                    notification_priority: "PRIORITY_MAX",
+                  },
+                },
+              },
             }),
           });
           if (res.ok) {

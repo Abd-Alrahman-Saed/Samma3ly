@@ -15,9 +15,13 @@ import 'package:quran_mobile/domain/entities/dashboard_data.dart';
 import 'package:quran_mobile/features/auth/providers/auth_provider.dart';
 import 'package:quran_mobile/features/dashboard/providers/dashboard_provider.dart';
 import 'package:quran_mobile/features/goals/providers/goal_provider.dart';
+import 'package:quran_mobile/features/online/assignments/screens/teacher_assignments_screen.dart';
+import 'package:quran_mobile/features/online/dashboard/teacher_online_dashboard_section.dart';
+import 'package:quran_mobile/features/online/notifications/screens/notifications_screen.dart';
 import 'package:quran_mobile/features/schedules/providers/schedule_provider.dart';
 import 'package:quran_mobile/features/sessions/providers/session_provider.dart';
 import 'package:quran_mobile/features/students/providers/student_provider.dart';
+import 'package:quran_mobile/online_providers.dart';
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
@@ -26,6 +30,8 @@ class DashboardScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final dashboardAsync = ref.watch(dashboardProvider);
     final teacherName = ref.watch(currentUserProvider)?.fullName ?? '';
+    final onlineProfile = ref.watch(onlineProfileProvider);
+    final isOnlineTeacher = onlineProfile?.isTeacher == true;
 
     return Scaffold(
       backgroundColor: AppColors.appBackground,
@@ -44,15 +50,34 @@ class DashboardScreen extends ConsumerWidget {
           error: (e, st) => ErrorBanner(message: e.toString(), onRetry: () => ref.invalidate(dashboardProvider)),
           data: (data) {
             return RefreshIndicator(
-              onRefresh: () => ref.refresh(dashboardProvider.future),
+              onRefresh: () {
+                if (isOnlineTeacher) {
+                  ref.invalidate(teacherDashboardPendingInboxProvider);
+                  ref.invalidate(teacherAssignmentsProvider);
+                }
+                return ref.refresh(dashboardProvider.future);
+              },
               child: ListView(
                 padding: EdgeInsets.zero,
                 children: [
-                  _Header(teacherName: teacherName),
+                  _Header(
+                    teacherName: teacherName,
+                    showNotifications: onlineProfile != null,
+                    onOpenNotifications: () => context.push('/online/notifications'),
+                  ),
+                  if (isOnlineTeacher) const TeacherOnlineDashboardSection(),
                   const SizedBox(height: 16),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 20),
-                    child: _NewSessionButton(onTap: () => context.goNamed('sessionCreateStandalone')),
+                    child: _NewSessionButton(
+                      title: isOnlineTeacher
+                          ? 'تسجيل جلسة أوفلاين جديدة'
+                          : 'تسجيل جلسة جديدة',
+                      subtitle: isOnlineTeacher
+                          ? 'جلسة حضورية محلية لأي طالب (حفظ، مراجعة وتقييم)'
+                          : 'حضور، حفظ، مراجعة وتقييم',
+                      onTap: () => context.goNamed('sessionCreateStandalone'),
+                    ),
                   ),
                   const SizedBox(height: 18),
                   Padding(
@@ -110,7 +135,13 @@ class DashboardScreen extends ConsumerWidget {
 
 class _Header extends StatelessWidget {
   final String teacherName;
-  const _Header({required this.teacherName});
+  final bool showNotifications;
+  final VoidCallback? onOpenNotifications;
+  const _Header({
+    required this.teacherName,
+    this.showNotifications = false,
+    this.onOpenNotifications,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -128,6 +159,24 @@ class _Header extends StatelessWidget {
               ],
             ),
           ),
+          if (showNotifications) ...[
+            IconButton(
+              tooltip: 'الإشعارات السحابية',
+              onPressed: onOpenNotifications,
+              icon: const Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Icon(Icons.notifications_none_rounded, size: 26, color: AppColors.primary),
+                  Positioned(
+                    top: -4,
+                    left: -4,
+                    child: UnreadNotificationBadge(),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 4),
+          ],
           const AppLogoMark(size: 44, radius: 13, iconSize: 22, showBadge: false),
         ],
       ),
@@ -136,8 +185,14 @@ class _Header extends StatelessWidget {
 }
 
 class _NewSessionButton extends StatelessWidget {
+  final String title;
+  final String subtitle;
   final VoidCallback onTap;
-  const _NewSessionButton({required this.onTap});
+  const _NewSessionButton({
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -163,9 +218,9 @@ class _NewSessionButton extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('تسجيل جلسة جديدة', style: TextStyle(fontFamily: 'Cairo', fontSize: 14.5, fontWeight: FontWeight.w700, color: AppColors.onPrimary)),
+                    Text(title, style: const TextStyle(fontFamily: 'Cairo', fontSize: 14.5, fontWeight: FontWeight.w700, color: AppColors.onPrimary)),
                     const SizedBox(height: 2),
-                    Text('حضور، حفظ، مراجعة وتقييم', style: TextStyle(fontFamily: 'Cairo', fontSize: 11.5, color: AppColors.onPrimary.withValues(alpha: 0.75))),
+                    Text(subtitle, style: TextStyle(fontFamily: 'Cairo', fontSize: 11.5, color: AppColors.onPrimary.withValues(alpha: 0.75))),
                   ],
                 ),
               ),

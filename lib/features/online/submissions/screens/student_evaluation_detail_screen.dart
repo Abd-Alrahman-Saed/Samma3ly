@@ -302,37 +302,164 @@ class _StudentEvaluationDetailScreenState
                         ),
                       )
                     else ...[
-                      Wrap(
-                        spacing: 8,
-                        children: [
-                          Chip(
-                            label: Text(eval.recitationOutcome ?? ''),
-                            backgroundColor: eval.isPassed
-                                ? const Color(0xFFE8F3EE)
-                                : const Color(0xFFFEE2E2),
-                          ),
-                          if (eval.editVersion > 1)
-                            const Chip(label: Text('تم التعديل')),
-                        ],
-                      ),
-                      if (eval.hasScores && eval.finalScore != null) ...[
-                        const SizedBox(height: 10),
-                        Card(
-                          child: Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: Text(
-                              'الدرجة النهائية: ${eval.finalScore} / 10 (${GradeUtils.scoreToGrade(eval.finalScore!)})\nالحفظ: ${eval.memorizationScore} • التجويد: ${eval.tajweedScore} • الطلاقة: ${eval.fluencyScore} • الدقة: ${eval.accuracyScore}',
-                            ),
+                      Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  const Text(
+                                    'نتيجة التقييم',
+                                    style: TextStyle(
+                                      fontFamily: 'Cairo',
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  Wrap(
+                                    spacing: 6,
+                                    children: [
+                                      Chip(
+                                        label: Text(
+                                          eval.recitationOutcome ?? '',
+                                          style: TextStyle(
+                                            fontFamily: 'Cairo',
+                                            fontWeight: FontWeight.w700,
+                                            color: eval.isPassed
+                                                ? AppColors.primary
+                                                : AppColors.error,
+                                          ),
+                                        ),
+                                        backgroundColor: eval.isPassed
+                                            ? const Color(0xFFE8F3EE)
+                                            : const Color(0xFFFEE2E2),
+                                      ),
+                                      if (eval.editVersion > 1)
+                                        const Chip(label: Text('تم التعديل')),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                              if (eval.hasScores && eval.finalScore != null) ...[
+                                const SizedBox(height: 12),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 12,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFE8F3EE),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          const Text(
+                                            'الدرجة النهائية',
+                                            style: TextStyle(
+                                              fontFamily: 'Cairo',
+                                              fontSize: 12,
+                                              color: AppColors.textSecondary,
+                                            ),
+                                          ),
+                                          Text(
+                                            '${eval.finalScore!.toStringAsFixed(1)} / 10',
+                                            style: const TextStyle(
+                                              fontFamily: 'Cairo',
+                                              fontSize: 22,
+                                              fontWeight: FontWeight.w800,
+                                              color: AppColors.primary,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 12,
+                                          vertical: 6,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: Colors.white,
+                                          borderRadius:
+                                              BorderRadius.circular(20),
+                                        ),
+                                        child: Text(
+                                          GradeUtils.scoreToGrade(
+                                            eval.finalScore!,
+                                          ),
+                                          style: const TextStyle(
+                                            fontFamily: 'Cairo',
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w700,
+                                            color: AppColors.primary,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                GridView.count(
+                                  crossAxisCount: 2,
+                                  shrinkWrap: true,
+                                  physics: const NeverScrollableScrollPhysics(),
+                                  mainAxisSpacing: 8,
+                                  crossAxisSpacing: 8,
+                                  childAspectRatio: 1.75,
+                                  children: [
+                                    _CriterionScoreBox(
+                                      label: 'الحفظ',
+                                      score: eval.memorizationScore ?? 0,
+                                    ),
+                                    _CriterionScoreBox(
+                                      label: 'التجويد',
+                                      score: eval.tajweedScore ?? 0,
+                                    ),
+                                    _CriterionScoreBox(
+                                      label: 'الطلاقة',
+                                      score: eval.fluencyScore ?? 0,
+                                    ),
+                                    _CriterionScoreBox(
+                                      label: 'الدقة',
+                                      score: eval.accuracyScore ?? 0,
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ],
                           ),
                         ),
-                      ],
+                      ),
                       if (eval.generalNotes != null &&
                           eval.generalNotes!.isNotEmpty) ...[
                         const SizedBox(height: 10),
                         Card(
                           child: Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: Text(eval.generalNotes!),
+                            padding: const EdgeInsets.all(14),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'ملاحظات المعلم العامة',
+                                  style: TextStyle(
+                                    fontFamily: 'Cairo',
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.primary,
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                Text(eval.generalNotes!),
+                              ],
+                            ),
                           ),
                         ),
                       ],
@@ -387,6 +514,71 @@ class _StudentEvaluationDetailScreenState
                     ],
                   ],
                 ),
+    );
+  }
+}
+
+class _CriterionScoreBox extends StatelessWidget {
+  const _CriterionScoreBox({required this.label, required this.score});
+
+  final String label;
+  final double score;
+
+  Color _barColor(double s) {
+    if (s >= 8.0) return AppColors.primary;
+    if (s >= 6.0) return const Color(0xFFD97706);
+    return AppColors.error;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final clamped = score.clamp(0.0, 10.0);
+    final color = _barColor(clamped);
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: AppColors.appBackground,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppColors.cardBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                label,
+                style: const TextStyle(
+                  fontFamily: 'Cairo',
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+              Text(
+                '${clamped.toStringAsFixed(1)} / 10',
+                style: TextStyle(
+                  fontFamily: 'Cairo',
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                  color: color,
+                ),
+              ),
+            ],
+          ),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: clamped / 10.0,
+              minHeight: 6,
+              backgroundColor: AppColors.dividerLight,
+              valueColor: AlwaysStoppedAnimation<Color>(color),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
