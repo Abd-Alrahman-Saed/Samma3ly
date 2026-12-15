@@ -16,6 +16,7 @@ T _$identity<T>(T value) => value;
 mixin _$OnlineProfile {
   String get id;
   String get displayName;
+  String? get phone;
   bool get isTeacher;
   bool get isStudent;
   bool get isOperator;
@@ -43,6 +44,7 @@ mixin _$OnlineProfile {
             (identical(other.id, id) || other.id == id) &&
             (identical(other.displayName, displayName) ||
                 other.displayName == displayName) &&
+            (identical(other.phone, phone) || other.phone == phone) &&
             (identical(other.isTeacher, isTeacher) ||
                 other.isTeacher == isTeacher) &&
             (identical(other.isStudent, isStudent) ||
@@ -67,6 +69,7 @@ mixin _$OnlineProfile {
       runtimeType,
       id,
       displayName,
+      phone,
       isTeacher,
       isStudent,
       isOperator,
@@ -77,7 +80,7 @@ mixin _$OnlineProfile {
 
   @override
   String toString() {
-    return 'OnlineProfile(id: $id, displayName: $displayName, isTeacher: $isTeacher, isStudent: $isStudent, isOperator: $isOperator, isMinorSelfDeclared: $isMinorSelfDeclared, guardianConsentConfirmedAt: $guardianConsentConfirmedAt, createdAt: $createdAt, updatedAt: $updatedAt)';
+    return 'OnlineProfile(id: $id, displayName: $displayName, phone: $phone, isTeacher: $isTeacher, isStudent: $isStudent, isOperator: $isOperator, isMinorSelfDeclared: $isMinorSelfDeclared, guardianConsentConfirmedAt: $guardianConsentConfirmedAt, createdAt: $createdAt, updatedAt: $updatedAt)';
   }
 }
 
@@ -90,6 +93,7 @@ abstract mixin class $OnlineProfileCopyWith<$Res> {
   $Res call(
       {String id,
       String displayName,
+      String? phone,
       bool isTeacher,
       bool isStudent,
       bool isOperator,
@@ -114,6 +118,7 @@ class _$OnlineProfileCopyWithImpl<$Res>
   $Res call({
     Object? id = null,
     Object? displayName = null,
+    Object? phone = freezed,
     Object? isTeacher = null,
     Object? isStudent = null,
     Object? isOperator = null,
@@ -131,6 +136,10 @@ class _$OnlineProfileCopyWithImpl<$Res>
           ? _self.displayName
           : displayName // ignore: cast_nullable_to_non_nullable
               as String,
+      phone: freezed == phone
+          ? _self.phone
+          : phone // ignore: cast_nullable_to_non_nullable
+              as String?,
       isTeacher: null == isTeacher
           ? _self.isTeacher
           : isTeacher // ignore: cast_nullable_to_non_nullable
@@ -259,6 +268,7 @@ extension OnlineProfilePatterns on OnlineProfile {
     TResult Function(
             String id,
             String displayName,
+            String? phone,
             bool isTeacher,
             bool isStudent,
             bool isOperator,
@@ -275,6 +285,7 @@ extension OnlineProfilePatterns on OnlineProfile {
         return $default(
             _that.id,
             _that.displayName,
+            _that.phone,
             _that.isTeacher,
             _that.isStudent,
             _that.isOperator,
@@ -305,6 +316,7 @@ extension OnlineProfilePatterns on OnlineProfile {
     TResult Function(
             String id,
             String displayName,
+            String? phone,
             bool isTeacher,
             bool isStudent,
             bool isOperator,
@@ -320,6 +332,7 @@ extension OnlineProfilePatterns on OnlineProfile {
         return $default(
             _that.id,
             _that.displayName,
+            _that.phone,
             _that.isTeacher,
             _that.isStudent,
             _that.isOperator,
@@ -349,6 +362,7 @@ extension OnlineProfilePatterns on OnlineProfile {
     TResult? Function(
             String id,
             String displayName,
+            String? phone,
             bool isTeacher,
             bool isStudent,
             bool isOperator,
@@ -364,6 +378,7 @@ extension OnlineProfilePatterns on OnlineProfile {
         return $default(
             _that.id,
             _that.displayName,
+            _that.phone,
             _that.isTeacher,
             _that.isStudent,
             _that.isOperator,
@@ -383,6 +398,7 @@ class _OnlineProfile extends OnlineProfile {
   const _OnlineProfile(
       {required this.id,
       required this.displayName,
+      this.phone,
       this.isTeacher = false,
       this.isStudent = false,
       this.isOperator = false,
@@ -398,6 +414,8 @@ class _OnlineProfile extends OnlineProfile {
   final String id;
   @override
   final String displayName;
+  @override
+  final String? phone;
   @override
   @JsonKey()
   final bool isTeacher;
@@ -440,6 +458,7 @@ class _OnlineProfile extends OnlineProfile {
             (identical(other.id, id) || other.id == id) &&
             (identical(other.displayName, displayName) ||
                 other.displayName == displayName) &&
+            (identical(other.phone, phone) || other.phone == phone) &&
             (identical(other.isTeacher, isTeacher) ||
                 other.isTeacher == isTeacher) &&
             (identical(other.isStudent, isStudent) ||
@@ -464,6 +483,7 @@ class _OnlineProfile extends OnlineProfile {
       runtimeType,
       id,
       displayName,
+      phone,
       isTeacher,
       isStudent,
       isOperator,
@@ -474,7 +494,7 @@ class _OnlineProfile extends OnlineProfile {
 
   @override
   String toString() {
-    return 'OnlineProfile(id: $id, displayName: $displayName, isTeacher: $isTeacher, isStudent: $isStudent, isOperator: $isOperator, isMinorSelfDeclared: $isMinorSelfDeclared, guardianConsentConfirmedAt: $guardianConsentConfirmedAt, createdAt: $createdAt, updatedAt: $updatedAt)';
+    return 'OnlineProfile(id: $id, displayName: $displayName, phone: $phone, isTeacher: $isTeacher, isStudent: $isStudent, isOperator: $isOperator, isMinorSelfDeclared: $isMinorSelfDeclared, guardianConsentConfirmedAt: $guardianConsentConfirmedAt, createdAt: $createdAt, updatedAt: $updatedAt)';
   }
 }
 
@@ -489,6 +509,7 @@ abstract mixin class _$OnlineProfileCopyWith<$Res>
   $Res call(
       {String id,
       String displayName,
+      String? phone,
       bool isTeacher,
       bool isStudent,
       bool isOperator,
@@ -513,6 +534,7 @@ class __$OnlineProfileCopyWithImpl<$Res>
   $Res call({
     Object? id = null,
     Object? displayName = null,
+    Object? phone = freezed,
     Object? isTeacher = null,
     Object? isStudent = null,
     Object? isOperator = null,
@@ -530,6 +552,10 @@ class __$OnlineProfileCopyWithImpl<$Res>
           ? _self.displayName
           : displayName // ignore: cast_nullable_to_non_nullable
               as String,
+      phone: freezed == phone
+          ? _self.phone
+          : phone // ignore: cast_nullable_to_non_nullable
+              as String?,
       isTeacher: null == isTeacher
           ? _self.isTeacher
           : isTeacher // ignore: cast_nullable_to_non_nullable

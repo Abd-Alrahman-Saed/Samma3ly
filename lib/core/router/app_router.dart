@@ -58,7 +58,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         return null;
       }
 
-      if (location.startsWith('/student')) {
+      if (location == '/student' || location.startsWith('/student/')) {
         if (onlineProfile == null || !onlineProfile.isStudent) {
           return onlineProfile != null ? '/online/onboarding' : '/setup';
         }
@@ -148,11 +148,6 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         builder: (_, __) => const TeacherAssignmentsScreen(),
       ),
       GoRoute(
-        path: '/online/teacher/inbox',
-        name: 'onlineTeacherInbox',
-        builder: (_, __) => const TeacherInboxScreen(),
-      ),
-      GoRoute(
         path: '/online/teacher/submissions/:id',
         name: 'onlineTeacherSubmissionEval',
         builder: (_, state) => TeacherEvaluationScreen(
@@ -236,6 +231,11 @@ final goRouterProvider = Provider<GoRouter>((ref) {
             path: '/',
             name: 'dashboard',
             builder: (_, __) => const DashboardScreen(),
+          ),
+          GoRoute(
+            path: '/online/teacher/inbox',
+            name: 'onlineTeacherInbox',
+            builder: (_, __) => const TeacherInboxScreen(),
           ),
           GoRoute(
             path: '/students',

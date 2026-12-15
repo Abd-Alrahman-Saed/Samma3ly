@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/mode_switcher_bar.dart';
 import '../../../../core/widgets/student_shell.dart';
 import '../../../../domain/entities/online/quran_portion.dart';
@@ -417,11 +418,125 @@ class StudentProfileScreen extends ConsumerWidget {
             const SizedBox(height: 12),
             const ModeSwitcherBar(),
             const SizedBox(height: 12),
+            const _EditableStudentProfileCard(),
+            const SizedBox(height: 12),
             const StudentConnectionCard(),
             const SizedBox(height: 12),
             const CloudAccountSettingsSection(),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _EditableStudentProfileCard extends ConsumerStatefulWidget {
+  const _EditableStudentProfileCard();
+
+  @override
+  ConsumerState<_EditableStudentProfileCard> createState() =>
+      _EditableStudentProfileCardState();
+}
+
+class _EditableStudentProfileCardState
+    extends ConsumerState<_EditableStudentProfileCard> {
+  final _nameCtrl = TextEditingController();
+  final _phoneCtrl = TextEditingController();
+  bool _seeded = false;
+  bool _saving = false;
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _phoneCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final name = _nameCtrl.text.trim();
+    if (name.isEmpty) {
+      AppSnackbar.error(context, 'يرجى إدخال الاسم.');
+      return;
+    }
+    setState(() => _saving = true);
+    try {
+      await ref.read(onlineAuthProvider.notifier).updateProfileDetails(
+            displayName: name,
+            phone: _phoneCtrl.text.trim(),
+          );
+      if (mounted) {
+        AppSnackbar.success(context, 'تم تحديث بيانات الملف الشخصي بنجاح.');
+      }
+    } catch (e) {
+      if (mounted) AppSnackbar.error(context, e);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final profile = ref.watch(onlineProfileProvider);
+    if (profile == null) return const SizedBox.shrink();
+    if (!_seeded) {
+      _seeded = true;
+      _nameCtrl.text = profile.displayName;
+      _phoneCtrl.text = profile.phone ?? '';
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.cardBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'ملفي الشخصي',
+            style: TextStyle(
+              fontFamily: 'Cairo',
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _nameCtrl,
+            decoration: const InputDecoration(
+              labelText: 'الاسم',
+              prefixIcon: Icon(Icons.person_outline),
+            ),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _phoneCtrl,
+            keyboardType: TextInputType.phone,
+            decoration: const InputDecoration(
+              labelText: 'رقم الهاتف (اختياري)',
+              prefixIcon: Icon(Icons.phone_outlined),
+            ),
+          ),
+          const SizedBox(height: 12),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              minimumSize: const Size(double.infinity, 50),
+            ),
+            onPressed: _saving ? null : _save,
+            child: _saving
+                ? const SizedBox(
+                    height: 18,
+                    width: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: AppColors.onPrimary,
+                    ),
+                  )
+                : const Text('حفظ بيانات الملف الشخصي'),
+          ),
+        ],
       ),
     );
   }

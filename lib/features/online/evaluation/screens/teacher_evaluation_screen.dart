@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
 import '../../../../core/errors/app_error.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -50,6 +51,7 @@ class _TeacherEvaluationScreenState
 
   RecitationSubmission? _submission;
   RecitationEvaluation? _evaluation;
+  RecitationEvaluation? _parentEvaluation;
   String? _outcome;
   List<TimestampNote> _notes = [];
   String? _cachedAudioPath;
@@ -96,10 +98,23 @@ class _TeacherEvaluationScreenState
           .read(evaluationRepositoryProvider)
           .getEvaluationForSubmission(widget.submissionId);
 
+      RecitationEvaluation? parentEval;
+      if (sub.parentSubmissionId != null &&
+          sub.parentSubmissionId!.isNotEmpty) {
+        try {
+          parentEval = await ref
+              .read(evaluationRepositoryProvider)
+              .getEvaluationForSubmission(sub.parentSubmissionId!);
+        } catch (_) {
+          // Non-blocking: show current evaluation even if parent lookup fails.
+        }
+      }
+
       if (!mounted) return;
       setState(() {
         _submission = sub;
         _evaluation = eval;
+        _parentEvaluation = parentEval;
         _cachedAudioPath = null;
         _audioErrorAr = null;
         _outcome = eval?.recitationOutcome;
@@ -356,6 +371,14 @@ class _TeacherEvaluationScreenState
             quarters: syncResult.suggestedQuarters,
           );
         }
+        if (mounted) {
+          final router = GoRouter.maybeOf(context);
+          if (router != null) {
+            router.go('/');
+          } else if (Navigator.canPop(context)) {
+            Navigator.pop(context);
+          }
+        }
       }
     } on ConflictError {
       if (mounted) {
@@ -523,6 +546,73 @@ class _TeacherEvaluationScreenState
                           ),
                         ),
                       ),
+                    if (_parentEvaluation != null) ...[
+                      const SizedBox(height: 8),
+                      Card(
+                        color: const Color(0xFFFFFBEB),
+                        child: Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  const Text(
+                                    'ملاحظات التسميع السابق (إعادة)',
+                                    style: TextStyle(
+                                      fontFamily: 'Cairo',
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 13,
+                                      color: Color(0xFFB45309),
+                                    ),
+                                  ),
+                                  if (_parentEvaluation!.finalScore != null)
+                                    Text(
+                                      '${_parentEvaluation!.finalScore!.toStringAsFixed(1)} / 10',
+                                      style: const TextStyle(
+                                        fontFamily: 'Cairo',
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 12,
+                                        color: Color(0xFFB45309),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                              if (_parentEvaluation!.generalNotes != null &&
+                                  _parentEvaluation!.generalNotes!
+                                      .trim()
+                                      .isNotEmpty) ...[
+                                const SizedBox(height: 6),
+                                Text(
+                                  _parentEvaluation!.generalNotes!.trim(),
+                                  style: const TextStyle(
+                                    fontFamily: 'Cairo',
+                                    fontSize: 12.5,
+                                  ),
+                                ),
+                              ],
+                              if (_parentEvaluation!.timestampNotes.isNotEmpty) ...[
+                                const SizedBox(height: 6),
+                                for (final pn
+                                    in _parentEvaluation!.timestampNotes)
+                                  Padding(
+                                    padding: const EdgeInsets.only(bottom: 3),
+                                    child: Text(
+                                      '• [${_fmtMs(pn.timestampMs)}] (${pn.category}): ${pn.noteText}',
+                                      style: const TextStyle(
+                                        fontFamily: 'Cairo',
+                                        fontSize: 12,
+                                        color: AppColors.textPrimary,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
                     if (sub != null &&
                         sub.studentNotes != null &&
                         sub.studentNotes!.trim().isNotEmpty) ...[

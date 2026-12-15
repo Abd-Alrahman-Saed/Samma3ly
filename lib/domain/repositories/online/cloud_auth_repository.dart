@@ -16,6 +16,7 @@ abstract interface class CloudAuthRepository {
   });
   Future<OnlineProfile> updateProfile({
     String? displayName,
+    String? phone,
     bool? isTeacher,
     bool? isStudent,
   });

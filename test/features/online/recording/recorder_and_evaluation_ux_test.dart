@@ -120,6 +120,7 @@ class _FakeCloudAuthRepo implements CloudAuthRepository {
   @override
   Future<OnlineProfile> updateProfile({
     String? displayName,
+    String? phone,
     bool? isTeacher,
     bool? isStudent,
   }) =>

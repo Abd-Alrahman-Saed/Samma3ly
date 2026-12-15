@@ -9,11 +9,9 @@ void main() {
       expect(appShellTabIndex('/'), 0);
     });
 
-    test('مسارات الحلقات (بما فيها الفرعية) تفعّل تبويب الحلقات (1)', () {
-      expect(appShellTabIndex('/groups'), 1);
-      expect(appShellTabIndex('/groups/5'), 1);
-      expect(appShellTabIndex('/groups/5/session/9'), 1);
-      expect(appShellTabIndex('/groups/create'), 1);
+    test('مسارات التسميعات الأونلاين تفعّل تبويب التسميعات (1)', () {
+      expect(appShellTabIndex('/online/teacher/inbox'), 1);
+      expect(appShellTabIndex('/online/teacher/submissions/sub-1'), 1);
     });
 
     test('مسارات الطلاب تفعّل تبويب الطلاب (2)', () {
@@ -26,7 +24,9 @@ void main() {
       expect(appShellTabIndex('/reports'), 3);
     });
 
-    test('كل المسارات الثانوية (الجلسات/الجداول/الأهداف/التقويم/المراجعة/الإعدادات/المزيد) تفعّل تبويب المزيد (4)', () {
+    test('كل المسارات الثانوية (الحلقات/الجلسات/الجداول/الأهداف/التقويم/المراجعة/الإعدادات/المزيد) تفعّل تبويب المزيد (4)', () {
+      expect(appShellTabIndex('/groups'), 4);
+      expect(appShellTabIndex('/groups/5'), 4);
       expect(appShellTabIndex('/sessions'), 4);
       expect(appShellTabIndex('/sessions/create'), 4);
       expect(appShellTabIndex('/schedules'), 4);

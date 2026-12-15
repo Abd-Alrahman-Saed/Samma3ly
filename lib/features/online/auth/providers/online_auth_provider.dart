@@ -70,6 +70,20 @@ class OnlineAuthNotifier extends StateNotifier<AsyncValue<OnlineProfile?>> {
     return profile;
   }
 
+  Future<OnlineProfile> updateProfileDetails({
+    required String displayName,
+    String? phone,
+  }) async {
+    final profile = await _ref.read(cloudAuthRepositoryProvider).updateProfile(
+          displayName: displayName,
+          phone: phone,
+        );
+    if (mounted) {
+      state = AsyncValue.data(profile);
+    }
+    return profile;
+  }
+
   Future<OnlineProfile> activateSecondRole({
     bool? isTeacher,
     bool? isStudent,
