@@ -10,6 +10,7 @@ import 'package:quran_mobile/data/local/database/daos/audio_cache_dao.dart';
 import 'package:quran_mobile/data/local/database/daos/recitation_draft_dao.dart';
 import 'package:quran_mobile/data/local/database/daos/student_dao.dart';
 import 'package:quran_mobile/data/local/database/daos/user_dao.dart';
+import 'package:quran_mobile/data/remote/supabase_error_mapper.dart';
 import 'package:quran_mobile/domain/entities/online/online_profile.dart';
 import 'package:quran_mobile/domain/entities/online/teacher_student_link.dart';
 import 'package:quran_mobile/domain/repositories/online/cloud_auth_repository.dart';
@@ -19,6 +20,7 @@ import 'package:quran_mobile/features/online/auth/screens/online_onboarding_scre
 import 'package:quran_mobile/features/online/relationships/providers/relationship_provider.dart';
 import 'package:quran_mobile/online_providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class FakeCloudAuthRepository implements CloudAuthRepository {
   FakeCloudAuthRepository({
@@ -384,6 +386,39 @@ void main() {
     expect(link!.id, 'link-3');
     expect(link.isActive, isTrue);
     expect(link.teacherDisplayName, 'الشيخ حسن');
+  });
+
+  test('RF-1 / AC-3: AuthRetryableFetchException maps to NetworkError and keeps cached session offline', () async {
+    final mapped = SupabaseErrorMapper.map(
+      AuthRetryableFetchException(message: 'SocketException: Failed host lookup'),
+    );
+    expect(mapped, isA<NetworkError>());
+
+    const store = CachedOnlineSessionStore();
+    const cachedTeacher = OnlineProfile(
+      id: 'teacher-offline-jwt',
+      displayName: 'الشيخ إبراهيم',
+      isTeacher: true,
+    );
+    await store.saveProfile(cachedTeacher);
+
+    final offlineJwtRepo = FakeCloudAuthRepository(
+      currentUidOverride: 'teacher-offline-jwt',
+      fetchError: mapped,
+    );
+
+    final container = ProviderContainer(
+      overrides: [cloudAuthRepositoryProvider.overrideWithValue(offlineJwtRepo)],
+    );
+    addTearDown(container.dispose);
+
+    container.read(onlineAuthProvider);
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+
+    final profile = container.read(onlineProfileProvider);
+    expect(profile, isNotNull);
+    expect(profile!.id, 'teacher-offline-jwt');
+    expect(await store.loadProfile(), isNotNull);
   });
 }
 
