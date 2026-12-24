@@ -13,6 +13,7 @@ import 'package:quran_mobile/features/auth/providers/auth_provider.dart';
 import 'package:quran_mobile/features/dashboard/providers/dashboard_provider.dart';
 import 'package:quran_mobile/features/online/auth/widgets/cloud_account_settings_section.dart';
 import 'package:quran_mobile/features/settings/providers/notification_settings_provider.dart';
+import 'package:quran_mobile/online_providers.dart';
 import 'package:quran_mobile/providers.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -21,6 +22,7 @@ class SettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(currentUserProvider);
+    final onlineProfile = ref.watch(onlineProfileProvider);
     final notificationSettings = ref.watch(notificationSettingsProvider);
 
     return Scaffold(
@@ -58,7 +60,7 @@ class SettingsScreen extends ConsumerWidget {
             const SizedBox(height: 20),
             const _SectionLabel('الملف الشخصي'),
             const SizedBox(height: 8),
-            _TeacherRow(fullName: user?.fullName ?? ''),
+            _TeacherRow(fullName: onlineProfile?.displayName ?? user?.fullName ?? ''),
             const SizedBox(height: 20),
             const _SectionLabel('التسميع الأونلاين'),
             const SizedBox(height: 8),

@@ -44,7 +44,7 @@ class _CloudAccountSettingsSectionState
       if (mounted) {
         AppSnackbar.success(
           context,
-          'تم تسجيل الخروج من الحساب السحابي (بياناتك المحلية محفوظة).',
+          'تم تسجيل الخروج بنجاح.',
         );
       }
     } catch (e) {
@@ -117,8 +117,8 @@ class _CloudAccountSettingsSectionState
                       profile != null
                           ? '${profile.displayName} • ${profile.hasDualRole ? "معلم وطالب" : profile.isTeacher ? "معلم" : "طالب"}'
                           : OnlineConfig.isConfigured
-                              ? 'غير متصل بحساب سحابي (الوضع الأوفلاين يعمل بالكامل)'
-                              : 'الوضع الأوفلاين مفعل — الميزات السحابية غير مُعدة في هذه النسخة',
+                              ? 'يلزم تسجيل الدخول بحساب جوجل لاستخدام التطبيق'
+                              : 'الخدمة السحابية غير مُعدّة في هذه النسخة',
                       style: const TextStyle(
                         fontFamily: 'Cairo',
                         fontSize: 11.5,
