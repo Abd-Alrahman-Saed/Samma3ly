@@ -3,7 +3,7 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SET LOCAL search_path = public, extensions, pg_temp;
-SELECT plan(24);
+SELECT plan(27);
 
 CREATE FUNCTION pg_temp.keep(k text, v text) RETURNS void LANGUAGE sql AS $$
   SELECT set_config('fixture.' || k, v, true);
@@ -324,6 +324,55 @@ SELECT is(
   (SELECT count(*)::int FROM recitation_submissions WHERE submission_mode = 'live_call'),
   0,
   'AC-3: unrelated teacher sees 0 live_call submissions via RLS'
+);
+
+-- 9. AC-2 Quota isolation: >= max_submissions_per_day (3) live_call evaluations
+-- must not block Student A from preparing an audio_recording upload.
+SELECT pg_temp.login('teacher_a');
+SELECT rpc_publish_live_evaluation(
+  gen_random_uuid(),
+  pg_temp.uid('student_a'),
+  'revision',
+  'full_surah',
+  '{"portion_label_ar":"سورة الإخلاص"}'::jsonb,
+  '[{"surah_id":112,"from_ayah":1,"to_ayah":4,"is_full_surah":true}]'::jsonb,
+  'اجتاز',
+  9.0, 9.0, 9.0, 9.0,
+  NULL,
+  '[]'::jsonb
+);
+RESET ROLE;
+SELECT is(
+  (internal_prepare_upload(
+    pg_temp.uid('student_a'),
+    gen_random_uuid(),
+    2048,
+    30,
+    jsonb_build_object(
+      'teacher_id', pg_temp.uid('teacher_a'),
+      'link_id', pg_temp.uid('link_a'),
+      'recitation_type', 'revision',
+      'selection_mode', 'full_surah',
+      'selection_meta', '{"portion_label_ar":"سورة الإخلاص"}'::jsonb,
+      'segments', '[{"surah_id":112,"from_ayah":1,"to_ayah":4,"is_full_surah":true}]'::jsonb
+    )
+  )->>'already_finalized')::boolean,
+  false,
+  'AC-2: live_call evaluations do not consume student daily audio-upload quota'
+);
+
+-- 10. RF-1 Lifecycle safety: delete_cloud_account succeeds when user has live_call rows.
+SELECT lives_ok(
+  format('SELECT internal_lifecycle(%L, ''delete_cloud_account'', NULL)', pg_temp.uid('student_a')),
+  'RF-1: delete_cloud_account succeeds with live_call submissions'
+);
+SELECT is(
+  (SELECT count(*)::int FROM recitation_submissions
+   WHERE student_id = pg_temp.uid('student_a')
+     AND submission_mode = 'live_call'
+     AND audio_status = 'none'),
+  3,
+  'RF-1: live_call rows preserve audio_status=none after account deletion'
 );
 
 SELECT * FROM finish();

@@ -656,3 +656,74 @@ GRANT EXECUTE ON FUNCTION public.rpc_publish_live_evaluation(
   uuid, uuid, text, text, jsonb, jsonb, text,
   numeric, numeric, numeric, numeric, text, jsonb
 ) TO authenticated;
+
+-- 7. Keep account deletion / link termination safe when live_call rows exist
+-- (preserve audio_status = 'none' and never enqueue NULL audio_storage_path).
+CREATE OR REPLACE FUNCTION public.internal_lifecycle(p_actor uuid, p_action text, p_target uuid)
+RETURNS text[] LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+DECLARE
+  s recitation_submissions;
+  closing boolean := p_action = 'delete_cloud_account';
+  paths text[];
+BEGIN
+  IF p_actor IS NULL THEN RAISE EXCEPTION 'ACCESS_DENIED'; END IF;
+  IF p_action = 'withdraw_submission' THEN
+    PERFORM 1 FROM teacher_student_links l JOIN recitation_submissions r ON r.link_id = l.id
+      WHERE r.id = p_target AND r.student_id = p_actor FOR SHARE OF l;
+    SELECT * INTO s FROM recitation_submissions WHERE id = p_target AND student_id = p_actor FOR UPDATE;
+    IF NOT FOUND OR (s.status <> 'submitted' AND NOT (s.status = 'withdrawn' AND EXISTS
+        (SELECT FROM private.audio_deletions WHERE path = s.audio_storage_path AND checked_at IS NULL)))
+      THEN RAISE EXCEPTION 'ALREADY_IN_REVIEW'; END IF;
+    IF s.status = 'submitted' THEN
+      UPDATE recitation_submissions SET status = 'withdrawn', audio_status = 'deleted', updated_at = now()
+        WHERE id = s.id;
+      PERFORM private.restore_assignment(s);
+    END IF;
+    paths := CASE WHEN s.audio_storage_path IS NOT NULL THEN ARRAY[s.audio_storage_path] ELSE ARRAY[]::text[] END;
+  ELSIF closing OR p_action = 'terminate_link' THEN
+    IF closing THEN
+      PERFORM 1 FROM profiles WHERE id = p_actor FOR UPDATE;
+      IF NOT FOUND THEN RAISE EXCEPTION 'ACCESS_DENIED'; END IF;
+      INSERT INTO private.closing_accounts VALUES (p_actor) ON CONFLICT DO NOTHING;
+      DELETE FROM device_tokens WHERE user_id = p_actor;
+    END IF;
+    PERFORM 1 FROM teacher_student_links WHERE p_actor IN (student_id,teacher_id)
+      AND (closing OR (id = p_target AND (status = 'active' OR (status = 'ended' AND ended_by = p_actor))))
+      ORDER BY id FOR UPDATE;
+    IF NOT closing AND NOT FOUND THEN RAISE EXCEPTION 'ACCESS_DENIED'; END IF;
+
+    WITH ended AS (
+      UPDATE teacher_student_links SET status = 'ended', ended_at = now(), ended_by = p_actor
+        WHERE status = 'active' AND p_actor IN (student_id,teacher_id) AND (closing OR id = p_target)
+        RETURNING *
+    )
+    INSERT INTO notifications(recipient_id,type,title_ar,body_ar,entity_type,entity_id,dedupe_key)
+      SELECT CASE WHEN student_id = p_actor THEN teacher_id ELSE student_id END,
+        'relationship_ended','انتهاء الارتباط','انتهى ارتباط التسميع.','link',id,'ended:' || id FROM ended;
+    UPDATE recitation_assignments SET status = 'cancelled', updated_at = now()
+      WHERE p_actor IN (student_id,teacher_id) AND (closing OR link_id = p_target)
+        AND status IN ('assigned','submitted','needs_repeat');
+    UPDATE recitation_submissions SET
+      audio_status = CASE WHEN submission_mode = 'audio_recording' THEN 'deleted' ELSE audio_status END,
+      updated_at = now(),
+      status = CASE WHEN status IN ('submitted','in_review') THEN 'cancelled' ELSE status END
+      WHERE p_actor IN (student_id,teacher_id) AND (closing OR link_id = p_target)
+        AND (closing OR status IN ('submitted','in_review'));
+    UPDATE upload_intents SET status = 'failed'
+      WHERE p_actor IN (student_id,teacher_id) AND (closing OR link_id = p_target) AND status = 'uploading';
+    paths := ARRAY(
+      SELECT audio_storage_path FROM recitation_submissions WHERE p_actor IN (student_id,teacher_id)
+        AND audio_storage_path IS NOT NULL
+        AND (closing OR (link_id = p_target AND status = 'cancelled'))
+      UNION SELECT storage_path FROM upload_intents WHERE p_actor IN (student_id,teacher_id)
+        AND (closing OR (link_id = p_target AND status <> 'completed'))
+      UNION SELECT name FROM storage.objects WHERE closing AND bucket_id = 'recitations'
+        AND split_part(name,'/',1) = p_actor::text
+    );
+  ELSE RAISE EXCEPTION 'INVALID_REQUEST';
+  END IF;
+  INSERT INTO private.audio_deletions(path)
+    SELECT DISTINCT p FROM unnest(paths) AS p WHERE p IS NOT NULL ORDER BY 1
+    ON CONFLICT (path) DO NOTHING;
+  RETURN paths;
+END $$;
