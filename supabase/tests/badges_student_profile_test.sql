@@ -2,7 +2,7 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SET LOCAL search_path = public, extensions, pg_temp;
-SELECT plan(40);
+SELECT plan(42);
 
 CREATE FUNCTION pg_temp.keep(k text, v text) RETURNS void LANGUAGE sql AS $$
   SELECT set_config('fixture.' || k, v, true);
@@ -323,6 +323,19 @@ SELECT is(
    WHERE recipient_id = pg_temp.uid('student_2') AND type = 'badge_earned' AND entity_type = 'badge'),
   1::bigint,
   'badge_earned notification enqueued via internal_finalize_submission'
+);
+
+-- 41-42. Student can edit own memorized_juz_count, but cannot edit peer student's.
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.login('student_1');
+SELECT is(
+  (rpc_set_student_memorized_juz(pg_temp.uid('student_1'), 14::smallint)->>'memorized_juz_count')::int,
+  14,
+  'student_1 can update own memorized_juz_count'
+);
+SELECT throws_ok(
+  format('SELECT rpc_set_student_memorized_juz(%L::uuid, 20::smallint)', pg_temp.uid('student_2')),
+  '42501', 'FORBIDDEN', 'student_1 cannot update peer student memorized_juz_count'
 );
 
 SELECT * FROM finish();

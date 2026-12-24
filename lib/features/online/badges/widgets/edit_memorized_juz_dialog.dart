@@ -97,6 +97,7 @@ Future<int?> showEditMemorizedJuzDialog(
     ref.invalidate(teacherRelationshipsProvider);
     ref.invalidate(teacherLeaderboardProvider);
     ref.invalidate(studentProfileSummaryProvider(studentId));
+    ref.invalidate(studentProfileSummaryProvider(null));
     if (context.mounted) {
       AppSnackbar.success(
         context,

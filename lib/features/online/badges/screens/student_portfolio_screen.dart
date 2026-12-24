@@ -5,6 +5,7 @@ import '../../../../core/errors/app_error.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/error_banner.dart';
 import '../providers/badges_provider.dart';
+import '../widgets/edit_memorized_juz_dialog.dart';
 import '../widgets/student_badges_section.dart';
 import '../widgets/student_profile_summary_section.dart';
 
@@ -153,6 +154,15 @@ class StudentPortfolioScreen extends ConsumerWidget {
                   StudentProfileSummarySection(
                     summary: summary,
                     isTeacherView: false,
+                    onEditMemorizedJuz: () => showEditMemorizedJuzDialog(
+                      context,
+                      ref,
+                      studentId: summary.studentId,
+                      studentName: summary.displayName.isNotEmpty
+                          ? summary.displayName
+                          : 'طالب القرآن',
+                      initialJuzCount: summary.memorizedJuzCount,
+                    ),
                   ),
                   const SizedBox(height: 12),
                   StudentBadgesSection(

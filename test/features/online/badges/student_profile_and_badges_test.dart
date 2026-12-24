@@ -176,23 +176,25 @@ void main() {
       expect(find.text('"أحسنت في أحكام المد"'), findsOneWidget);
       expect(find.text('بداية موفقة'), findsOneWidget);
       expect(find.text('أسبوع من المواظبة (7 يوم)'), findsOneWidget);
-      // Student view is strictly read-only (no teacher award button).
+      // Student cannot award badges, but can edit own memorized juz and open portfolio.
       expect(find.byKey(const Key('award_badge_action_btn')), findsNothing);
-      expect(find.byKey(const Key('profile_edit_juz_tile')), findsNothing);
+      expect(find.byKey(const Key('profile_edit_juz_tile')), findsOneWidget);
       expect(find.byKey(const Key('profile_open_portfolio_btn')), findsOneWidget);
     },
   );
 
   testWidgets(
-    'StudentPortfolioScreen renders dedicated read-only portfolio with rank, streak and badges',
+    'StudentPortfolioScreen renders dedicated portfolio with rank, streak, badges and editable memorized juz',
     (tester) async {
       final summary = _sampleSummary();
+      final fakeLbRepo = _FakeLeaderboardRepo();
 
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
             studentProfileSummaryProvider(null)
                 .overrideWith((ref) async => summary),
+            leaderboardRepositoryProvider.overrideWithValue(fakeLbRepo),
           ],
           child: const MaterialApp(
             home: Directionality(
@@ -210,6 +212,17 @@ void main() {
       expect(find.text('إتقان التجويد'), findsOneWidget);
       expect(find.text('بداية موفقة'), findsOneWidget);
       expect(find.byKey(const Key('award_badge_action_btn')), findsNothing);
+      expect(find.byKey(const Key('profile_edit_juz_tile')), findsOneWidget);
+
+      // Student can update their own memorized juz directly from Portfolio.
+      await tester.tap(find.byKey(const Key('profile_edit_juz_tile')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('juz_increment_btn')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('juz_save_btn')));
+      await tester.pumpAndSettle();
+      expect(fakeLbRepo.updatedJuz, 13);
+
       await tester.scrollUntilVisible(
         find.byKey(const Key('portfolio_open_leaderboard_btn')),
         200,
@@ -222,7 +235,7 @@ void main() {
   );
 
   testWidgets(
-    'StudentHomePlaceholderScreen shows motivating top streak banner and portfolio shortcut',
+    'StudentHomePlaceholderScreen shows motivating top streak banner, portfolio shortcut, and omits bottom-bar duplicates',
     (tester) async {
       final summary = _sampleSummary();
       const activeLink = TeacherStudentLink(
@@ -257,6 +270,10 @@ void main() {
       expect(find.text('سلسلة مواظبتك: 5 يوم'), findsOneWidget);
       expect(find.textContaining('متبقي 2 يوم'), findsOneWidget);
       expect(find.byKey(const Key('student_home_portfolio_btn')), findsOneWidget);
+      // Redundant shortcuts already in BottomBar are removed from Home.
+      expect(find.text('المهام'), findsNothing);
+      expect(find.text('تسميعاتي'), findsNothing);
+      expect(find.text('الإشعارات'), findsNothing);
     },
   );
 

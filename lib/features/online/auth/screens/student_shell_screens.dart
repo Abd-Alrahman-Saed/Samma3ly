@@ -14,6 +14,7 @@ import '../../../../domain/entities/online/student_badge.dart';
 import '../../../../online_providers.dart';
 import '../../assignments/screens/student_assignments_screen.dart';
 import '../../badges/providers/badges_provider.dart';
+import '../../badges/widgets/edit_memorized_juz_dialog.dart';
 import '../../badges/widgets/student_badges_section.dart';
 import '../../badges/widgets/student_profile_summary_section.dart';
 import '../../notifications/providers/notifications_provider.dart';
@@ -51,8 +52,6 @@ class StudentHomePlaceholderScreen extends ConsumerWidget {
         (assignmentsAsync.valueOrNull ?? const <RecitationAssignment>[])
             .where((a) => a.status == AssignmentStatus.assigned)
             .toList();
-    final recentSubs =
-        recentSubsAsync.valueOrNull ?? const <RecitationSubmission>[];
 
     return Scaffold(
       backgroundColor: AppColors.appBackground,
@@ -135,36 +134,6 @@ class StudentHomePlaceholderScreen extends ConsumerWidget {
                   },
                   icon: const Icon(Icons.mic),
                   label: const Text('تسجيل تسميع جديد'),
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _StudentShortcutCard(
-                        icon: Icons.assignment_outlined,
-                        label: 'المهام',
-                        count: activeAssignments.length,
-                        onTap: () => context.go('/student/assignments'),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _StudentShortcutCard(
-                        icon: Icons.mic_none_outlined,
-                        label: 'تسميعاتي',
-                        count: recentSubs.length,
-                        onTap: () => context.go('/student/submissions'),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _StudentShortcutCard(
-                        icon: Icons.notifications_none_outlined,
-                        label: 'الإشعارات',
-                        onTap: () => context.push('/online/notifications'),
-                      ),
-                    ),
-                  ],
                 ),
                 const SizedBox(height: 10),
                 Row(
@@ -458,84 +427,6 @@ class StudentHomePlaceholderScreen extends ConsumerWidget {
   }
 }
 
-class _StudentShortcutCard extends StatelessWidget {
-  const _StudentShortcutCard({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-    this.count,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-  final int? count;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.cardBorder),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(icon, size: 18, color: AppColors.primary),
-                  if (count != null && count! > 0) ...[
-                    const SizedBox(width: 4),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 1,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.primary,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(
-                        '$count',
-                        style: const TextStyle(
-                          fontFamily: 'Cairo',
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-              const SizedBox(height: 4),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontFamily: 'Cairo',
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class StudentProfileScreen extends ConsumerWidget {
   const StudentProfileScreen({super.key});
 
@@ -667,6 +558,15 @@ class StudentProfileScreen extends ConsumerWidget {
                         StudentProfileSummarySection(
                           summary: summary,
                           isTeacherView: false,
+                          onEditMemorizedJuz: () => showEditMemorizedJuzDialog(
+                            context,
+                            ref,
+                            studentId: summary.studentId,
+                            studentName: summary.displayName.isNotEmpty
+                                ? summary.displayName
+                                : 'طالب القرآن',
+                            initialJuzCount: summary.memorizedJuzCount,
+                          ),
                         ),
                         const SizedBox(height: 12),
                         StudentBadgesSection(
