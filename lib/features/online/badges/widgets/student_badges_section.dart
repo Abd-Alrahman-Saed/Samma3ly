@@ -138,12 +138,17 @@ class _EarnedBadgeCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(11),
       decoration: BoxDecoration(
-        color: AppColors.appBackground,
+        color: badge.isFounder
+            ? const Color(0xFFFFFBEB)
+            : AppColors.appBackground,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: style.tier == BadgeTier.legendary
-              ? style.palette.borderColor.withValues(alpha: 0.55)
+          color: (badge.isFounder || style.tier == BadgeTier.legendary)
+              ? style.palette.borderColor.withValues(
+                  alpha: badge.isFounder ? 0.8 : 0.55,
+                )
               : AppColors.cardBorder,
+          width: badge.isFounder ? 1.4 : 1,
         ),
       ),
       child: Row(

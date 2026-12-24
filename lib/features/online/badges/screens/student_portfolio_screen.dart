@@ -4,7 +4,9 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/errors/app_error.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/error_banner.dart';
+import '../../../../online_providers.dart';
 import '../providers/badges_provider.dart';
+import '../widgets/badge_visuals.dart';
 import '../widgets/edit_memorized_juz_dialog.dart';
 import '../widgets/student_badges_section.dart';
 import '../widgets/student_profile_summary_section.dart';
@@ -19,6 +21,7 @@ class StudentPortfolioScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final profile = ref.watch(onlineProfileProvider);
     final summaryAsync = ref.watch(studentProfileSummaryProvider(null));
 
     return Scaffold(
@@ -43,6 +46,10 @@ class StudentPortfolioScreen extends ConsumerWidget {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      if (profile?.isFounder == true) ...[
+                        const FounderPrivilegeCard(),
+                        const SizedBox(height: 16),
+                      ],
                       const Icon(
                         Icons.workspace_premium_outlined,
                         size: 52,
@@ -120,18 +127,28 @@ class StudentPortfolioScreen extends ConsumerWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                summary.displayName.isNotEmpty
-                                    ? summary.displayName
-                                    : 'طالب القرآن',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontFamily: 'Cairo',
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w800,
-                                  color: AppColors.textPrimary,
-                                ),
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 4,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  Text(
+                                    summary.displayName.isNotEmpty
+                                        ? summary.displayName
+                                        : 'طالب القرآن',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontFamily: 'Cairo',
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w800,
+                                      color: AppColors.textPrimary,
+                                    ),
+                                  ),
+                                  if (summary.isFounder ||
+                                      profile?.isFounder == true)
+                                    const FounderCrownPill(compact: true),
+                                ],
                               ),
                               if (summary.teacherDisplayName.isNotEmpty)
                                 Text(

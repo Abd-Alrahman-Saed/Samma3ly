@@ -6,13 +6,15 @@ enum BadgeTier {
   bronze,
   silver,
   gold,
-  legendary;
+  legendary,
+  founder;
 
   String get arabicLabel => switch (this) {
         BadgeTier.bronze => 'برونزي',
         BadgeTier.silver => 'فضي',
         BadgeTier.gold => 'ذهبي',
         BadgeTier.legendary => 'أسطوري',
+        BadgeTier.founder => 'مؤسس سمَّعلي',
       };
 }
 
@@ -95,6 +97,17 @@ abstract final class BadgeVisuals {
     pillFg: Color(0xFF5B21B6),
   );
 
+  static const _founderPalette = BadgeTierPalette(
+    gradientStart: Color(0xFFFFF3A1),
+    gradientEnd: Color(0xFFB45309),
+    borderColor: Color(0xFF92400E),
+    innerRingColor: Color(0xFFFFFBEB),
+    iconColor: Color(0xFFFFFBEB),
+    glowColor: Color(0x66F59E0B),
+    pillBg: Color(0xFFFEF3C7),
+    pillFg: Color(0xFF92400E),
+  );
+
   static const _lockedPalette = BadgeTierPalette(
     gradientStart: Color(0xFFE2E8F0),
     gradientEnd: Color(0xFFCBD5E1),
@@ -112,11 +125,13 @@ abstract final class BadgeVisuals {
       BadgeTier.silver => _silverPalette,
       BadgeTier.gold => _goldPalette,
       BadgeTier.legendary => _legendaryPalette,
+      BadgeTier.founder => _founderPalette,
     };
   }
 
   static BadgeTier tierForBadgeCode(String badgeCode) {
     return switch (badgeCode) {
+      'founder_legend_of_samma3ly' => BadgeTier.founder,
       'streak_3' || 'award_perseverance' || 'award_go_getter' =>
         BadgeTier.bronze,
       'streak_7' ||
@@ -194,7 +209,8 @@ class BadgeMedallion extends StatelessWidget {
   Widget build(BuildContext context) {
     final style = BadgeVisuals.resolve(badgeCode: badgeCode, iconKey: iconKey);
     final palette = locked ? BadgeVisuals._lockedPalette : style.palette;
-    final isLegendary = !locked && style.tier == BadgeTier.legendary;
+    final isLegendary = !locked &&
+        (style.tier == BadgeTier.legendary || style.tier == BadgeTier.founder);
 
     return SizedBox(
       width: size,
@@ -317,4 +333,158 @@ class _MedallionPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _MedallionPainter oldDelegate) =>
       oldDelegate.palette != palette || oldDelegate.isLegendary != isLegendary;
+}
+
+/// Compact exclusive golden crown pill displayed next to the founder's name
+/// wherever user badges or profiles appear.
+class FounderCrownPill extends StatelessWidget {
+  const FounderCrownPill({
+    super.key,
+    this.compact = false,
+  });
+
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const Key('founder_crown_pill'),
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 7 : 9,
+        vertical: compact ? 2.5 : 3.5,
+      ),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xFFFEF3C7), Color(0xFFFDE68A)],
+        ),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: const Color(0xFFD97706), width: 1.1),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x28F59E0B),
+            blurRadius: 6,
+            offset: Offset(0, 1),
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SvgPicture.asset(
+            'assets/badges/crown.svg',
+            width: compact ? 13 : 15,
+            height: compact ? 13 : 15,
+            colorFilter: const ColorFilter.mode(
+              Color(0xFFB45309),
+              BlendMode.srcIn,
+            ),
+          ),
+          const SizedBox(width: 4),
+          Text(
+            'Legend of Samma3ly',
+            style: TextStyle(
+              fontFamily: 'Cairo',
+              fontSize: compact ? 10 : 11,
+              fontWeight: FontWeight.w800,
+              color: const Color(0xFF92400E),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Exclusive permanent Founder privilege card displayed on the founder's
+/// profile/portfolio regardless of teacher-link or role state.
+class FounderPrivilegeCard extends StatelessWidget {
+  const FounderPrivilegeCard({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const Key('founder_privilege_card'),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [Color(0xFFFFFBEB), Color(0xFFFEF3C7)],
+        ),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFD97706), width: 1.4),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x22F59E0B),
+            blurRadius: 10,
+            offset: Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          const BadgeMedallion(
+            badgeCode: 'founder_legend_of_samma3ly',
+            iconKey: 'crown',
+            size: 52,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Flexible(
+                      child: Text(
+                        'Legend of Samma3ly',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: 'Cairo',
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF78350F),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 1.5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFD97706),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: const Text(
+                        'مؤسس سمَّعلي',
+                        style: TextStyle(
+                          fontFamily: 'Cairo',
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 2),
+                const Text(
+                  'The one who started the journey.',
+                  style: TextStyle(
+                    fontFamily: 'Cairo',
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF92400E),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

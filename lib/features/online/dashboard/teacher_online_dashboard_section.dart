@@ -8,6 +8,7 @@ import '../../../domain/entities/online/recitation_submission.dart';
 import '../../../domain/services/online/audio_retention_formatter.dart';
 import '../../../online_providers.dart';
 import '../assignments/screens/teacher_assignments_screen.dart';
+import '../badges/widgets/badge_visuals.dart';
 import '../notifications/providers/notifications_provider.dart';
 
 final teacherDashboardPendingInboxProvider =
@@ -47,6 +48,10 @@ class TeacherOnlineDashboardSection extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (profile.isFounder) ...[
+            const FounderPrivilegeCard(),
+            const SizedBox(height: 10),
+          ],
           // Quick-access row for Online Teacher workflows
           Row(
             children: [

@@ -117,7 +117,11 @@ class SupabaseBadgesRepo implements BadgesRepository {
   }
 
   static BadgeKind _parseKind(String? raw) {
-    return raw == 'teacher_award' ? BadgeKind.teacherAward : BadgeKind.streak;
+    return switch (raw) {
+      'teacher_award' => BadgeKind.teacherAward,
+      'founder' => BadgeKind.founder,
+      _ => BadgeKind.streak,
+    };
   }
 
   static BadgeDefinition parseBadgeDefinition(Map<String, dynamic> map) {
@@ -170,6 +174,7 @@ class SupabaseBadgesRepo implements BadgesRepository {
     return StudentProfileSummary(
       studentId: (data['student_id'] as String?) ?? '',
       displayName: (data['display_name'] as String?) ?? 'طالب',
+      isFounder: (data['is_founder'] as bool?) ?? false,
       teacherId: (data['teacher_id'] as String?) ?? '',
       teacherDisplayName: (data['teacher_display_name'] as String?) ?? '',
       linkId: (data['link_id'] as String?) ?? '',

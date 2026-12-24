@@ -12,6 +12,7 @@ abstract class OnlineProfile with _$OnlineProfile {
     @Default(false) bool isTeacher,
     @Default(false) bool isStudent,
     @Default(false) bool isOperator,
+    @Default(false) bool isFounder,
     @Default(false) bool isMinorSelfDeclared,
     DateTime? guardianConsentConfirmedAt,
     DateTime? createdAt,

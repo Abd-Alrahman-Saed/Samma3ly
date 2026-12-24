@@ -31,6 +31,7 @@ Map<String, dynamic> _$BadgeDefinitionToJson(_BadgeDefinition instance) =>
 const _$BadgeKindEnumMap = {
   BadgeKind.streak: 'streak',
   BadgeKind.teacherAward: 'teacher_award',
+  BadgeKind.founder: 'founder',
 };
 
 _EarnedBadge _$EarnedBadgeFromJson(Map<String, dynamic> json) => _EarnedBadge(
@@ -86,6 +87,7 @@ _StudentProfileSummary _$StudentProfileSummaryFromJson(
     _StudentProfileSummary(
       studentId: json['studentId'] as String,
       displayName: json['displayName'] as String,
+      isFounder: json['isFounder'] as bool? ?? false,
       teacherId: json['teacherId'] as String,
       teacherDisplayName: json['teacherDisplayName'] as String,
       linkId: json['linkId'] as String,
@@ -116,6 +118,7 @@ Map<String, dynamic> _$StudentProfileSummaryToJson(
     <String, dynamic>{
       'studentId': instance.studentId,
       'displayName': instance.displayName,
+      'isFounder': instance.isFounder,
       'teacherId': instance.teacherId,
       'teacherDisplayName': instance.teacherDisplayName,
       'linkId': instance.linkId,

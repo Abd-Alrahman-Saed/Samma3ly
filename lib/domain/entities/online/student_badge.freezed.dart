@@ -1433,6 +1433,7 @@ class __$NextStreakMilestoneCopyWithImpl<$Res>
 mixin _$StudentProfileSummary {
   String get studentId;
   String get displayName;
+  bool get isFounder;
   String get teacherId;
   String get teacherDisplayName;
   String get linkId;
@@ -1468,6 +1469,8 @@ mixin _$StudentProfileSummary {
                 other.studentId == studentId) &&
             (identical(other.displayName, displayName) ||
                 other.displayName == displayName) &&
+            (identical(other.isFounder, isFounder) ||
+                other.isFounder == isFounder) &&
             (identical(other.teacherId, teacherId) ||
                 other.teacherId == teacherId) &&
             (identical(other.teacherDisplayName, teacherDisplayName) ||
@@ -1502,6 +1505,7 @@ mixin _$StudentProfileSummary {
       runtimeType,
       studentId,
       displayName,
+      isFounder,
       teacherId,
       teacherDisplayName,
       linkId,
@@ -1519,7 +1523,7 @@ mixin _$StudentProfileSummary {
 
   @override
   String toString() {
-    return 'StudentProfileSummary(studentId: $studentId, displayName: $displayName, teacherId: $teacherId, teacherDisplayName: $teacherDisplayName, linkId: $linkId, rank: $rank, totalPeers: $totalPeers, streakDays: $streakDays, longestStreakDays: $longestStreakDays, overallScore: $overallScore, memorizedJuzCount: $memorizedJuzCount, totalEvaluatedCount: $totalEvaluatedCount, badgeCount: $badgeCount, nextStreakMilestone: $nextStreakMilestone, earnedBadges: $earnedBadges, lockedStreakBadges: $lockedStreakBadges)';
+    return 'StudentProfileSummary(studentId: $studentId, displayName: $displayName, isFounder: $isFounder, teacherId: $teacherId, teacherDisplayName: $teacherDisplayName, linkId: $linkId, rank: $rank, totalPeers: $totalPeers, streakDays: $streakDays, longestStreakDays: $longestStreakDays, overallScore: $overallScore, memorizedJuzCount: $memorizedJuzCount, totalEvaluatedCount: $totalEvaluatedCount, badgeCount: $badgeCount, nextStreakMilestone: $nextStreakMilestone, earnedBadges: $earnedBadges, lockedStreakBadges: $lockedStreakBadges)';
   }
 }
 
@@ -1532,6 +1536,7 @@ abstract mixin class $StudentProfileSummaryCopyWith<$Res> {
   $Res call(
       {String studentId,
       String displayName,
+      bool isFounder,
       String teacherId,
       String teacherDisplayName,
       String linkId,
@@ -1565,6 +1570,7 @@ class _$StudentProfileSummaryCopyWithImpl<$Res>
   $Res call({
     Object? studentId = null,
     Object? displayName = null,
+    Object? isFounder = null,
     Object? teacherId = null,
     Object? teacherDisplayName = null,
     Object? linkId = null,
@@ -1589,6 +1595,10 @@ class _$StudentProfileSummaryCopyWithImpl<$Res>
           ? _self.displayName
           : displayName // ignore: cast_nullable_to_non_nullable
               as String,
+      isFounder: null == isFounder
+          ? _self.isFounder
+          : isFounder // ignore: cast_nullable_to_non_nullable
+              as bool,
       teacherId: null == teacherId
           ? _self.teacherId
           : teacherId // ignore: cast_nullable_to_non_nullable
@@ -1760,6 +1770,7 @@ extension StudentProfileSummaryPatterns on StudentProfileSummary {
     TResult Function(
             String studentId,
             String displayName,
+            bool isFounder,
             String teacherId,
             String teacherDisplayName,
             String linkId,
@@ -1783,6 +1794,7 @@ extension StudentProfileSummaryPatterns on StudentProfileSummary {
         return $default(
             _that.studentId,
             _that.displayName,
+            _that.isFounder,
             _that.teacherId,
             _that.teacherDisplayName,
             _that.linkId,
@@ -1820,6 +1832,7 @@ extension StudentProfileSummaryPatterns on StudentProfileSummary {
     TResult Function(
             String studentId,
             String displayName,
+            bool isFounder,
             String teacherId,
             String teacherDisplayName,
             String linkId,
@@ -1842,6 +1855,7 @@ extension StudentProfileSummaryPatterns on StudentProfileSummary {
         return $default(
             _that.studentId,
             _that.displayName,
+            _that.isFounder,
             _that.teacherId,
             _that.teacherDisplayName,
             _that.linkId,
@@ -1878,6 +1892,7 @@ extension StudentProfileSummaryPatterns on StudentProfileSummary {
     TResult? Function(
             String studentId,
             String displayName,
+            bool isFounder,
             String teacherId,
             String teacherDisplayName,
             String linkId,
@@ -1900,6 +1915,7 @@ extension StudentProfileSummaryPatterns on StudentProfileSummary {
         return $default(
             _that.studentId,
             _that.displayName,
+            _that.isFounder,
             _that.teacherId,
             _that.teacherDisplayName,
             _that.linkId,
@@ -1926,6 +1942,7 @@ class _StudentProfileSummary implements StudentProfileSummary {
   const _StudentProfileSummary(
       {required this.studentId,
       required this.displayName,
+      this.isFounder = false,
       required this.teacherId,
       required this.teacherDisplayName,
       required this.linkId,
@@ -1949,6 +1966,9 @@ class _StudentProfileSummary implements StudentProfileSummary {
   final String studentId;
   @override
   final String displayName;
+  @override
+  @JsonKey()
+  final bool isFounder;
   @override
   final String teacherId;
   @override
@@ -2024,6 +2044,8 @@ class _StudentProfileSummary implements StudentProfileSummary {
                 other.studentId == studentId) &&
             (identical(other.displayName, displayName) ||
                 other.displayName == displayName) &&
+            (identical(other.isFounder, isFounder) ||
+                other.isFounder == isFounder) &&
             (identical(other.teacherId, teacherId) ||
                 other.teacherId == teacherId) &&
             (identical(other.teacherDisplayName, teacherDisplayName) ||
@@ -2058,6 +2080,7 @@ class _StudentProfileSummary implements StudentProfileSummary {
       runtimeType,
       studentId,
       displayName,
+      isFounder,
       teacherId,
       teacherDisplayName,
       linkId,
@@ -2075,7 +2098,7 @@ class _StudentProfileSummary implements StudentProfileSummary {
 
   @override
   String toString() {
-    return 'StudentProfileSummary(studentId: $studentId, displayName: $displayName, teacherId: $teacherId, teacherDisplayName: $teacherDisplayName, linkId: $linkId, rank: $rank, totalPeers: $totalPeers, streakDays: $streakDays, longestStreakDays: $longestStreakDays, overallScore: $overallScore, memorizedJuzCount: $memorizedJuzCount, totalEvaluatedCount: $totalEvaluatedCount, badgeCount: $badgeCount, nextStreakMilestone: $nextStreakMilestone, earnedBadges: $earnedBadges, lockedStreakBadges: $lockedStreakBadges)';
+    return 'StudentProfileSummary(studentId: $studentId, displayName: $displayName, isFounder: $isFounder, teacherId: $teacherId, teacherDisplayName: $teacherDisplayName, linkId: $linkId, rank: $rank, totalPeers: $totalPeers, streakDays: $streakDays, longestStreakDays: $longestStreakDays, overallScore: $overallScore, memorizedJuzCount: $memorizedJuzCount, totalEvaluatedCount: $totalEvaluatedCount, badgeCount: $badgeCount, nextStreakMilestone: $nextStreakMilestone, earnedBadges: $earnedBadges, lockedStreakBadges: $lockedStreakBadges)';
   }
 }
 
@@ -2090,6 +2113,7 @@ abstract mixin class _$StudentProfileSummaryCopyWith<$Res>
   $Res call(
       {String studentId,
       String displayName,
+      bool isFounder,
       String teacherId,
       String teacherDisplayName,
       String linkId,
@@ -2124,6 +2148,7 @@ class __$StudentProfileSummaryCopyWithImpl<$Res>
   $Res call({
     Object? studentId = null,
     Object? displayName = null,
+    Object? isFounder = null,
     Object? teacherId = null,
     Object? teacherDisplayName = null,
     Object? linkId = null,
@@ -2148,6 +2173,10 @@ class __$StudentProfileSummaryCopyWithImpl<$Res>
           ? _self.displayName
           : displayName // ignore: cast_nullable_to_non_nullable
               as String,
+      isFounder: null == isFounder
+          ? _self.isFounder
+          : isFounder // ignore: cast_nullable_to_non_nullable
+              as bool,
       teacherId: null == teacherId
           ? _self.teacherId
           : teacherId // ignore: cast_nullable_to_non_nullable

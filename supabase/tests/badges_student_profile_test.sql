@@ -2,7 +2,7 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SET LOCAL search_path = public, extensions, pg_temp;
-SELECT plan(42);
+SELECT plan(50);
 
 CREATE FUNCTION pg_temp.keep(k text, v text) RETURNS void LANGUAGE sql AS $$
   SELECT set_config('fixture.' || k, v, true);
@@ -41,8 +41,8 @@ VALUES
 SELECT pg_temp.keep('link_1', (SELECT id::text FROM public.teacher_student_links WHERE student_id = pg_temp.uid('student_1')));
 SELECT pg_temp.keep('link_2', (SELECT id::text FROM public.teacher_student_links WHERE student_id = pg_temp.uid('student_2')));
 
--- 1-3. Catalog seeding & constraints (6 streak + 12 teacher awards = 18).
-SELECT is((SELECT count(*) FROM public.badge_definitions), 18::bigint, '18 badge definitions seeded');
+-- 1-3. Catalog seeding & constraints (6 streak + 12 teacher awards + 1 founder = 19).
+SELECT is((SELECT count(*) FROM public.badge_definitions), 19::bigint, '19 badge definitions seeded');
 SELECT is((SELECT count(*) FROM public.badge_definitions WHERE kind = 'streak'), 6::bigint, '6 streak milestones seeded');
 SELECT is((SELECT count(*) FROM public.badge_definitions WHERE kind = 'teacher_award'), 12::bigint, '12 teacher awards seeded');
 
@@ -336,6 +336,78 @@ SELECT is(
 SELECT throws_ok(
   format('SELECT rpc_set_student_memorized_juz(%L::uuid, 20::smallint)', pg_temp.uid('student_2')),
   '42501', 'FORBIDDEN', 'student_1 cannot update peer student memorized_juz_count'
+);
+
+-- 43-50. Exclusive Founder Badge (Legend of Samma3ly) security & automatic assignment.
+RESET ROLE;
+SELECT pg_temp.keep('founder_u', gen_random_uuid()::text);
+
+-- Unverified founder email does NOT get founder status.
+INSERT INTO auth.users (id, email, email_confirmed_at, raw_user_meta_data) VALUES
+  (pg_temp.uid('founder_u'), 'abdalrahmansaed2014@gmail.com', NULL, '{"full_name":"عبدالرحمن"}');
+
+SELECT is(
+  (SELECT is_founder FROM public.profiles WHERE id = pg_temp.uid('founder_u')),
+  false,
+  'unverified email does NOT receive founder status'
+);
+
+-- Once verified, profile automatically receives is_founder = true.
+UPDATE auth.users SET email_confirmed_at = now() WHERE id = pg_temp.uid('founder_u');
+UPDATE public.profiles SET display_name = 'عبدالرحمن' WHERE id = pg_temp.uid('founder_u');
+
+SELECT is(
+  (SELECT is_founder FROM public.profiles WHERE id = pg_temp.uid('founder_u')),
+  true,
+  'verified founder email automatically receives is_founder = true'
+);
+SELECT is(
+  (SELECT is_founder FROM public.profiles WHERE id = pg_temp.uid('student_1')),
+  false,
+  'regular user does NOT receive founder status'
+);
+
+-- Even direct UPDATE cannot strip founder or grant founder to another user.
+UPDATE public.profiles SET is_founder = false WHERE id = pg_temp.uid('founder_u');
+SELECT is(
+  (SELECT is_founder FROM public.profiles WHERE id = pg_temp.uid('founder_u')),
+  true,
+  'founder status is immutable and cannot be revoked'
+);
+UPDATE public.profiles SET is_founder = true WHERE id = pg_temp.uid('student_1');
+SELECT is(
+  (SELECT is_founder FROM public.profiles WHERE id = pg_temp.uid('student_1')),
+  false,
+  'founder status cannot be granted to non-founder user'
+);
+
+-- Teacher cannot manually award founder badge via rpc_award_student_badge.
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.login('teacher_a');
+SELECT throws_ok(
+  format('SELECT rpc_award_student_badge(%L::uuid, %L)', pg_temp.uid('student_1'), 'founder_legend_of_samma3ly'),
+  '22023', 'INVALID_BADGE', 'teacher cannot award exclusive founder badge'
+);
+
+-- Founder linked as student automatically gets Legend of Samma3ly in summary & leaderboard.
+RESET ROLE;
+UPDATE public.profiles SET is_student = true WHERE id = pg_temp.uid('founder_u');
+INSERT INTO public.teacher_student_links (id, teacher_id, student_id, status, responded_at)
+VALUES (gen_random_uuid(), pg_temp.uid('teacher_a'), pg_temp.uid('founder_u'), 'active', now());
+
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.login('founder_u');
+SELECT is(
+  (rpc_get_student_profile_summary()->'earned_badges'->0->>'badge_code'),
+  'founder_legend_of_samma3ly',
+  'founder summary automatically includes Legend of Samma3ly as first badge'
+);
+SELECT is(
+  (SELECT (e->>'is_founder')::boolean
+   FROM jsonb_array_elements((rpc_get_teacher_leaderboard(pg_temp.uid('teacher_a')))->'entries') e
+   WHERE (e->>'is_me')::boolean),
+  true,
+  'leaderboard marks founder entry with is_founder = true'
 );
 
 SELECT * FROM finish();

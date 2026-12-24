@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_mobile/domain/entities/online/leaderboard_entry.dart';
+import 'package:quran_mobile/domain/entities/online/online_profile.dart';
 import 'package:quran_mobile/domain/entities/online/student_badge.dart';
 import 'package:quran_mobile/domain/entities/online/teacher_student_link.dart';
 import 'package:quran_mobile/domain/entities/student.dart';
@@ -349,6 +350,41 @@ void main() {
 
       expect(fakeBadgesRepo.awardedCode, 'award_tajweed_master');
       expect(fakeBadgesRepo.awardedNote, 'ما شاء الله');
+    },
+  );
+
+  testWidgets(
+    'Exclusive Founder Badge renders Legend of Samma3ly crown pill and permanent privilege card when isFounder is true',
+    (tester) async {
+      final founderProfile = OnlineProfile(
+        id: 'founder-1',
+        displayName: 'عبدالرحمن',
+        isTeacher: true,
+        isStudent: true,
+        isFounder: true,
+        createdAt: DateTime.utc(2026, 12, 24),
+        updatedAt: DateTime.utc(2026, 12, 24),
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            onlineProfileProvider.overrideWithValue(founderProfile),
+            studentProfileSummaryProvider(null).overrideWith((ref) async => null),
+          ],
+          child: const MaterialApp(
+            home: Directionality(
+              textDirection: TextDirection.rtl,
+              child: StudentPortfolioScreen(),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('founder_privilege_card')), findsOneWidget);
+      expect(find.text('Legend of Samma3ly'), findsOneWidget);
+      expect(find.text('The one who started the journey.'), findsOneWidget);
     },
   );
 }

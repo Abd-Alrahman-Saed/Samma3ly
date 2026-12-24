@@ -20,6 +20,7 @@ import 'package:quran_mobile/features/goals/screens/goal_form_sheet.dart';
 import 'package:quran_mobile/features/memorization/providers/juz_quarter_progress_provider.dart';
 import 'package:quran_mobile/features/online/badges/providers/badges_provider.dart';
 import 'package:quran_mobile/features/online/badges/widgets/award_badge_bottom_sheet.dart';
+import 'package:quran_mobile/features/online/badges/widgets/badge_visuals.dart';
 import 'package:quran_mobile/features/online/badges/widgets/edit_memorized_juz_dialog.dart';
 import 'package:quran_mobile/features/online/badges/widgets/student_badges_section.dart';
 import 'package:quran_mobile/features/online/badges/widgets/student_profile_summary_section.dart';
@@ -96,7 +97,21 @@ class StudentDetailsScreen extends ConsumerWidget {
                       _RoundIconButton(icon: AppIcons.chevronRight, onTap: () => context.pop()),
                       const SizedBox(width: 10),
                       Expanded(
-                        child: Text(effectiveStudent.fullName, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleLarge),
+                        child: Wrap(
+                          spacing: 6,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(
+                              effectiveStudent.fullName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.titleLarge,
+                            ),
+                            if (cloudSummaryAsync?.valueOrNull?.isFounder == true)
+                              const FounderCrownPill(compact: true),
+                          ],
+                        ),
                       ),
                       const SizedBox(width: 10),
                       _RoundIconButton(icon: AppIcons.edit, onTap: () => context.goNamed('studentEdit', pathParameters: {'id': '$studentId'})),

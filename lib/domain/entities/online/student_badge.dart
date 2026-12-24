@@ -8,6 +8,8 @@ enum BadgeKind {
   streak,
   @JsonValue('teacher_award')
   teacherAward,
+  @JsonValue('founder')
+  founder,
 }
 
 @freezed
@@ -45,6 +47,7 @@ abstract class EarnedBadge with _$EarnedBadge {
 
   bool get isTeacherAward => kind == BadgeKind.teacherAward;
   bool get isStreak => kind == BadgeKind.streak;
+  bool get isFounder => kind == BadgeKind.founder;
 
   factory EarnedBadge.fromJson(Map<String, dynamic> json) =>
       _$EarnedBadgeFromJson(json);
@@ -70,6 +73,7 @@ abstract class StudentProfileSummary with _$StudentProfileSummary {
   const factory StudentProfileSummary({
     required String studentId,
     required String displayName,
+    @Default(false) bool isFounder,
     required String teacherId,
     required String teacherDisplayName,
     required String linkId,

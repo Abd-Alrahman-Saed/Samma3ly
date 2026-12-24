@@ -18,6 +18,7 @@ mixin _$LeaderboardEntry {
   String? get studentId;
   String get displayName;
   bool get isMe;
+  bool get isFounder;
   int get streakDays;
   int get longestStreakDays;
   double? get overallScore;
@@ -47,6 +48,8 @@ mixin _$LeaderboardEntry {
             (identical(other.displayName, displayName) ||
                 other.displayName == displayName) &&
             (identical(other.isMe, isMe) || other.isMe == isMe) &&
+            (identical(other.isFounder, isFounder) ||
+                other.isFounder == isFounder) &&
             (identical(other.streakDays, streakDays) ||
                 other.streakDays == streakDays) &&
             (identical(other.longestStreakDays, longestStreakDays) ||
@@ -69,6 +72,7 @@ mixin _$LeaderboardEntry {
       studentId,
       displayName,
       isMe,
+      isFounder,
       streakDays,
       longestStreakDays,
       overallScore,
@@ -78,7 +82,7 @@ mixin _$LeaderboardEntry {
 
   @override
   String toString() {
-    return 'LeaderboardEntry(rank: $rank, studentId: $studentId, displayName: $displayName, isMe: $isMe, streakDays: $streakDays, longestStreakDays: $longestStreakDays, overallScore: $overallScore, memorizedJuzCount: $memorizedJuzCount, totalEvaluatedCount: $totalEvaluatedCount, badgeCount: $badgeCount)';
+    return 'LeaderboardEntry(rank: $rank, studentId: $studentId, displayName: $displayName, isMe: $isMe, isFounder: $isFounder, streakDays: $streakDays, longestStreakDays: $longestStreakDays, overallScore: $overallScore, memorizedJuzCount: $memorizedJuzCount, totalEvaluatedCount: $totalEvaluatedCount, badgeCount: $badgeCount)';
   }
 }
 
@@ -93,6 +97,7 @@ abstract mixin class $LeaderboardEntryCopyWith<$Res> {
       String? studentId,
       String displayName,
       bool isMe,
+      bool isFounder,
       int streakDays,
       int longestStreakDays,
       double? overallScore,
@@ -118,6 +123,7 @@ class _$LeaderboardEntryCopyWithImpl<$Res>
     Object? studentId = freezed,
     Object? displayName = null,
     Object? isMe = null,
+    Object? isFounder = null,
     Object? streakDays = null,
     Object? longestStreakDays = null,
     Object? overallScore = freezed,
@@ -141,6 +147,10 @@ class _$LeaderboardEntryCopyWithImpl<$Res>
       isMe: null == isMe
           ? _self.isMe
           : isMe // ignore: cast_nullable_to_non_nullable
+              as bool,
+      isFounder: null == isFounder
+          ? _self.isFounder
+          : isFounder // ignore: cast_nullable_to_non_nullable
               as bool,
       streakDays: null == streakDays
           ? _self.streakDays
@@ -268,6 +278,7 @@ extension LeaderboardEntryPatterns on LeaderboardEntry {
             String? studentId,
             String displayName,
             bool isMe,
+            bool isFounder,
             int streakDays,
             int longestStreakDays,
             double? overallScore,
@@ -285,6 +296,7 @@ extension LeaderboardEntryPatterns on LeaderboardEntry {
             _that.studentId,
             _that.displayName,
             _that.isMe,
+            _that.isFounder,
             _that.streakDays,
             _that.longestStreakDays,
             _that.overallScore,
@@ -316,6 +328,7 @@ extension LeaderboardEntryPatterns on LeaderboardEntry {
             String? studentId,
             String displayName,
             bool isMe,
+            bool isFounder,
             int streakDays,
             int longestStreakDays,
             double? overallScore,
@@ -332,6 +345,7 @@ extension LeaderboardEntryPatterns on LeaderboardEntry {
             _that.studentId,
             _that.displayName,
             _that.isMe,
+            _that.isFounder,
             _that.streakDays,
             _that.longestStreakDays,
             _that.overallScore,
@@ -362,6 +376,7 @@ extension LeaderboardEntryPatterns on LeaderboardEntry {
             String? studentId,
             String displayName,
             bool isMe,
+            bool isFounder,
             int streakDays,
             int longestStreakDays,
             double? overallScore,
@@ -378,6 +393,7 @@ extension LeaderboardEntryPatterns on LeaderboardEntry {
             _that.studentId,
             _that.displayName,
             _that.isMe,
+            _that.isFounder,
             _that.streakDays,
             _that.longestStreakDays,
             _that.overallScore,
@@ -398,6 +414,7 @@ class _LeaderboardEntry implements LeaderboardEntry {
       this.studentId,
       required this.displayName,
       this.isMe = false,
+      this.isFounder = false,
       this.streakDays = 0,
       this.longestStreakDays = 0,
       this.overallScore,
@@ -416,6 +433,9 @@ class _LeaderboardEntry implements LeaderboardEntry {
   @override
   @JsonKey()
   final bool isMe;
+  @override
+  @JsonKey()
+  final bool isFounder;
   @override
   @JsonKey()
   final int streakDays;
@@ -460,6 +480,8 @@ class _LeaderboardEntry implements LeaderboardEntry {
             (identical(other.displayName, displayName) ||
                 other.displayName == displayName) &&
             (identical(other.isMe, isMe) || other.isMe == isMe) &&
+            (identical(other.isFounder, isFounder) ||
+                other.isFounder == isFounder) &&
             (identical(other.streakDays, streakDays) ||
                 other.streakDays == streakDays) &&
             (identical(other.longestStreakDays, longestStreakDays) ||
@@ -482,6 +504,7 @@ class _LeaderboardEntry implements LeaderboardEntry {
       studentId,
       displayName,
       isMe,
+      isFounder,
       streakDays,
       longestStreakDays,
       overallScore,
@@ -491,7 +514,7 @@ class _LeaderboardEntry implements LeaderboardEntry {
 
   @override
   String toString() {
-    return 'LeaderboardEntry(rank: $rank, studentId: $studentId, displayName: $displayName, isMe: $isMe, streakDays: $streakDays, longestStreakDays: $longestStreakDays, overallScore: $overallScore, memorizedJuzCount: $memorizedJuzCount, totalEvaluatedCount: $totalEvaluatedCount, badgeCount: $badgeCount)';
+    return 'LeaderboardEntry(rank: $rank, studentId: $studentId, displayName: $displayName, isMe: $isMe, isFounder: $isFounder, streakDays: $streakDays, longestStreakDays: $longestStreakDays, overallScore: $overallScore, memorizedJuzCount: $memorizedJuzCount, totalEvaluatedCount: $totalEvaluatedCount, badgeCount: $badgeCount)';
   }
 }
 
@@ -508,6 +531,7 @@ abstract mixin class _$LeaderboardEntryCopyWith<$Res>
       String? studentId,
       String displayName,
       bool isMe,
+      bool isFounder,
       int streakDays,
       int longestStreakDays,
       double? overallScore,
@@ -533,6 +557,7 @@ class __$LeaderboardEntryCopyWithImpl<$Res>
     Object? studentId = freezed,
     Object? displayName = null,
     Object? isMe = null,
+    Object? isFounder = null,
     Object? streakDays = null,
     Object? longestStreakDays = null,
     Object? overallScore = freezed,
@@ -556,6 +581,10 @@ class __$LeaderboardEntryCopyWithImpl<$Res>
       isMe: null == isMe
           ? _self.isMe
           : isMe // ignore: cast_nullable_to_non_nullable
+              as bool,
+      isFounder: null == isFounder
+          ? _self.isFounder
+          : isFounder // ignore: cast_nullable_to_non_nullable
               as bool,
       streakDays: null == streakDays
           ? _self.streakDays

@@ -14,6 +14,7 @@ import '../../../../domain/entities/online/student_badge.dart';
 import '../../../../online_providers.dart';
 import '../../assignments/screens/student_assignments_screen.dart';
 import '../../badges/providers/badges_provider.dart';
+import '../../badges/widgets/badge_visuals.dart';
 import '../../badges/widgets/edit_memorized_juz_dialog.dart';
 import '../../badges/widgets/student_badges_section.dart';
 import '../../badges/widgets/student_profile_summary_section.dart';
@@ -74,9 +75,18 @@ class StudentHomePlaceholderScreen extends ConsumerWidget {
               Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      'مرحباً ${profile?.displayName ?? "يا طالب القرآن"}',
-                      style: Theme.of(context).textTheme.headlineSmall,
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          'مرحباً ${profile?.displayName ?? "يا طالب القرآن"}',
+                          style: Theme.of(context).textTheme.headlineSmall,
+                        ),
+                        if (profile?.isFounder == true)
+                          const FounderCrownPill(compact: true),
+                      ],
                     ),
                   ),
                   InkWell(
@@ -432,6 +442,7 @@ class StudentProfileScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final profile = ref.watch(onlineProfileProvider);
     final link = ref.watch(studentActiveLinkProvider).valueOrNull;
     final hasActiveTeacher = link != null && link.isActive;
     final summaryAsync = hasActiveTeacher
@@ -452,10 +463,22 @@ class StudentProfileScreen extends ConsumerWidget {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
             children: [
-              Text('حسابي', style: Theme.of(context).textTheme.headlineSmall),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text('حسابي', style: Theme.of(context).textTheme.headlineSmall),
+                  if (profile?.isFounder == true) const FounderCrownPill(),
+                ],
+              ),
               const SizedBox(height: 12),
               const ModeSwitcherBar(),
               const SizedBox(height: 12),
+              if (profile?.isFounder == true && !hasActiveTeacher) ...[
+                const FounderPrivilegeCard(),
+                const SizedBox(height: 12),
+              ],
               if (hasActiveTeacher) ...[
                 Material(
                   color: Colors.white,
