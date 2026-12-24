@@ -79,6 +79,12 @@ class SupabaseCloudAuthRepo implements CloudAuthRepository {
           message: 'تعذر تحميل ملف الحساب السحابي. حاول مرة أخرى.',
         );
       }
+      if (profile.isTeacher) {
+        await _ensureLocalTeacherLinked(
+          uid: profile.id,
+          displayName: profile.displayName,
+        );
+      }
       return profile;
     } catch (e) {
       throw SupabaseErrorMapper.map(e);

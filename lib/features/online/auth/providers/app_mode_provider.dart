@@ -4,28 +4,25 @@ import '../../../../domain/entities/online/online_profile.dart';
 import '../../../../online_providers.dart';
 
 enum AppMode {
-  offlineTeacher,
   onlineTeacher,
   onlineStudent,
 }
 
 extension AppModeX on AppMode {
   String get prefValue => switch (this) {
-        AppMode.offlineTeacher => 'offline_teacher',
         AppMode.onlineTeacher => 'online_teacher',
         AppMode.onlineStudent => 'online_student',
       };
 
   static AppMode? fromPref(String? value) => switch (value) {
-        'offline_teacher' => AppMode.offlineTeacher,
-        'online_teacher' => AppMode.onlineTeacher,
+        'offline_teacher' || 'online_teacher' => AppMode.onlineTeacher,
         'online_student' => AppMode.onlineStudent,
         _ => null,
       };
 }
 
 class AppModeNotifier extends StateNotifier<AppMode> {
-  AppModeNotifier(this._ref) : super(AppMode.offlineTeacher) {
+  AppModeNotifier(this._ref) : super(AppMode.onlineTeacher) {
     _load();
   }
 
@@ -63,12 +60,12 @@ class AppModeNotifier extends StateNotifier<AppMode> {
     }
   }
 
-  Future<void> resetToOffline() async {
-    state = AppMode.offlineTeacher;
+  Future<void> reset() async {
+    state = AppMode.onlineTeacher;
     _ref.read(onlineRoleSwitchEpochProvider.notifier).state++;
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_prefKey, AppMode.offlineTeacher.prefValue);
+      await prefs.remove(_prefKey);
     } catch (_) {
       // Ignore persistence failures.
     }

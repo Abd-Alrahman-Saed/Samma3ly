@@ -11,8 +11,12 @@ import 'package:quran_mobile/data/local/database/daos/recitation_draft_dao.dart'
 import 'package:quran_mobile/data/local/database/daos/student_dao.dart';
 import 'package:quran_mobile/data/local/database/daos/user_dao.dart';
 import 'package:quran_mobile/domain/entities/online/online_profile.dart';
+import 'package:quran_mobile/domain/entities/online/teacher_student_link.dart';
 import 'package:quran_mobile/domain/repositories/online/cloud_auth_repository.dart';
+import 'package:quran_mobile/domain/repositories/online/relationship_repository.dart';
+import 'package:quran_mobile/features/online/auth/data/cached_online_session_store.dart';
 import 'package:quran_mobile/features/online/auth/screens/online_onboarding_screen.dart';
+import 'package:quran_mobile/features/online/relationships/providers/relationship_provider.dart';
 import 'package:quran_mobile/online_providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -20,6 +24,9 @@ class FakeCloudAuthRepository implements CloudAuthRepository {
   FakeCloudAuthRepository({
     this.profile,
     this.configured = true,
+    this.currentUidOverride,
+    this.fetchError,
+    this.fetchReturnsNull = false,
     this.userDao,
     this.studentDao,
     this.draftDao,
@@ -28,6 +35,9 @@ class FakeCloudAuthRepository implements CloudAuthRepository {
 
   OnlineProfile? profile;
   final bool configured;
+  final String? currentUidOverride;
+  Object? fetchError;
+  bool fetchReturnsNull;
   final UserDao? userDao;
   final StudentDao? studentDao;
   final RecitationDraftDao? draftDao;
@@ -39,10 +49,10 @@ class FakeCloudAuthRepository implements CloudAuthRepository {
   bool get isConfigured => configured;
 
   @override
-  String? get currentUserId => profile?.id;
+  String? get currentUserId => currentUidOverride ?? profile?.id;
 
   @override
-  Stream<String?> watchAuthUserId() => Stream.value(profile?.id);
+  Stream<String?> watchAuthUserId() => Stream.value(currentUserId);
 
   @override
   Future<OnlineProfile> signInWithGoogle() async {
@@ -51,7 +61,11 @@ class FakeCloudAuthRepository implements CloudAuthRepository {
   }
 
   @override
-  Future<OnlineProfile?> fetchCurrentProfile() async => profile;
+  Future<OnlineProfile?> fetchCurrentProfile() async {
+    if (fetchError != null) throw fetchError!;
+    if (fetchReturnsNull) return null;
+    return profile;
+  }
 
   @override
   Future<OnlineProfile> completeOnboarding({
@@ -115,6 +129,7 @@ class FakeCloudAuthRepository implements CloudAuthRepository {
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+    CachedOnlineSessionStore.clearPreloaded();
   });
 
   test('AC-002: OnlineConfig defaults to unconfigured in offline dev/CI', () {
@@ -190,7 +205,7 @@ void main() {
 
     expect(fakeRepo.deleted, isTrue);
     expect(container.read(onlineProfileProvider), isNull);
-    expect(container.read(appModeProvider), AppMode.offlineTeacher);
+    expect(container.read(appModeProvider), AppMode.onlineTeacher);
 
     // Cloud drafts & cloud link columns wiped, but local User and Student rows remain intact!
     expect(await draftDao.listForOwner('cloud-u1'), isEmpty);
@@ -236,4 +251,148 @@ void main() {
     expect(find.textContaining('موافقة ولي الأمر'), findsWidgets);
     expect(fakeRepo.profile!.isStudent, isFalse);
   });
+
+  test('AC-3: signed-in user opening app offline retains cached OnlineProfile', () async {
+    const store = CachedOnlineSessionStore();
+    const cachedTeacher = OnlineProfile(
+      id: 'teacher-1',
+      displayName: 'الشيخ محمود',
+      isTeacher: true,
+    );
+    await store.saveProfile(cachedTeacher);
+
+    final offlineRepo = FakeCloudAuthRepository(
+      currentUidOverride: 'teacher-1',
+      fetchError: const AppError.network(),
+    );
+
+    final container = ProviderContainer(
+      overrides: [cloudAuthRepositoryProvider.overrideWithValue(offlineRepo)],
+    );
+    addTearDown(container.dispose);
+
+    // Trigger hydration and allow async microtasks to settle.
+    container.read(onlineAuthProvider);
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+
+    final profile = container.read(onlineProfileProvider);
+    expect(profile, isNotNull);
+    expect(profile!.id, 'teacher-1');
+    expect(profile.displayName, 'الشيخ محمود');
+    expect(profile.isTeacher, isTrue);
+  });
+
+  test('AC-4: AuthError or null profile clears cached session and signs out', () async {
+    const store = CachedOnlineSessionStore();
+    const cachedStudent = OnlineProfile(
+      id: 'student-1',
+      displayName: 'أحمد',
+      isStudent: true,
+    );
+    await store.saveProfile(cachedStudent);
+
+    final revokedRepo = FakeCloudAuthRepository(
+      currentUidOverride: 'student-1',
+      fetchError: const AppError.auth(),
+    );
+
+    final container = ProviderContainer(
+      overrides: [cloudAuthRepositoryProvider.overrideWithValue(revokedRepo)],
+    );
+    addTearDown(container.dispose);
+
+    container.read(onlineAuthProvider);
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+
+    expect(container.read(onlineProfileProvider), isNull);
+    expect(await store.loadProfile(), isNull);
+  });
+
+  test('AC-2: signOut clears cached profile, cached student link, and resets AppMode', () async {
+    const store = CachedOnlineSessionStore();
+    const studentProfile = OnlineProfile(
+      id: 'student-2',
+      displayName: 'يوسف',
+      isStudent: true,
+    );
+    const activeLink = TeacherStudentLink(
+      id: 'link-99',
+      teacherId: 'teacher-1',
+      studentId: 'student-2',
+      status: LinkStatus.active,
+      teacherDisplayName: 'الشيخ علي',
+    );
+    await store.saveProfile(studentProfile);
+    await store.saveStudentLink(activeLink);
+
+    final fakeRepo = FakeCloudAuthRepository(profile: studentProfile);
+    final container = ProviderContainer(
+      overrides: [cloudAuthRepositoryProvider.overrideWithValue(fakeRepo)],
+    );
+    addTearDown(container.dispose);
+
+    await container
+        .read(appModeProvider.notifier)
+        .switchMode(AppMode.onlineStudent, profile: studentProfile);
+    expect(container.read(appModeProvider), AppMode.onlineStudent);
+
+    await container.read(onlineAuthProvider.notifier).signOut();
+
+    expect(fakeRepo.signedOut, isTrue);
+    expect(container.read(onlineProfileProvider), isNull);
+    expect(container.read(appModeProvider), AppMode.onlineTeacher);
+    expect(await store.loadProfile(), isNull);
+    expect(await store.loadStudentLink('student-2'), isNull);
+  });
+
+  test('AC-3: studentActiveLinkProvider falls back to cached active link offline', () async {
+    const store = CachedOnlineSessionStore();
+    const studentProfile = OnlineProfile(
+      id: 'student-3',
+      displayName: 'عمر',
+      isStudent: true,
+    );
+    const cachedLink = TeacherStudentLink(
+      id: 'link-3',
+      teacherId: 'teacher-9',
+      studentId: 'student-3',
+      status: LinkStatus.active,
+      teacherDisplayName: 'الشيخ حسن',
+    );
+    await store.saveProfile(studentProfile);
+    await store.saveStudentLink(cachedLink);
+
+    final offlineAuthRepo = FakeCloudAuthRepository(
+      currentUidOverride: 'student-3',
+      fetchError: const AppError.network(),
+    );
+    final offlineRelRepo = _OfflineRelationshipRepository();
+
+    final container = ProviderContainer(
+      overrides: [
+        cloudAuthRepositoryProvider.overrideWithValue(offlineAuthRepo),
+        relationshipRepositoryProvider.overrideWithValue(offlineRelRepo),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    container.read(onlineAuthProvider);
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+
+    final link = await container.read(studentActiveLinkProvider.future);
+    expect(link, isNotNull);
+    expect(link!.id, 'link-3');
+    expect(link.isActive, isTrue);
+    expect(link.teacherDisplayName, 'الشيخ حسن');
+  });
+}
+
+class _OfflineRelationshipRepository implements RelationshipRepository {
+  @override
+  Future<TeacherStudentLink?> fetchStudentActiveOrPendingLink() async {
+    throw const AppError.network();
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

@@ -33,7 +33,26 @@ final teacherRelationshipsProvider =
 final studentActiveLinkProvider =
     FutureProvider.autoDispose<TeacherStudentLink?>((ref) async {
   ref.watch(onlineRoleSwitchEpochProvider);
-  return ref.watch(relationshipRepositoryProvider).fetchStudentActiveOrPendingLink();
+  final profile = ref.watch(onlineProfileProvider);
+  if (profile == null || !profile.isStudent) return null;
+
+  final store = ref.watch(cachedOnlineSessionStoreProvider);
+  try {
+    final link = await ref
+        .watch(relationshipRepositoryProvider)
+        .fetchStudentActiveOrPendingLink();
+    if (link != null && link.isActive) {
+      await store.saveStudentLink(link);
+    } else {
+      await store.clearStudentLink();
+    }
+    return link;
+  } catch (e) {
+    if (e is AuthError) rethrow;
+    final cached = await store.loadStudentLink(profile.id);
+    if (cached != null) return cached;
+    rethrow;
+  }
 });
 
 /// Coordinates 1-to-1 local student linking during teacher approval (`RULE-006`).
