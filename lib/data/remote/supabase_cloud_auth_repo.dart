@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/errors/app_error.dart';
 import '../../domain/entities/online/online_profile.dart';
@@ -77,6 +78,12 @@ class SupabaseCloudAuthRepo implements CloudAuthRepository {
       if (profile == null) {
         throw const AppError.auth(
           message: 'تعذر تحميل ملف الحساب السحابي. حاول مرة أخرى.',
+        );
+      }
+      if (profile.isTeacher) {
+        await _ensureLocalTeacherLinked(
+          uid: profile.id,
+          displayName: profile.displayName,
         );
       }
       return profile;
@@ -229,7 +236,13 @@ class SupabaseCloudAuthRepo implements CloudAuthRepository {
     }
     await _googleOAuth.signOut();
     if (client != null) {
-      await client.auth.signOut();
+      try {
+        await client.auth.signOut();
+      } catch (_) {
+        // Offline sign-out fallback: always clear local session so the user
+        // is never trapped in the signed-in state when offline.
+        await client.auth.signOut(scope: SignOutScope.local);
+      }
     }
   }
 
@@ -266,6 +279,13 @@ class SupabaseCloudAuthRepo implements CloudAuthRepository {
 
     await signOut();
   }
+
+  @visibleForTesting
+  Future<void> ensureLocalTeacherLinked({
+    required String uid,
+    required String displayName,
+  }) =>
+      _ensureLocalTeacherLinked(uid: uid, displayName: displayName);
 
   Future<void> _ensureLocalTeacherLinked({
     required String uid,

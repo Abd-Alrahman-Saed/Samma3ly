@@ -22,6 +22,10 @@ abstract final class SupabaseErrorMapper {
       return mapCode(error.message, statusCode: int.tryParse(error.code ?? ''));
     }
 
+    if (error is AuthRetryableFetchException) {
+      return const AppError.network();
+    }
+
     if (error is AuthException) {
       return AppError.auth(
         message: error.message.isNotEmpty

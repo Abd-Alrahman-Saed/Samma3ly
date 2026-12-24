@@ -2,7 +2,6 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:quran_mobile/core/widgets/app_shell.dart';
 import 'package:quran_mobile/core/widgets/student_shell.dart';
-import 'package:quran_mobile/features/auth/providers/auth_provider.dart';
 import 'package:quran_mobile/domain/entities/online/recitation_draft.dart';
 import 'package:quran_mobile/features/online/assignments/screens/student_assignments_screen.dart';
 import 'package:quran_mobile/features/online/assignments/screens/teacher_assignments_screen.dart';
@@ -43,7 +42,6 @@ import 'package:quran_mobile/features/reports/screens/reports_screen.dart';
 import 'package:quran_mobile/features/settings/screens/settings_screen.dart';
 
 final goRouterProvider = Provider<GoRouter>((ref) {
-  final isLoggedIn = ref.watch(isLoggedInProvider);
   final onlineAuthAsync = ref.watch(onlineAuthProvider);
   final onlineProfile = onlineAuthAsync.valueOrNull;
   final isOnlineHydrating = onlineAuthAsync.isLoading;
@@ -54,67 +52,57 @@ final goRouterProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) {
       final location = state.matchedLocation;
 
-      if (location == '/onboarding' || location == '/online/onboarding') {
+      // Wait briefly while initial cold-start session hydration resolves.
+      if (isOnlineHydrating && onlineProfile == null) {
         return null;
       }
 
-      if (location == '/student' || location.startsWith('/student/')) {
-        if (onlineProfile == null || !onlineProfile.isStudent) {
-          return onlineProfile != null ? '/online/onboarding' : '/setup';
-        }
-        return null;
+      // Account-required entry: unauthenticated users always route to /setup
+      // regardless of any residual local Drift teacher data.
+      if (onlineProfile == null) {
+        return location == '/setup' ? null : '/setup';
       }
 
-      if (location.startsWith('/online/teacher')) {
-        if (onlineProfile == null) {
-          if (isOnlineHydrating) return null;
-          return isLoggedIn ? '/settings' : '/setup';
-        }
-        if (!onlineProfile.isTeacher) {
-          return '/online/onboarding';
-        }
-        return null;
+      // Authenticated users without a role must finish online onboarding first.
+      if (!onlineProfile.hasAnyRole) {
+        return location == '/online/onboarding' ? null : '/online/onboarding';
       }
 
-      if (location == '/online/notifications') {
-        if (onlineProfile == null) {
-          if (isOnlineHydrating) return null;
-          return isLoggedIn ? '/settings' : '/setup';
-        }
+      final prefersStudentHome =
+          (onlineProfile.isStudent && !onlineProfile.isTeacher) ||
+              (onlineProfile.hasDualRole && appMode == AppMode.onlineStudent);
+
+      if (location == '/setup') {
+        return prefersStudentHome ? '/student' : '/';
+      }
+
+      if (location == '/online/onboarding' ||
+          location == '/online/notifications') {
         return null;
       }
 
       if (location == '/online/operator-health') {
-        if (onlineProfile == null || !onlineProfile.isOperator) {
-          return isLoggedIn ? '/' : '/setup';
+        if (!onlineProfile.isOperator) {
+          return onlineProfile.isTeacher ? '/' : '/student';
         }
         return null;
       }
 
-      if (location == '/setup') {
-        if (isLoggedIn) return '/';
-        if (onlineProfile != null) {
-          if (!onlineProfile.hasAnyRole) return '/online/onboarding';
-          if (onlineProfile.isStudent && !onlineProfile.isTeacher) {
-            return '/student';
-          }
-        }
-        return null;
+      if (location == '/student' || location.startsWith('/student/')) {
+        return onlineProfile.isStudent ? null : '/';
       }
 
-      if (!isLoggedIn) {
-        if (onlineProfile != null && onlineProfile.isStudent && !onlineProfile.isTeacher) {
-          return '/student';
-        }
-        if (onlineProfile != null && !onlineProfile.hasAnyRole) {
-          return '/online/onboarding';
-        }
-        return '/setup';
+      if (location.startsWith('/online/teacher')) {
+        return onlineProfile.isTeacher ? null : '/student';
+      }
+
+      // Student-only accounts cannot access teacher shell routes.
+      if (!onlineProfile.isTeacher) {
+        return '/student';
       }
 
       if (location == '/' &&
           appMode == AppMode.onlineStudent &&
-          onlineProfile != null &&
           onlineProfile.isStudent) {
         return '/student';
       }
