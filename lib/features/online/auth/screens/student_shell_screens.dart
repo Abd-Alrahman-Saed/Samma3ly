@@ -11,6 +11,9 @@ import '../../../../domain/entities/online/recitation_assignment.dart';
 import '../../../../domain/entities/online/recitation_submission.dart';
 import '../../../../online_providers.dart';
 import '../../assignments/screens/student_assignments_screen.dart';
+import '../../badges/providers/badges_provider.dart';
+import '../../badges/widgets/student_badges_section.dart';
+import '../../badges/widgets/student_profile_summary_section.dart';
 import '../../notifications/providers/notifications_provider.dart';
 import '../../notifications/screens/notifications_screen.dart';
 import '../../relationships/providers/relationship_provider.dart';
@@ -456,22 +459,60 @@ class StudentProfileScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final link = ref.watch(studentActiveLinkProvider).valueOrNull;
+    final hasActiveTeacher = link != null && link.isActive;
+    final summaryAsync = hasActiveTeacher
+        ? ref.watch(studentProfileSummaryProvider(null))
+        : null;
+
     return Scaffold(
       backgroundColor: AppColors.appBackground,
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-          children: [
-            Text('حسابي', style: Theme.of(context).textTheme.headlineSmall),
-            const SizedBox(height: 12),
-            const ModeSwitcherBar(),
-            const SizedBox(height: 12),
-            const _EditableStudentProfileCard(),
-            const SizedBox(height: 12),
-            const StudentConnectionCard(),
-            const SizedBox(height: 12),
-            const CloudAccountSettingsSection(),
-          ],
+        child: RefreshIndicator(
+          onRefresh: () async {
+            ref.invalidate(studentActiveLinkProvider);
+            ref.invalidate(studentProfileSummaryProvider(null));
+          },
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+            children: [
+              Text('حسابي', style: Theme.of(context).textTheme.headlineSmall),
+              const SizedBox(height: 12),
+              const ModeSwitcherBar(),
+              const SizedBox(height: 12),
+              if (hasActiveTeacher && summaryAsync != null)
+                summaryAsync.when(
+                  loading: () => const Padding(
+                    padding: EdgeInsets.only(bottom: 12),
+                    child: LinearProgressIndicator(minHeight: 3),
+                  ),
+                  error: (_, __) => const SizedBox.shrink(),
+                  data: (summary) {
+                    if (summary == null) return const SizedBox.shrink();
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        StudentProfileSummarySection(
+                          summary: summary,
+                          isTeacherView: false,
+                        ),
+                        const SizedBox(height: 12),
+                        StudentBadgesSection(
+                          summary: summary,
+                          isTeacherView: false,
+                        ),
+                        const SizedBox(height: 12),
+                      ],
+                    );
+                  },
+                ),
+              const _EditableStudentProfileCard(),
+              const SizedBox(height: 12),
+              const StudentConnectionCard(),
+              const SizedBox(height: 12),
+              const CloudAccountSettingsSection(),
+            ],
+          ),
         ),
       ),
     );

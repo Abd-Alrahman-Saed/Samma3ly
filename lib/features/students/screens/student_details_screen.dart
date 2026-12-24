@@ -20,19 +20,30 @@ import 'package:quran_mobile/domain/services/juz_quarter_progress_service.dart';
 import 'package:quran_mobile/features/goals/providers/goal_provider.dart';
 import 'package:quran_mobile/features/goals/screens/goal_form_sheet.dart';
 import 'package:quran_mobile/features/memorization/providers/juz_quarter_progress_provider.dart';
+import 'package:quran_mobile/features/online/badges/providers/badges_provider.dart';
+import 'package:quran_mobile/features/online/badges/widgets/award_badge_bottom_sheet.dart';
+import 'package:quran_mobile/features/online/badges/widgets/edit_memorized_juz_dialog.dart';
+import 'package:quran_mobile/features/online/badges/widgets/student_badges_section.dart';
+import 'package:quran_mobile/features/online/badges/widgets/student_profile_summary_section.dart';
 import 'package:quran_mobile/features/schedules/providers/schedule_provider.dart';
 import 'package:quran_mobile/features/schedules/screens/schedule_form_sheet.dart';
 import 'package:quran_mobile/features/sessions/providers/session_provider.dart';
 import 'package:quran_mobile/features/students/providers/student_provider.dart';
 import 'package:quran_mobile/providers.dart';
 
+final studentCloudIdProvider =
+    FutureProvider.autoDispose.family<String?, int>((ref, localStudentId) async {
+  final localRow = await ref.read(studentDaoProvider).getById(localStudentId);
+  final cloudId = localRow?.cloudStudentId?.trim();
+  return (cloudId != null && cloudId.isNotEmpty) ? cloudId : null;
+});
+
 final _cloudStudentPhoneProvider =
     FutureProvider.autoDispose.family<String?, int>((ref, localStudentId) async {
   final client = SupabaseClientFactory.clientOrNull;
   if (client == null || client.auth.currentUser == null) return null;
   try {
-    final localRow = await ref.read(studentDaoProvider).getById(localStudentId);
-    final cloudId = localRow?.cloudStudentId;
+    final cloudId = await ref.watch(studentCloudIdProvider(localStudentId).future);
     if (cloudId == null || cloudId.isEmpty) return null;
     final row = await client
         .from('profiles')
@@ -66,6 +77,11 @@ class StudentDetailsScreen extends ConsumerWidget {
         final currentSurahName = student.currentSurahId != null
             ? (surahsAsync.valueOrNull ?? const []).where((s) => s.id == student.currentSurahId).firstOrNull?.name
             : null;
+        final cloudId =
+            ref.watch(studentCloudIdProvider(studentId)).valueOrNull;
+        final cloudSummaryAsync = cloudId != null
+            ? ref.watch(studentProfileSummaryProvider(cloudId))
+            : null;
         final cloudPhone =
             ref.watch(_cloudStudentPhoneProvider(studentId)).valueOrNull;
         final effectiveStudent = (student.phone.trim().isEmpty &&
@@ -98,6 +114,46 @@ class StudentDetailsScreen extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _ProfileCard(student: effectiveStudent, currentSurahName: currentSurahName),
+                      if (cloudId != null && cloudSummaryAsync != null)
+                        cloudSummaryAsync.when(
+                          loading: () => const Padding(
+                            padding: EdgeInsets.only(top: 12),
+                            child: LinearProgressIndicator(minHeight: 3),
+                          ),
+                          error: (_, __) => const SizedBox.shrink(),
+                          data: (summary) {
+                            if (summary == null) return const SizedBox.shrink();
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                const SizedBox(height: 12),
+                                StudentProfileSummarySection(
+                                  summary: summary,
+                                  isTeacherView: true,
+                                  onEditMemorizedJuz: () =>
+                                      showEditMemorizedJuzDialog(
+                                    context,
+                                    ref,
+                                    studentId: cloudId,
+                                    studentName: effectiveStudent.fullName,
+                                    initialJuzCount: summary.memorizedJuzCount,
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                StudentBadgesSection(
+                                  summary: summary,
+                                  isTeacherView: true,
+                                  onAwardBadge: () =>
+                                      AwardBadgeBottomSheet.show(
+                                    context,
+                                    studentId: cloudId,
+                                    studentName: effectiveStudent.fullName,
+                                  ),
+                                ),
+                              ],
+                            );
+                          },
+                        ),
                       if ((effectiveStudent.phone).trim().isNotEmpty) ...[
                         const SizedBox(height: 12),
                         _PhoneRow(student: effectiveStudent),
