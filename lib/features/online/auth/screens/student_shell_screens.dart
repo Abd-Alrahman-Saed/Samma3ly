@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/errors/app_error.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/services/app_update_service.dart';
 import '../../../../core/widgets/app_snackbar.dart';
+import '../../../../core/widgets/app_update_banner.dart';
 import '../../../../core/widgets/contact_developer_card.dart';
 import '../../../../core/widgets/home_quote_banner.dart';
 import '../../../../core/widgets/mode_switcher_bar.dart';
@@ -126,6 +128,7 @@ class StudentHomePlaceholderScreen extends ConsumerWidget {
                     );
                   },
                 ),
+              const AppUpdateBanner(),
               const HomeQuoteBanner.student(),
               const SizedBox(height: 12),
               const StudentConnectionCard(showTerminateAction: false),
@@ -706,6 +709,64 @@ class StudentProfileScreen extends ConsumerWidget {
                               ),
                               Text(
                                 'شرح التسميع والشارات وترتيب الحلقة والإشعارات',
+                                style: TextStyle(
+                                  fontFamily: 'Cairo',
+                                  fontSize: 11.5,
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Icon(
+                          Icons.chevron_left,
+                          color: AppColors.textSecondary,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Material(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14),
+                child: InkWell(
+                  key: const Key('profile_check_update_btn'),
+                  onTap: () => runManualUpdateCheck(context, ref),
+                  borderRadius: BorderRadius.circular(14),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: AppColors.cardBorder),
+                    ),
+                    child: const Row(
+                      children: [
+                        Icon(
+                          Icons.system_update_rounded,
+                          color: AppColors.primary,
+                          size: 22,
+                        ),
+                        SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'التحقق من وجود تحديثات',
+                                style: TextStyle(
+                                  fontFamily: 'Cairo',
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.textPrimary,
+                                ),
+                              ),
+                              Text(
+                                'الإصدار الحالي: v${AppVersion.current}',
                                 style: TextStyle(
                                   fontFamily: 'Cairo',
                                   fontSize: 11.5,

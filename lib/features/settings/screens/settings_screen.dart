@@ -5,8 +5,10 @@ import 'package:go_router/go_router.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:quran_mobile/core/icons/app_icons.dart';
+import 'package:quran_mobile/core/services/app_update_service.dart';
 import 'package:quran_mobile/core/theme/app_colors.dart';
 import 'package:quran_mobile/core/widgets/app_snackbar.dart';
+import 'package:quran_mobile/core/widgets/app_update_banner.dart';
 import 'package:quran_mobile/core/widgets/confirm_dialog.dart';
 import 'package:quran_mobile/core/utils/date_utils.dart';
 import 'package:quran_mobile/features/auth/providers/auth_provider.dart';
@@ -193,12 +195,42 @@ class SettingsScreen extends ConsumerWidget {
             Container(
               decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.cardBorder)),
               clipBehavior: Clip.antiAlias,
-              child: _ActionRow(
-                icon: AppIcons.book,
-                iconColor: AppColors.primary,
-                label: 'دليل الاستخدام',
-                enabled: true,
-                onTap: () => context.goNamed('onboarding', queryParameters: {'next': 'dashboard'}),
+              child: Column(
+                children: [
+                  _ActionRow(
+                    icon: AppIcons.book,
+                    iconColor: AppColors.primary,
+                    label: 'دليل الاستخدام',
+                    enabled: true,
+                    onTap: () => context.goNamed('onboarding', queryParameters: {'next': 'dashboard'}),
+                  ),
+                  const Divider(height: 1),
+                  InkWell(
+                    key: const Key('settings_check_update_btn'),
+                    onTap: () => runManualUpdateCheck(context, ref),
+                    child: const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+                      child: Row(
+                        children: [
+                          Icon(Icons.system_update_rounded, size: 18, color: AppColors.primary),
+                          SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              'التحقق من وجود تحديثات (v${AppVersion.current})',
+                              style: TextStyle(
+                                fontFamily: 'Cairo',
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.textPrimary,
+                              ),
+                            ),
+                          ),
+                          AppIcon(AppIcons.chevronLeft, size: 15, color: AppColors.textMuted),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
