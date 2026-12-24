@@ -7,6 +7,7 @@ import 'package:quran_mobile/core/utils/quran_utils.dart';
 import 'package:quran_mobile/core/widgets/app_logo_mark.dart';
 import 'package:quran_mobile/core/widgets/empty_state.dart';
 import 'package:quran_mobile/core/widgets/error_banner.dart';
+import 'package:quran_mobile/core/widgets/app_update_banner.dart';
 import 'package:quran_mobile/core/widgets/home_quote_banner.dart';
 import 'package:quran_mobile/core/widgets/kpi_card.dart';
 import 'package:quran_mobile/core/widgets/score_display.dart';
@@ -66,6 +67,10 @@ class DashboardScreen extends ConsumerWidget {
                     teacherName: teacherName,
                     showNotifications: onlineProfile != null,
                     onOpenNotifications: () => context.push('/online/notifications'),
+                  ),
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(20, 12, 20, 0),
+                    child: AppUpdateBanner(),
                   ),
                   const Padding(
                     padding: EdgeInsets.fromLTRB(20, 12, 20, 4),
