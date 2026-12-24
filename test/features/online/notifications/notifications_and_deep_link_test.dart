@@ -504,5 +504,104 @@ void main() {
       await manager.syncUser(null);
       await manager.dispose();
     });
+
+    test('formatRelativeTimestamp returns concise Arabic labels', () {
+      final ref = DateTime(2026, 12, 24, 23, 30);
+      expect(
+        NotificationsScreen.formatRelativeTimestamp(
+          ref.subtract(const Duration(seconds: 20)),
+          now: ref,
+        ),
+        'الآن',
+      );
+      expect(
+        NotificationsScreen.formatRelativeTimestamp(
+          ref.subtract(const Duration(minutes: 5)),
+          now: ref,
+        ),
+        'منذ 5 دقائق',
+      );
+      expect(
+        NotificationsScreen.formatRelativeTimestamp(
+          ref.subtract(const Duration(hours: 2)),
+          now: ref,
+        ),
+        'منذ ساعتين',
+      );
+      expect(
+        NotificationsScreen.formatRelativeTimestamp(
+          ref.subtract(const Duration(days: 1)),
+          now: ref,
+        ),
+        'أمس',
+      );
+      expect(
+        NotificationsScreen.formatRelativeTimestamp(
+          DateTime(2026, 12, 10, 9, 5),
+          now: ref,
+        ),
+        '2026-12-10  09:05',
+      );
+    });
+
+    testWidgets('renders rich contextual cards with event icons and category labels', (tester) async {
+      final now = DateTime.now().toUtc();
+      final repo = _FakeNotificationRepo(
+        initial: [
+          OnlineNotification(
+            id: 'rich-1',
+            recipientId: 't-1',
+            type: NotificationEventType.submissionReceived,
+            titleAr: 'تسميع جديد من عمر خالد',
+            bodyAr: 'حفظ جديد: صفحة 50 — بانتظار المراجعة.',
+            entityType: 'submission',
+            entityId: 'sub-1',
+            createdAt: now.subtract(const Duration(minutes: 3)),
+          ),
+          OnlineNotification(
+            id: 'rich-2',
+            recipientId: 's-1',
+            type: NotificationEventType.evaluationPublished,
+            titleAr: 'تم نشر تقييم صفحة 50',
+            bodyAr: 'تم تقييم حفظ جديد (صفحة 50). افتح للاطلاع على التفاصيل.',
+            entityType: 'evaluation',
+            entityId: 'eval-1',
+            readAt: now,
+            createdAt: now.subtract(const Duration(hours: 1)),
+          ),
+        ],
+      );
+      const profile = OnlineProfile(
+        id: 't-1',
+        displayName: 'الشيخ أحمد',
+        isTeacher: true,
+        isStudent: false,
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            onlineNotificationRepositoryProvider.overrideWithValue(repo),
+            onlineProfileProvider.overrideWith((ref) => profile),
+          ],
+          child: const MaterialApp(
+            home: Directionality(
+              textDirection: TextDirection.rtl,
+              child: NotificationsScreen(),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('تسميع جديد من عمر خالد'), findsOneWidget);
+      expect(find.text('حفظ جديد: صفحة 50 — بانتظار المراجعة.'), findsOneWidget);
+      expect(find.text('تسميع جديد'), findsOneWidget);
+      expect(find.byIcon(Icons.mic_rounded), findsOneWidget);
+
+      expect(find.text('تم نشر تقييم صفحة 50'), findsOneWidget);
+      expect(find.text('تقييم منشور'), findsOneWidget);
+      expect(find.byIcon(Icons.verified_rounded), findsOneWidget);
+    });
   });
 }

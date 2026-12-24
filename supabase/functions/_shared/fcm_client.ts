@@ -19,6 +19,22 @@ const titles: Record<string, string> = {
   badge_earned: "مبارك! حصلت على شارة جديدة",
 };
 
+const DEFAULT_PUSH_BODY = "افتح التطبيق لعرض التفاصيل";
+
+function sanitizePushText(
+  raw: unknown,
+  fallback: string,
+  maxLen: number,
+): string {
+  if (typeof raw !== "string") return fallback;
+  const cleaned = raw
+    .replace(/https?:\/\/\S+/gi, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!cleaned) return fallback;
+  return cleaned.length > maxLen ? cleaned.slice(0, maxLen) : cleaned;
+}
+
 type Transport = (url: string, options: RequestInit) => Promise<Response>;
 const oauth = "https://oauth2.googleapis.com/token";
 const encoder = new TextEncoder();
@@ -143,7 +159,7 @@ export async function dispatch(
     }
     const row = await db(
       "/rest/v1/notifications?id=eq." + id +
-        "&select=recipient_id,type,entity_type,entity_id",
+        "&select=recipient_id,type,title_ar,body_ar,entity_type,entity_id",
     );
     if (!row.ok) throw new Error("notification");
     const [event] = await row.json();
@@ -156,8 +172,8 @@ export async function dispatch(
         .includes(entity_type)
     ) throw new Error("event");
     const notification = {
-      title: titles[type],
-      body: "افتح التطبيق لعرض التفاصيل",
+      title: sanitizePushText(event.title_ar, titles[type], 120),
+      body: sanitizePushText(event.body_ar, DEFAULT_PUSH_BODY, 300),
     };
     const data = {
       type,
