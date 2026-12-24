@@ -606,6 +606,7 @@ BEGIN
 
   WITH active_students AS (
     SELECT
+      l.id AS link_id,
       l.student_id,
       l.memorized_juz_count,
       p.display_name
@@ -712,8 +713,7 @@ BEGIN
   FROM public.student_badges sb
   JOIN public.badge_definitions bd ON bd.code = sb.badge_code
   LEFT JOIN public.profiles aw ON aw.id = sb.awarded_by
-  WHERE sb.teacher_id = v_teacher_id
-    AND sb.student_id = v_student_id;
+  WHERE sb.link_id = v_link_id;
 
   SELECT COALESCE(
     jsonb_agg(
@@ -858,6 +858,7 @@ BEGIN
 
   WITH active_students AS (
     SELECT
+      l.id AS link_id,
       l.student_id,
       l.memorized_juz_count,
       p.display_name
@@ -917,8 +918,7 @@ BEGIN
       sb.student_id,
       COUNT(*)::int AS badge_count
     FROM public.student_badges sb
-    JOIN active_students a ON a.student_id = sb.student_id
-    WHERE sb.teacher_id = v_teacher_id
+    JOIN active_students a ON a.link_id = sb.link_id
     GROUP BY sb.student_id
   ),
   ranked AS (

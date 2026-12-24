@@ -2,7 +2,7 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SET LOCAL search_path = public, extensions, pg_temp;
-SELECT plan(37);
+SELECT plan(40);
 
 CREATE FUNCTION pg_temp.keep(k text, v text) RETURNS void LANGUAGE sql AS $$
   SELECT set_config('fixture.' || k, v, true);
@@ -256,6 +256,73 @@ SELECT is(
    WHERE e->>'student_id' IS NOT NULL),
   0::bigint,
   'leaderboard still strips student_id for student callers'
+);
+
+-- 38-40. Automatic streak badge unlocking via internal_finalize_submission (audio path).
+RESET ROLE;
+INSERT INTO public.recitation_submissions (
+  client_submission_id, link_id, teacher_id, student_id,
+  submission_mode, recitation_type, selection_mode, portion_label_ar,
+  status, audio_status, submitted_at, evaluated_at
+) VALUES
+  (gen_random_uuid(), pg_temp.uid('link_2'), pg_temp.uid('teacher_a'), pg_temp.uid('student_2'),
+   'live_call', 'revision', 'full_surah', 'الفاتحة', 'evaluated', 'none',
+   ((now() AT TIME ZONE 'Africa/Cairo')::date - 2)::timestamp AT TIME ZONE 'Africa/Cairo' + interval '10 hours',
+   now() - interval '2 days'),
+  (gen_random_uuid(), pg_temp.uid('link_2'), pg_temp.uid('teacher_a'), pg_temp.uid('student_2'),
+   'live_call', 'revision', 'full_surah', 'الفاتحة', 'evaluated', 'none',
+   ((now() AT TIME ZONE 'Africa/Cairo')::date - 1)::timestamp AT TIME ZONE 'Africa/Cairo' + interval '10 hours',
+   now() - interval '1 day');
+
+UPDATE ops_heartbeat SET cached_storage_bytes = 0 WHERE id = 1;
+SELECT pg_temp.keep('s2_upload', gen_random_uuid()::text);
+SET LOCAL ROLE service_role;
+SELECT pg_temp.keep(
+  's2_path',
+  internal_prepare_upload(
+    pg_temp.uid('student_2'),
+    pg_temp.uid('s2_upload'),
+    64,
+    30,
+    jsonb_build_object(
+      'link_id', pg_temp.uid('link_2'),
+      'teacher_id', pg_temp.uid('teacher_a'),
+      'recitation_type', 'revision',
+      'selection_mode', 'full_surah',
+      'selection_meta', jsonb_build_object('portion_label_ar', 'سورة الفاتحة'),
+      'segments', jsonb_build_array(
+        jsonb_build_object('surah_id', 1, 'from_ayah', 1, 'to_ayah', 7, 'is_full_surah', true)
+      )
+    )
+  )->>'storage_path'
+);
+RESET ROLE;
+INSERT INTO storage.objects (bucket_id, name, metadata, version)
+VALUES ('recitations', pg_temp.val('s2_path'), '{"size":64}', 'v1');
+
+SET LOCAL ROLE service_role;
+SELECT ok(
+  (internal_finalize_submission(
+    pg_temp.uid('student_2'),
+    pg_temp.uid('s2_upload'),
+    64,
+    'v1'
+  )->>'submission_id') IS NOT NULL,
+  'internal_finalize_submission finalizes audio submission and triggers streak sync'
+);
+
+RESET ROLE;
+SELECT is(
+  (SELECT count(*) FROM public.student_badges
+   WHERE link_id = pg_temp.uid('link_2') AND badge_code = 'streak_3' AND awarded_by IS NULL),
+  1::bigint,
+  'streak_3 badge unlocked automatically via internal_finalize_submission'
+);
+SELECT is(
+  (SELECT count(*) FROM public.notifications
+   WHERE recipient_id = pg_temp.uid('student_2') AND type = 'badge_earned' AND entity_type = 'badge'),
+  1::bigint,
+  'badge_earned notification enqueued via internal_finalize_submission'
 );
 
 SELECT * FROM finish();
