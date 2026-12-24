@@ -7,12 +7,8 @@ import 'package:quran_mobile/core/widgets/mode_switcher_bar.dart';
 import 'package:quran_mobile/features/online/auth/providers/online_auth_provider.dart';
 import 'package:quran_mobile/features/online/notifications/screens/notifications_screen.dart';
 
-/// Item 3.7 (nav restructure) — the "المزيد" tab: everything that doesn't
-/// get one of the 4 primary tabs (اليوم/الحلقات/الطلاب/التقارير). None of
-/// these screens are new here — they already existed with their own
-/// routes; this just gives them a shared, always-reachable home in the
-/// nav instead of only being linked from wherever a Dashboard quick-link
-/// happened to point.
+/// The "المزيد" tab — streamlined to current online features and settings
+/// (legacy offline modules removed).
 class MoreScreen extends StatelessWidget {
   const MoreScreen({super.key});
 
@@ -30,19 +26,11 @@ class MoreScreen extends StatelessWidget {
             Text('المزيد', style: Theme.of(context).textTheme.headlineSmall),
             const SizedBox(height: 16),
             if (hasScope) const _OnlineMoreSection(),
-            _MoreRow(icon: AppIcons.people, label: 'الحلقات', onTap: () => context.goNamed('groupsList')),
-            const SizedBox(height: 8),
-            _MoreRow(icon: AppIcons.calendarCheck, label: 'الجلسات', onTap: () => context.goNamed('sessionsList')),
-            const SizedBox(height: 8),
-            _MoreRow(icon: AppIcons.clock, label: 'الجداول', onTap: () => context.goNamed('schedulesList')),
-            const SizedBox(height: 8),
-            _MoreRow(icon: AppIcons.flag, label: 'الأهداف', onTap: () => context.goNamed('goalsList')),
-            const SizedBox(height: 8),
-            _MoreRow(icon: AppIcons.calendar, label: 'التقويم الأسبوعي', onTap: () => context.goNamed('weeklyCalendar')),
-            const SizedBox(height: 8),
-            _MoreRow(icon: AppIcons.checkCircle, label: 'قائمة المراجعة', onTap: () => context.goNamed('reviewQueue')),
-            const SizedBox(height: 8),
-            _MoreRow(icon: AppIcons.settings, label: 'الإعدادات', onTap: () => context.goNamed('settings')),
+            _MoreRow(
+              icon: AppIcons.settings,
+              label: 'الإعدادات',
+              onTap: () => context.goNamed('settings'),
+            ),
           ],
         ),
       ),
@@ -79,6 +67,18 @@ class _OnlineMoreSection extends ConsumerWidget {
             icon: AppIcons.calendarCheck,
             label: 'مهام التسميع الأونلاين',
             onTap: () => context.push('/online/teacher/assignments'),
+          ),
+          const SizedBox(height: 8),
+          _MoreRow(
+            icon: AppIcons.phone,
+            label: 'تقييم مكالمة مباشرة',
+            onTap: () => context.push('/online/teacher/live-evaluate'),
+          ),
+          const SizedBox(height: 8),
+          _MoreRow(
+            icon: AppIcons.chart,
+            label: 'لوحة ترتيب الحلقة',
+            onTap: () => context.push('/online/leaderboard'),
           ),
           const SizedBox(height: 8),
         ],
