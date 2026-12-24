@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../domain/entities/online/leaderboard_entry.dart';
+import '../../badges/widgets/badge_visuals.dart';
 import '../providers/leaderboard_provider.dart';
 
 class LeaderboardScreen extends ConsumerWidget {
@@ -410,6 +411,10 @@ class _LeaderboardRowCard extends StatelessWidget {
                         ),
                       ),
                     ),
+                    if (entry.isFounder) ...[
+                      const SizedBox(width: 6),
+                      const FounderCrownPill(compact: true),
+                    ],
                     if (entry.isMe) ...[
                       const SizedBox(width: 6),
                       Container(
@@ -462,6 +467,11 @@ class _LeaderboardRowCard extends StatelessWidget {
                       icon: Icons.assignment_turned_in_outlined,
                       iconColor: const Color(0xFF0F766E),
                       label: '${entry.totalEvaluatedCount} تقييم',
+                    ),
+                    _MetricChip(
+                      icon: Icons.military_tech_rounded,
+                      iconColor: const Color(0xFF7C3AED),
+                      label: '${entry.badgeCount} شارة',
                     ),
                   ],
                 ),

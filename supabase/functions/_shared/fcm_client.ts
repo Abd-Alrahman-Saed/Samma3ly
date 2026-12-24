@@ -16,6 +16,7 @@ const titles: Record<string, string> = {
   pending_review_reminder: "لديك تسميعات بانتظار التقييم",
   audio_expiry_warning: "تنبيه: اقترب انتهاء صلاحية تسجيل صوتي",
   storage_quota_warning: "تنبيه سعة التخزين السحابي (75%+)",
+  badge_earned: "مبارك! حصلت على شارة جديدة",
 };
 
 type Transport = (url: string, options: RequestInit) => Promise<Response>;
@@ -151,7 +152,7 @@ export async function dispatch(
     const { type, entity_type, entity_id } = event;
     if (
       typeof type !== "string" || !Object.hasOwn(titles, type) ||
-      !["link", "assignment", "submission", "evaluation", "system", null]
+      !["link", "assignment", "submission", "evaluation", "system", "badge", null]
         .includes(entity_type)
     ) throw new Error("event");
     const notification = {

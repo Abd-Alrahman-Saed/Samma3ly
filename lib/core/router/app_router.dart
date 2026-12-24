@@ -7,6 +7,7 @@ import 'package:quran_mobile/features/online/assignments/screens/student_assignm
 import 'package:quran_mobile/features/online/assignments/screens/teacher_assignments_screen.dart';
 import 'package:quran_mobile/features/online/auth/screens/online_onboarding_screen.dart';
 import 'package:quran_mobile/features/online/auth/screens/student_shell_screens.dart';
+import 'package:quran_mobile/features/online/badges/screens/student_portfolio_screen.dart';
 import 'package:quran_mobile/features/online/evaluation/screens/teacher_evaluation_screen.dart';
 import 'package:quran_mobile/features/online/evaluation/screens/teacher_live_evaluation_screen.dart';
 import 'package:quran_mobile/features/online/leaderboard/screens/leaderboard_screen.dart';
@@ -166,6 +167,11 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         path: '/online/leaderboard',
         name: 'onlineLeaderboard',
         builder: (_, __) => const LeaderboardScreen(),
+      ),
+      GoRoute(
+        path: '/student/portfolio',
+        name: 'studentPortfolio',
+        builder: (_, __) => const StudentPortfolioScreen(),
       ),
       GoRoute(
         path: '/online/operator-health',

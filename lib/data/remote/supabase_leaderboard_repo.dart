@@ -102,11 +102,13 @@ class SupabaseLeaderboardRepo implements LeaderboardRepository {
       studentId: map['student_id'] as String?,
       displayName: (map['display_name'] as String?) ?? 'طالب',
       isMe: (map['is_me'] as bool?) ?? false,
+      isFounder: (map['is_founder'] as bool?) ?? false,
       streakDays: (map['streak_days'] as num?)?.toInt() ?? 0,
       longestStreakDays: (map['longest_streak_days'] as num?)?.toInt() ?? 0,
       overallScore: rawScore == null ? null : (rawScore as num).toDouble(),
       memorizedJuzCount: (map['memorized_juz_count'] as num?)?.toInt() ?? 0,
       totalEvaluatedCount: (map['total_evaluated_count'] as num?)?.toInt() ?? 0,
+      badgeCount: (map['badge_count'] as num?)?.toInt() ?? 0,
     );
   }
 }

@@ -155,6 +155,42 @@ class RelationshipApprovalService {
 
     return approved;
   }
+
+  /// Ensures a 1-to-1 local Drift student mirror exists for an active online
+  /// [link] (e.g., when the teacher signs in on a fresh device), so local
+  /// features like memorization quarters, goals, schedules, and sessions work
+  /// seamlessly when opening `StudentDetailsScreen`.
+  Future<Student> ensureLocalStudentForLink(TeacherStudentLink link) async {
+    final studentDao = ref.read(studentDaoProvider);
+    final existing = await studentDao.findByCloudStudentId(link.studentId);
+    if (existing != null) {
+      if (existing.cloudLinkId != link.id) {
+        await studentDao.linkCloudStudent(
+          localStudentId: existing.id,
+          cloudStudentId: link.studentId,
+          cloudLinkId: link.id,
+        );
+      }
+      return existing;
+    }
+
+    final displayName = (link.studentDisplayName ?? '').trim();
+    final localId = await studentDao.insert(
+      StudentsCompanion.insert(
+        fullName: displayName.isNotEmpty ? displayName : 'طالب أونلاين',
+        age: 0,
+        phone: '',
+        address: '',
+      ),
+    );
+    await studentDao.linkCloudStudent(
+      localStudentId: localId,
+      cloudStudentId: link.studentId,
+      cloudLinkId: link.id,
+    );
+    final created = await studentDao.getById(localId);
+    return created!;
+  }
 }
 
 final relationshipApprovalServiceProvider =

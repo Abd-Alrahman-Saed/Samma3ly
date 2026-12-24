@@ -28,6 +28,8 @@ enum NotificationEventType {
   audioExpiryWarning,
   @JsonValue('storage_quota_warning')
   storageQuotaWarning,
+  @JsonValue('badge_earned')
+  badgeEarned,
 }
 
 @freezed

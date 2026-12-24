@@ -9,6 +9,7 @@ import 'data/remote/fcm_push_adapter.dart';
 import 'data/remote/google_oauth_adapter.dart';
 import 'data/remote/resumable_audio_uploader.dart';
 import 'data/remote/supabase_assignment_repo.dart';
+import 'data/remote/supabase_badges_repo.dart';
 import 'data/remote/supabase_cloud_auth_repo.dart';
 import 'data/remote/supabase_evaluation_repo.dart';
 import 'data/remote/supabase_leaderboard_repo.dart';
@@ -18,6 +19,7 @@ import 'data/remote/supabase_relationship_repo.dart';
 import 'data/remote/supabase_submission_repo.dart';
 import 'data/repositories/online/local_recitation_draft_repo.dart';
 import 'domain/repositories/online/assignment_repository.dart';
+import 'domain/repositories/online/badges_repository.dart';
 import 'domain/repositories/online/audio_cache_repository.dart';
 import 'domain/repositories/online/audio_player_gateway.dart';
 import 'domain/repositories/online/audio_recorder_gateway.dart';
@@ -129,6 +131,10 @@ final evaluationRepositoryProvider = Provider<EvaluationRepository>(
 
 final leaderboardRepositoryProvider = Provider<LeaderboardRepository>(
   (ref) => SupabaseLeaderboardRepo(),
+);
+
+final badgesRepositoryProvider = Provider<BadgesRepository>(
+  (ref) => SupabaseBadgesRepo(),
 );
 
 final memorizedJuzSyncServiceProvider = Provider<MemorizedJuzSyncService>(

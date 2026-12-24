@@ -14,6 +14,7 @@ _OnlineProfile _$OnlineProfileFromJson(Map<String, dynamic> json) =>
       isTeacher: json['isTeacher'] as bool? ?? false,
       isStudent: json['isStudent'] as bool? ?? false,
       isOperator: json['isOperator'] as bool? ?? false,
+      isFounder: json['isFounder'] as bool? ?? false,
       isMinorSelfDeclared: json['isMinorSelfDeclared'] as bool? ?? false,
       guardianConsentConfirmedAt: json['guardianConsentConfirmedAt'] == null
           ? null
@@ -34,6 +35,7 @@ Map<String, dynamic> _$OnlineProfileToJson(_OnlineProfile instance) =>
       'isTeacher': instance.isTeacher,
       'isStudent': instance.isStudent,
       'isOperator': instance.isOperator,
+      'isFounder': instance.isFounder,
       'isMinorSelfDeclared': instance.isMinorSelfDeclared,
       'guardianConsentConfirmedAt':
           instance.guardianConsentConfirmedAt?.toIso8601String(),

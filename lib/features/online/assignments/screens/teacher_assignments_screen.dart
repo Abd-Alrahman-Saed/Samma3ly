@@ -70,12 +70,17 @@ class TeacherAssignmentsScreen extends ConsumerWidget {
                 if (existing == null)
                   DropdownButtonFormField<String>(
                     initialValue: selectedStudentId,
+                    isExpanded: true,
                     decoration: const InputDecoration(labelText: 'الطالب'),
                     items: [
                       for (final l in relState.activeLinks)
                         DropdownMenuItem(
                           value: l.studentId,
-                          child: Text(l.studentDisplayName ?? 'طالب'),
+                          child: Text(
+                            l.studentDisplayName ?? 'طالب',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                     ],
                     onChanged: (v) {
@@ -166,6 +171,8 @@ class TeacherAssignmentsScreen extends ConsumerWidget {
                   child: ListTile(
                     title: Text(
                       '${item.studentDisplayName ?? "طالب"} — ${item.portion.portionLabelAr}',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                     subtitle: Text(

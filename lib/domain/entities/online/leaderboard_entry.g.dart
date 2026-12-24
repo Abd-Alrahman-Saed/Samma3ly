@@ -12,11 +12,13 @@ _LeaderboardEntry _$LeaderboardEntryFromJson(Map<String, dynamic> json) =>
       studentId: json['studentId'] as String?,
       displayName: json['displayName'] as String,
       isMe: json['isMe'] as bool? ?? false,
+      isFounder: json['isFounder'] as bool? ?? false,
       streakDays: (json['streakDays'] as num?)?.toInt() ?? 0,
       longestStreakDays: (json['longestStreakDays'] as num?)?.toInt() ?? 0,
       overallScore: (json['overallScore'] as num?)?.toDouble(),
       memorizedJuzCount: (json['memorizedJuzCount'] as num?)?.toInt() ?? 0,
       totalEvaluatedCount: (json['totalEvaluatedCount'] as num?)?.toInt() ?? 0,
+      badgeCount: (json['badgeCount'] as num?)?.toInt() ?? 0,
     );
 
 Map<String, dynamic> _$LeaderboardEntryToJson(_LeaderboardEntry instance) =>
@@ -25,11 +27,13 @@ Map<String, dynamic> _$LeaderboardEntryToJson(_LeaderboardEntry instance) =>
       'studentId': instance.studentId,
       'displayName': instance.displayName,
       'isMe': instance.isMe,
+      'isFounder': instance.isFounder,
       'streakDays': instance.streakDays,
       'longestStreakDays': instance.longestStreakDays,
       'overallScore': instance.overallScore,
       'memorizedJuzCount': instance.memorizedJuzCount,
       'totalEvaluatedCount': instance.totalEvaluatedCount,
+      'badgeCount': instance.badgeCount,
     };
 
 _TeacherLeaderboard _$TeacherLeaderboardFromJson(Map<String, dynamic> json) =>

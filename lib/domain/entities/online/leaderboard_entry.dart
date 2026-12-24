@@ -10,11 +10,13 @@ abstract class LeaderboardEntry with _$LeaderboardEntry {
     String? studentId,
     required String displayName,
     @Default(false) bool isMe,
+    @Default(false) bool isFounder,
     @Default(0) int streakDays,
     @Default(0) int longestStreakDays,
     double? overallScore,
     @Default(0) int memorizedJuzCount,
     @Default(0) int totalEvaluatedCount,
+    @Default(0) int badgeCount,
   }) = _LeaderboardEntry;
 
   factory LeaderboardEntry.fromJson(Map<String, dynamic> json) =>

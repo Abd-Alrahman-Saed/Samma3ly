@@ -13,11 +13,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
-    expect(find.text('الجلسات'), findsOneWidget);
-    expect(find.text('الجداول'), findsOneWidget);
-    expect(find.text('الأهداف'), findsOneWidget);
-    expect(find.text('التقويم الأسبوعي'), findsOneWidget);
-    expect(find.text('قائمة المراجعة'), findsOneWidget);
     expect(find.text('الإعدادات'), findsOneWidget);
+    expect(find.text('الحلقات'), findsNothing);
+    expect(find.text('الجلسات'), findsNothing);
+    expect(find.text('الجداول'), findsNothing);
+    expect(find.text('الأهداف'), findsNothing);
+    expect(find.text('التقويم الأسبوعي'), findsNothing);
+    expect(find.text('قائمة المراجعة'), findsNothing);
   });
 }

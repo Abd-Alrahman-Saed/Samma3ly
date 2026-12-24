@@ -35,6 +35,7 @@ void main() {
             overallScore: 9.5,
             memorizedJuzCount: 15,
             totalEvaluatedCount: 8,
+            badgeCount: 4,
           ),
           LeaderboardEntry(
             rank: 2,
@@ -45,6 +46,7 @@ void main() {
             overallScore: 9.0,
             memorizedJuzCount: 10,
             totalEvaluatedCount: 6,
+            badgeCount: 2,
           ),
           LeaderboardEntry(
             rank: 3,
@@ -77,6 +79,8 @@ void main() {
       expect(find.text('9.5 / 10'), findsOneWidget);
       expect(find.text('15 / 30 جزء'), findsOneWidget);
       expect(find.text('8 تقييم'), findsOneWidget);
+      expect(find.text('4 شارة'), findsOneWidget);
+      expect(find.text('2 شارة'), findsOneWidget);
       expect(find.text('4 يوم (أطول: 9)'), findsOneWidget);
 
       await tester.scrollUntilVisible(find.text('بدون تقييم'), 200);
