@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_snackbar.dart';
+import '../../../../core/widgets/home_quote_banner.dart';
 import '../../../../core/widgets/mode_switcher_bar.dart';
 import '../../../../core/widgets/student_shell.dart';
 import '../../../../domain/entities/online/quran_portion.dart';
@@ -87,6 +88,8 @@ class StudentHomePlaceholderScreen extends ConsumerWidget {
                   ),
                 ],
               ),
+              const SizedBox(height: 12),
+              const HomeQuoteBanner.student(),
               const SizedBox(height: 12),
               const StudentConnectionCard(showTerminateAction: false),
               if (hasActiveTeacher) ...[

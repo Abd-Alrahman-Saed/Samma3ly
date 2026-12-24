@@ -7,6 +7,7 @@ import 'package:quran_mobile/core/utils/quran_utils.dart';
 import 'package:quran_mobile/core/widgets/app_logo_mark.dart';
 import 'package:quran_mobile/core/widgets/empty_state.dart';
 import 'package:quran_mobile/core/widgets/error_banner.dart';
+import 'package:quran_mobile/core/widgets/home_quote_banner.dart';
 import 'package:quran_mobile/core/widgets/kpi_card.dart';
 import 'package:quran_mobile/core/widgets/score_display.dart';
 import 'package:quran_mobile/core/widgets/session_card.dart';
@@ -29,8 +30,9 @@ class DashboardScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final dashboardAsync = ref.watch(dashboardProvider);
-    final teacherName = ref.watch(currentUserProvider)?.fullName ?? '';
     final onlineProfile = ref.watch(onlineProfileProvider);
+    final teacherName =
+        onlineProfile?.displayName ?? ref.watch(currentUserProvider)?.fullName ?? '';
     final isOnlineTeacher = onlineProfile?.isTeacher == true;
 
     return Scaffold(
@@ -64,6 +66,10 @@ class DashboardScreen extends ConsumerWidget {
                     teacherName: teacherName,
                     showNotifications: onlineProfile != null,
                     onOpenNotifications: () => context.push('/online/notifications'),
+                  ),
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(20, 12, 20, 4),
+                    child: HomeQuoteBanner.teacher(),
                   ),
                   if (isOnlineTeacher) const TeacherOnlineDashboardSection(),
                   const SizedBox(height: 16),
