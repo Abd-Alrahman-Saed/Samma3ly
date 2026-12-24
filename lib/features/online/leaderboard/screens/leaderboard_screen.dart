@@ -463,6 +463,11 @@ class _LeaderboardRowCard extends StatelessWidget {
                       iconColor: const Color(0xFF0F766E),
                       label: '${entry.totalEvaluatedCount} تقييم',
                     ),
+                    _MetricChip(
+                      icon: Icons.military_tech_rounded,
+                      iconColor: const Color(0xFF7C3AED),
+                      label: '${entry.badgeCount} شارة',
+                    ),
                   ],
                 ),
               ],
