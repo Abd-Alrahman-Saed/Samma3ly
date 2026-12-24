@@ -13,6 +13,7 @@ import 'package:quran_mobile/core/widgets/convert_to_session_button.dart';
 import 'package:quran_mobile/core/widgets/error_banner.dart';
 import 'package:quran_mobile/core/widgets/loading_overlay.dart';
 import 'package:quran_mobile/core/widgets/score_display.dart';
+import 'package:quran_mobile/data/remote/supabase_client_factory.dart';
 import 'package:quran_mobile/domain/entities/goal.dart';
 import 'package:quran_mobile/domain/entities/student.dart';
 import 'package:quran_mobile/domain/services/juz_quarter_progress_service.dart';
@@ -24,6 +25,26 @@ import 'package:quran_mobile/features/schedules/screens/schedule_form_sheet.dart
 import 'package:quran_mobile/features/sessions/providers/session_provider.dart';
 import 'package:quran_mobile/features/students/providers/student_provider.dart';
 import 'package:quran_mobile/providers.dart';
+
+final _cloudStudentPhoneProvider =
+    FutureProvider.autoDispose.family<String?, int>((ref, localStudentId) async {
+  final client = SupabaseClientFactory.clientOrNull;
+  if (client == null || client.auth.currentUser == null) return null;
+  try {
+    final localRow = await ref.read(studentDaoProvider).getById(localStudentId);
+    final cloudId = localRow?.cloudStudentId;
+    if (cloudId == null || cloudId.isEmpty) return null;
+    final row = await client
+        .from('profiles')
+        .select('phone')
+        .eq('id', cloudId)
+        .maybeSingle();
+    final phone = (row?['phone'] as String?)?.trim();
+    return (phone != null && phone.isNotEmpty) ? phone : null;
+  } catch (_) {
+    return null;
+  }
+});
 
 class StudentDetailsScreen extends ConsumerWidget {
   final int studentId;
@@ -45,6 +66,13 @@ class StudentDetailsScreen extends ConsumerWidget {
         final currentSurahName = student.currentSurahId != null
             ? (surahsAsync.valueOrNull ?? const []).where((s) => s.id == student.currentSurahId).firstOrNull?.name
             : null;
+        final cloudPhone =
+            ref.watch(_cloudStudentPhoneProvider(studentId)).valueOrNull;
+        final effectiveStudent = (student.phone.trim().isEmpty &&
+                cloudPhone != null &&
+                cloudPhone.isNotEmpty)
+            ? student.copyWith(phone: cloudPhone)
+            : student;
         return Scaffold(
           body: SafeArea(
             child: ListView(
@@ -57,7 +85,7 @@ class StudentDetailsScreen extends ConsumerWidget {
                       _RoundIconButton(icon: AppIcons.chevronRight, onTap: () => context.pop()),
                       const SizedBox(width: 10),
                       Expanded(
-                        child: Text(student.fullName, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleLarge),
+                        child: Text(effectiveStudent.fullName, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleLarge),
                       ),
                       const SizedBox(width: 10),
                       _RoundIconButton(icon: AppIcons.edit, onTap: () => context.goNamed('studentEdit', pathParameters: {'id': '$studentId'})),
@@ -69,10 +97,10 @@ class StudentDetailsScreen extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _ProfileCard(student: student, currentSurahName: currentSurahName),
-                      if ((student.phone).trim().isNotEmpty) ...[
+                      _ProfileCard(student: effectiveStudent, currentSurahName: currentSurahName),
+                      if ((effectiveStudent.phone).trim().isNotEmpty) ...[
                         const SizedBox(height: 12),
-                        _PhoneRow(student: student),
+                        _PhoneRow(student: effectiveStudent),
                       ],
                       const SizedBox(height: 12),
                       _QuranMemorizationCard(studentId: studentId),

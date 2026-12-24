@@ -201,6 +201,7 @@ class _SelectedStudentReport extends ConsumerWidget {
                     attendanceStatus: s.attendanceStatus,
                     finalScore: s.evaluation?.finalScore ?? 0,
                     recitationOutcome: s.recitationOutcome,
+                    isOnline: s.source == 'online_recitation',
                     revisions: [
                       for (final r in s.revisions) SessionRevisionCardInfo(info: r.label, finalScore: r.finalScore),
                     ],

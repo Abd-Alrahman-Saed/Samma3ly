@@ -19,8 +19,25 @@ class UserDao extends DatabaseAccessor<AppDatabase> with _$UserDaoMixin {
 
   Future<int> insert(UsersCompanion entry) => into(users).insert(entry);
 
-  Future<bool> updateEntry(UsersCompanion entry) => update(users).replace(entry);
+  Future<bool> updateEntry(UsersCompanion entry) async {
+    if (!entry.id.present) throw ArgumentError('Missing user ID');
+    final count = await (update(users)..where((t) => t.id.equals(entry.id.value)))
+        .write(entry.copyWith(id: const Value.absent()));
+    return count == 1;
+  }
 
   Future<int> countByRole(String role) =>
       (select(users)..where((t) => t.role.equals(role))).get().then((list) => list.length);
+
+  Future<void> setCloudUserId(int userId, String? cloudUserId) async {
+    await (update(users)..where((t) => t.id.equals(userId))).write(
+      UsersCompanion(cloudUserId: Value(cloudUserId)),
+    );
+  }
+
+  Future<void> clearCloudUserId(String cloudUserId) async {
+    await (update(users)..where((t) => t.cloudUserId.equals(cloudUserId))).write(
+      const UsersCompanion(cloudUserId: Value(null)),
+    );
+  }
 }

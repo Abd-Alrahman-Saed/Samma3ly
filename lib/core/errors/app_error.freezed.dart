@@ -90,6 +90,14 @@ extension AppErrorPatterns on AppError {
     TResult Function(DatabaseError value)? database,
     TResult Function(ValidationError value)? validation,
     TResult Function(UnknownError value)? unknown,
+    TResult Function(NetworkError value)? network,
+    TResult Function(AuthError value)? auth,
+    TResult Function(ForbiddenError value)? forbidden,
+    TResult Function(QuotaExceededError value)? quotaExceeded,
+    TResult Function(StorageCircuitBreakerError value)? storageCircuitBreaker,
+    TResult Function(AudioError value)? audio,
+    TResult Function(AudioExpiredError value)? audioExpired,
+    TResult Function(ConflictError value)? conflict,
     required TResult orElse(),
   }) {
     final _that = this;
@@ -100,6 +108,22 @@ extension AppErrorPatterns on AppError {
         return validation(_that);
       case UnknownError() when unknown != null:
         return unknown(_that);
+      case NetworkError() when network != null:
+        return network(_that);
+      case AuthError() when auth != null:
+        return auth(_that);
+      case ForbiddenError() when forbidden != null:
+        return forbidden(_that);
+      case QuotaExceededError() when quotaExceeded != null:
+        return quotaExceeded(_that);
+      case StorageCircuitBreakerError() when storageCircuitBreaker != null:
+        return storageCircuitBreaker(_that);
+      case AudioError() when audio != null:
+        return audio(_that);
+      case AudioExpiredError() when audioExpired != null:
+        return audioExpired(_that);
+      case ConflictError() when conflict != null:
+        return conflict(_that);
       case _:
         return orElse();
     }
@@ -123,6 +147,15 @@ extension AppErrorPatterns on AppError {
     required TResult Function(DatabaseError value) database,
     required TResult Function(ValidationError value) validation,
     required TResult Function(UnknownError value) unknown,
+    required TResult Function(NetworkError value) network,
+    required TResult Function(AuthError value) auth,
+    required TResult Function(ForbiddenError value) forbidden,
+    required TResult Function(QuotaExceededError value) quotaExceeded,
+    required TResult Function(StorageCircuitBreakerError value)
+        storageCircuitBreaker,
+    required TResult Function(AudioError value) audio,
+    required TResult Function(AudioExpiredError value) audioExpired,
+    required TResult Function(ConflictError value) conflict,
   }) {
     final _that = this;
     switch (_that) {
@@ -132,6 +165,22 @@ extension AppErrorPatterns on AppError {
         return validation(_that);
       case UnknownError():
         return unknown(_that);
+      case NetworkError():
+        return network(_that);
+      case AuthError():
+        return auth(_that);
+      case ForbiddenError():
+        return forbidden(_that);
+      case QuotaExceededError():
+        return quotaExceeded(_that);
+      case StorageCircuitBreakerError():
+        return storageCircuitBreaker(_that);
+      case AudioError():
+        return audio(_that);
+      case AudioExpiredError():
+        return audioExpired(_that);
+      case ConflictError():
+        return conflict(_that);
     }
   }
 
@@ -152,6 +201,14 @@ extension AppErrorPatterns on AppError {
     TResult? Function(DatabaseError value)? database,
     TResult? Function(ValidationError value)? validation,
     TResult? Function(UnknownError value)? unknown,
+    TResult? Function(NetworkError value)? network,
+    TResult? Function(AuthError value)? auth,
+    TResult? Function(ForbiddenError value)? forbidden,
+    TResult? Function(QuotaExceededError value)? quotaExceeded,
+    TResult? Function(StorageCircuitBreakerError value)? storageCircuitBreaker,
+    TResult? Function(AudioError value)? audio,
+    TResult? Function(AudioExpiredError value)? audioExpired,
+    TResult? Function(ConflictError value)? conflict,
   }) {
     final _that = this;
     switch (_that) {
@@ -161,6 +218,22 @@ extension AppErrorPatterns on AppError {
         return validation(_that);
       case UnknownError() when unknown != null:
         return unknown(_that);
+      case NetworkError() when network != null:
+        return network(_that);
+      case AuthError() when auth != null:
+        return auth(_that);
+      case ForbiddenError() when forbidden != null:
+        return forbidden(_that);
+      case QuotaExceededError() when quotaExceeded != null:
+        return quotaExceeded(_that);
+      case StorageCircuitBreakerError() when storageCircuitBreaker != null:
+        return storageCircuitBreaker(_that);
+      case AudioError() when audio != null:
+        return audio(_that);
+      case AudioExpiredError() when audioExpired != null:
+        return audioExpired(_that);
+      case ConflictError() when conflict != null:
+        return conflict(_that);
       case _:
         return null;
     }
@@ -184,6 +257,14 @@ extension AppErrorPatterns on AppError {
     TResult Function(String message, Map<String, String> fieldErrors)?
         validation,
     TResult Function(String message, Object? originalError)? unknown,
+    TResult Function(String message)? network,
+    TResult Function(String message)? auth,
+    TResult Function(String message)? forbidden,
+    TResult Function(String message)? quotaExceeded,
+    TResult Function(String message)? storageCircuitBreaker,
+    TResult Function(String message)? audio,
+    TResult Function(String message)? audioExpired,
+    TResult Function(String message)? conflict,
     required TResult orElse(),
   }) {
     final _that = this;
@@ -194,6 +275,22 @@ extension AppErrorPatterns on AppError {
         return validation(_that.message, _that.fieldErrors);
       case UnknownError() when unknown != null:
         return unknown(_that.message, _that.originalError);
+      case NetworkError() when network != null:
+        return network(_that.message);
+      case AuthError() when auth != null:
+        return auth(_that.message);
+      case ForbiddenError() when forbidden != null:
+        return forbidden(_that.message);
+      case QuotaExceededError() when quotaExceeded != null:
+        return quotaExceeded(_that.message);
+      case StorageCircuitBreakerError() when storageCircuitBreaker != null:
+        return storageCircuitBreaker(_that.message);
+      case AudioError() when audio != null:
+        return audio(_that.message);
+      case AudioExpiredError() when audioExpired != null:
+        return audioExpired(_that.message);
+      case ConflictError() when conflict != null:
+        return conflict(_that.message);
       case _:
         return orElse();
     }
@@ -218,6 +315,14 @@ extension AppErrorPatterns on AppError {
     required TResult Function(String message, Map<String, String> fieldErrors)
         validation,
     required TResult Function(String message, Object? originalError) unknown,
+    required TResult Function(String message) network,
+    required TResult Function(String message) auth,
+    required TResult Function(String message) forbidden,
+    required TResult Function(String message) quotaExceeded,
+    required TResult Function(String message) storageCircuitBreaker,
+    required TResult Function(String message) audio,
+    required TResult Function(String message) audioExpired,
+    required TResult Function(String message) conflict,
   }) {
     final _that = this;
     switch (_that) {
@@ -227,6 +332,22 @@ extension AppErrorPatterns on AppError {
         return validation(_that.message, _that.fieldErrors);
       case UnknownError():
         return unknown(_that.message, _that.originalError);
+      case NetworkError():
+        return network(_that.message);
+      case AuthError():
+        return auth(_that.message);
+      case ForbiddenError():
+        return forbidden(_that.message);
+      case QuotaExceededError():
+        return quotaExceeded(_that.message);
+      case StorageCircuitBreakerError():
+        return storageCircuitBreaker(_that.message);
+      case AudioError():
+        return audio(_that.message);
+      case AudioExpiredError():
+        return audioExpired(_that.message);
+      case ConflictError():
+        return conflict(_that.message);
     }
   }
 
@@ -248,6 +369,14 @@ extension AppErrorPatterns on AppError {
     TResult? Function(String message, Map<String, String> fieldErrors)?
         validation,
     TResult? Function(String message, Object? originalError)? unknown,
+    TResult? Function(String message)? network,
+    TResult? Function(String message)? auth,
+    TResult? Function(String message)? forbidden,
+    TResult? Function(String message)? quotaExceeded,
+    TResult? Function(String message)? storageCircuitBreaker,
+    TResult? Function(String message)? audio,
+    TResult? Function(String message)? audioExpired,
+    TResult? Function(String message)? conflict,
   }) {
     final _that = this;
     switch (_that) {
@@ -257,6 +386,22 @@ extension AppErrorPatterns on AppError {
         return validation(_that.message, _that.fieldErrors);
       case UnknownError() when unknown != null:
         return unknown(_that.message, _that.originalError);
+      case NetworkError() when network != null:
+        return network(_that.message);
+      case AuthError() when auth != null:
+        return auth(_that.message);
+      case ForbiddenError() when forbidden != null:
+        return forbidden(_that.message);
+      case QuotaExceededError() when quotaExceeded != null:
+        return quotaExceeded(_that.message);
+      case StorageCircuitBreakerError() when storageCircuitBreaker != null:
+        return storageCircuitBreaker(_that.message);
+      case AudioError() when audio != null:
+        return audio(_that.message);
+      case AudioExpiredError() when audioExpired != null:
+        return audioExpired(_that.message);
+      case ConflictError() when conflict != null:
+        return conflict(_that.message);
       case _:
         return null;
     }
@@ -494,6 +639,562 @@ class _$UnknownErrorCopyWithImpl<$Res> implements $UnknownErrorCopyWith<$Res> {
               as String,
       originalError:
           freezed == originalError ? _self.originalError : originalError,
+    ));
+  }
+}
+
+/// @nodoc
+
+class NetworkError implements AppError {
+  const NetworkError(
+      {this.message =
+          'تعذر الاتصال. تحقق من اتصالك بالإنترنت وحاول مرة أخرى.'});
+
+  @override
+  @JsonKey()
+  final String message;
+
+  /// Create a copy of AppError
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @pragma('vm:prefer-inline')
+  $NetworkErrorCopyWith<NetworkError> get copyWith =>
+      _$NetworkErrorCopyWithImpl<NetworkError>(this, _$identity);
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other.runtimeType == runtimeType &&
+            other is NetworkError &&
+            (identical(other.message, message) || other.message == message));
+  }
+
+  @override
+  int get hashCode => Object.hash(runtimeType, message);
+
+  @override
+  String toString() {
+    return 'AppError.network(message: $message)';
+  }
+}
+
+/// @nodoc
+abstract mixin class $NetworkErrorCopyWith<$Res>
+    implements $AppErrorCopyWith<$Res> {
+  factory $NetworkErrorCopyWith(
+          NetworkError value, $Res Function(NetworkError) _then) =
+      _$NetworkErrorCopyWithImpl;
+  @override
+  @useResult
+  $Res call({String message});
+}
+
+/// @nodoc
+class _$NetworkErrorCopyWithImpl<$Res> implements $NetworkErrorCopyWith<$Res> {
+  _$NetworkErrorCopyWithImpl(this._self, this._then);
+
+  final NetworkError _self;
+  final $Res Function(NetworkError) _then;
+
+  /// Create a copy of AppError
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @pragma('vm:prefer-inline')
+  $Res call({
+    Object? message = null,
+  }) {
+    return _then(NetworkError(
+      message: null == message
+          ? _self.message
+          : message // ignore: cast_nullable_to_non_nullable
+              as String,
+    ));
+  }
+}
+
+/// @nodoc
+
+class AuthError implements AppError {
+  const AuthError({this.message = 'سجّل الدخول مرة أخرى للمتابعة.'});
+
+  @override
+  @JsonKey()
+  final String message;
+
+  /// Create a copy of AppError
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @pragma('vm:prefer-inline')
+  $AuthErrorCopyWith<AuthError> get copyWith =>
+      _$AuthErrorCopyWithImpl<AuthError>(this, _$identity);
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other.runtimeType == runtimeType &&
+            other is AuthError &&
+            (identical(other.message, message) || other.message == message));
+  }
+
+  @override
+  int get hashCode => Object.hash(runtimeType, message);
+
+  @override
+  String toString() {
+    return 'AppError.auth(message: $message)';
+  }
+}
+
+/// @nodoc
+abstract mixin class $AuthErrorCopyWith<$Res>
+    implements $AppErrorCopyWith<$Res> {
+  factory $AuthErrorCopyWith(AuthError value, $Res Function(AuthError) _then) =
+      _$AuthErrorCopyWithImpl;
+  @override
+  @useResult
+  $Res call({String message});
+}
+
+/// @nodoc
+class _$AuthErrorCopyWithImpl<$Res> implements $AuthErrorCopyWith<$Res> {
+  _$AuthErrorCopyWithImpl(this._self, this._then);
+
+  final AuthError _self;
+  final $Res Function(AuthError) _then;
+
+  /// Create a copy of AppError
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @pragma('vm:prefer-inline')
+  $Res call({
+    Object? message = null,
+  }) {
+    return _then(AuthError(
+      message: null == message
+          ? _self.message
+          : message // ignore: cast_nullable_to_non_nullable
+              as String,
+    ));
+  }
+}
+
+/// @nodoc
+
+class ForbiddenError implements AppError {
+  const ForbiddenError({this.message = 'ليس لديك صلاحية لتنفيذ هذا الإجراء.'});
+
+  @override
+  @JsonKey()
+  final String message;
+
+  /// Create a copy of AppError
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @pragma('vm:prefer-inline')
+  $ForbiddenErrorCopyWith<ForbiddenError> get copyWith =>
+      _$ForbiddenErrorCopyWithImpl<ForbiddenError>(this, _$identity);
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other.runtimeType == runtimeType &&
+            other is ForbiddenError &&
+            (identical(other.message, message) || other.message == message));
+  }
+
+  @override
+  int get hashCode => Object.hash(runtimeType, message);
+
+  @override
+  String toString() {
+    return 'AppError.forbidden(message: $message)';
+  }
+}
+
+/// @nodoc
+abstract mixin class $ForbiddenErrorCopyWith<$Res>
+    implements $AppErrorCopyWith<$Res> {
+  factory $ForbiddenErrorCopyWith(
+          ForbiddenError value, $Res Function(ForbiddenError) _then) =
+      _$ForbiddenErrorCopyWithImpl;
+  @override
+  @useResult
+  $Res call({String message});
+}
+
+/// @nodoc
+class _$ForbiddenErrorCopyWithImpl<$Res>
+    implements $ForbiddenErrorCopyWith<$Res> {
+  _$ForbiddenErrorCopyWithImpl(this._self, this._then);
+
+  final ForbiddenError _self;
+  final $Res Function(ForbiddenError) _then;
+
+  /// Create a copy of AppError
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @pragma('vm:prefer-inline')
+  $Res call({
+    Object? message = null,
+  }) {
+    return _then(ForbiddenError(
+      message: null == message
+          ? _self.message
+          : message // ignore: cast_nullable_to_non_nullable
+              as String,
+    ));
+  }
+}
+
+/// @nodoc
+
+class QuotaExceededError implements AppError {
+  const QuotaExceededError(
+      {this.message = 'وصلت إلى الحد المسموح به. حاول لاحقًا.'});
+
+  @override
+  @JsonKey()
+  final String message;
+
+  /// Create a copy of AppError
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @pragma('vm:prefer-inline')
+  $QuotaExceededErrorCopyWith<QuotaExceededError> get copyWith =>
+      _$QuotaExceededErrorCopyWithImpl<QuotaExceededError>(this, _$identity);
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other.runtimeType == runtimeType &&
+            other is QuotaExceededError &&
+            (identical(other.message, message) || other.message == message));
+  }
+
+  @override
+  int get hashCode => Object.hash(runtimeType, message);
+
+  @override
+  String toString() {
+    return 'AppError.quotaExceeded(message: $message)';
+  }
+}
+
+/// @nodoc
+abstract mixin class $QuotaExceededErrorCopyWith<$Res>
+    implements $AppErrorCopyWith<$Res> {
+  factory $QuotaExceededErrorCopyWith(
+          QuotaExceededError value, $Res Function(QuotaExceededError) _then) =
+      _$QuotaExceededErrorCopyWithImpl;
+  @override
+  @useResult
+  $Res call({String message});
+}
+
+/// @nodoc
+class _$QuotaExceededErrorCopyWithImpl<$Res>
+    implements $QuotaExceededErrorCopyWith<$Res> {
+  _$QuotaExceededErrorCopyWithImpl(this._self, this._then);
+
+  final QuotaExceededError _self;
+  final $Res Function(QuotaExceededError) _then;
+
+  /// Create a copy of AppError
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @pragma('vm:prefer-inline')
+  $Res call({
+    Object? message = null,
+  }) {
+    return _then(QuotaExceededError(
+      message: null == message
+          ? _self.message
+          : message // ignore: cast_nullable_to_non_nullable
+              as String,
+    ));
+  }
+}
+
+/// @nodoc
+
+class StorageCircuitBreakerError implements AppError {
+  const StorageCircuitBreakerError(
+      {this.message = 'رفع التسجيلات متوقف مؤقتًا. حاول لاحقًا.'});
+
+  @override
+  @JsonKey()
+  final String message;
+
+  /// Create a copy of AppError
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @pragma('vm:prefer-inline')
+  $StorageCircuitBreakerErrorCopyWith<StorageCircuitBreakerError>
+      get copyWith =>
+          _$StorageCircuitBreakerErrorCopyWithImpl<StorageCircuitBreakerError>(
+              this, _$identity);
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other.runtimeType == runtimeType &&
+            other is StorageCircuitBreakerError &&
+            (identical(other.message, message) || other.message == message));
+  }
+
+  @override
+  int get hashCode => Object.hash(runtimeType, message);
+
+  @override
+  String toString() {
+    return 'AppError.storageCircuitBreaker(message: $message)';
+  }
+}
+
+/// @nodoc
+abstract mixin class $StorageCircuitBreakerErrorCopyWith<$Res>
+    implements $AppErrorCopyWith<$Res> {
+  factory $StorageCircuitBreakerErrorCopyWith(StorageCircuitBreakerError value,
+          $Res Function(StorageCircuitBreakerError) _then) =
+      _$StorageCircuitBreakerErrorCopyWithImpl;
+  @override
+  @useResult
+  $Res call({String message});
+}
+
+/// @nodoc
+class _$StorageCircuitBreakerErrorCopyWithImpl<$Res>
+    implements $StorageCircuitBreakerErrorCopyWith<$Res> {
+  _$StorageCircuitBreakerErrorCopyWithImpl(this._self, this._then);
+
+  final StorageCircuitBreakerError _self;
+  final $Res Function(StorageCircuitBreakerError) _then;
+
+  /// Create a copy of AppError
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @pragma('vm:prefer-inline')
+  $Res call({
+    Object? message = null,
+  }) {
+    return _then(StorageCircuitBreakerError(
+      message: null == message
+          ? _self.message
+          : message // ignore: cast_nullable_to_non_nullable
+              as String,
+    ));
+  }
+}
+
+/// @nodoc
+
+class AudioError implements AppError {
+  const AudioError(
+      {this.message = 'تعذر التعامل مع التسجيل الصوتي. حاول مرة أخرى.'});
+
+  @override
+  @JsonKey()
+  final String message;
+
+  /// Create a copy of AppError
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @pragma('vm:prefer-inline')
+  $AudioErrorCopyWith<AudioError> get copyWith =>
+      _$AudioErrorCopyWithImpl<AudioError>(this, _$identity);
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other.runtimeType == runtimeType &&
+            other is AudioError &&
+            (identical(other.message, message) || other.message == message));
+  }
+
+  @override
+  int get hashCode => Object.hash(runtimeType, message);
+
+  @override
+  String toString() {
+    return 'AppError.audio(message: $message)';
+  }
+}
+
+/// @nodoc
+abstract mixin class $AudioErrorCopyWith<$Res>
+    implements $AppErrorCopyWith<$Res> {
+  factory $AudioErrorCopyWith(
+          AudioError value, $Res Function(AudioError) _then) =
+      _$AudioErrorCopyWithImpl;
+  @override
+  @useResult
+  $Res call({String message});
+}
+
+/// @nodoc
+class _$AudioErrorCopyWithImpl<$Res> implements $AudioErrorCopyWith<$Res> {
+  _$AudioErrorCopyWithImpl(this._self, this._then);
+
+  final AudioError _self;
+  final $Res Function(AudioError) _then;
+
+  /// Create a copy of AppError
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @pragma('vm:prefer-inline')
+  $Res call({
+    Object? message = null,
+  }) {
+    return _then(AudioError(
+      message: null == message
+          ? _self.message
+          : message // ignore: cast_nullable_to_non_nullable
+              as String,
+    ));
+  }
+}
+
+/// @nodoc
+
+class AudioExpiredError implements AppError {
+  const AudioExpiredError({this.message = 'انتهت مدة الاحتفاظ بهذا التسجيل.'});
+
+  @override
+  @JsonKey()
+  final String message;
+
+  /// Create a copy of AppError
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @pragma('vm:prefer-inline')
+  $AudioExpiredErrorCopyWith<AudioExpiredError> get copyWith =>
+      _$AudioExpiredErrorCopyWithImpl<AudioExpiredError>(this, _$identity);
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other.runtimeType == runtimeType &&
+            other is AudioExpiredError &&
+            (identical(other.message, message) || other.message == message));
+  }
+
+  @override
+  int get hashCode => Object.hash(runtimeType, message);
+
+  @override
+  String toString() {
+    return 'AppError.audioExpired(message: $message)';
+  }
+}
+
+/// @nodoc
+abstract mixin class $AudioExpiredErrorCopyWith<$Res>
+    implements $AppErrorCopyWith<$Res> {
+  factory $AudioExpiredErrorCopyWith(
+          AudioExpiredError value, $Res Function(AudioExpiredError) _then) =
+      _$AudioExpiredErrorCopyWithImpl;
+  @override
+  @useResult
+  $Res call({String message});
+}
+
+/// @nodoc
+class _$AudioExpiredErrorCopyWithImpl<$Res>
+    implements $AudioExpiredErrorCopyWith<$Res> {
+  _$AudioExpiredErrorCopyWithImpl(this._self, this._then);
+
+  final AudioExpiredError _self;
+  final $Res Function(AudioExpiredError) _then;
+
+  /// Create a copy of AppError
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @pragma('vm:prefer-inline')
+  $Res call({
+    Object? message = null,
+  }) {
+    return _then(AudioExpiredError(
+      message: null == message
+          ? _self.message
+          : message // ignore: cast_nullable_to_non_nullable
+              as String,
+    ));
+  }
+}
+
+/// @nodoc
+
+class ConflictError implements AppError {
+  const ConflictError(
+      {this.message = 'تغيرت البيانات. حدّث الصفحة وحاول مرة أخرى.'});
+
+  @override
+  @JsonKey()
+  final String message;
+
+  /// Create a copy of AppError
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @pragma('vm:prefer-inline')
+  $ConflictErrorCopyWith<ConflictError> get copyWith =>
+      _$ConflictErrorCopyWithImpl<ConflictError>(this, _$identity);
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other.runtimeType == runtimeType &&
+            other is ConflictError &&
+            (identical(other.message, message) || other.message == message));
+  }
+
+  @override
+  int get hashCode => Object.hash(runtimeType, message);
+
+  @override
+  String toString() {
+    return 'AppError.conflict(message: $message)';
+  }
+}
+
+/// @nodoc
+abstract mixin class $ConflictErrorCopyWith<$Res>
+    implements $AppErrorCopyWith<$Res> {
+  factory $ConflictErrorCopyWith(
+          ConflictError value, $Res Function(ConflictError) _then) =
+      _$ConflictErrorCopyWithImpl;
+  @override
+  @useResult
+  $Res call({String message});
+}
+
+/// @nodoc
+class _$ConflictErrorCopyWithImpl<$Res>
+    implements $ConflictErrorCopyWith<$Res> {
+  _$ConflictErrorCopyWithImpl(this._self, this._then);
+
+  final ConflictError _self;
+  final $Res Function(ConflictError) _then;
+
+  /// Create a copy of AppError
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @pragma('vm:prefer-inline')
+  $Res call({
+    Object? message = null,
+  }) {
+    return _then(ConflictError(
+      message: null == message
+          ? _self.message
+          : message // ignore: cast_nullable_to_non_nullable
+              as String,
     ));
   }
 }

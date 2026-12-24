@@ -2,6 +2,8 @@ import 'package:drift/drift.dart';
 import 'students_table.dart';
 import 'groups_table.dart';
 
+@TableIndex.sql('CREATE UNIQUE INDEX uq_sessions_online_submission_id '
+    'ON sessions (online_submission_id) WHERE online_submission_id IS NOT NULL')
 class Sessions extends Table {
   IntColumn get id => integer().autoIncrement()();
 
@@ -28,6 +30,9 @@ class Sessions extends Table {
   // جماعية تحتاج حالة حضور مستقلة لكل طالب، فلم يعد عموداً واحداً هنا يكفي.
   TextColumn? get notes => text().nullable()();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+
+  TextColumn get onlineSubmissionId => text().nullable()();
+  TextColumn get source => text().withDefault(const Constant('local'))();
 
   @override
   Set<Column> get primaryKey => {id};

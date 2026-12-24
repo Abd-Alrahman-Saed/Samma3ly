@@ -1,30 +1,43 @@
 # سمَّعلي (Samma3ly)
 
-تطبيق موبايل لمعلّم/معلّمة تحفيظ القرآن الكريم — لمتابعة الطلاب، تسجيل
-جلسات الحفظ والمراجعة الفردية والجماعية (الحلقات)، تقييم التسميع، تتبّع
-الحفظ بالجزء/الربع، الأهداف، التقارير، والتذكيرات — كل ده من الموبايل،
-بدون إنترنت (بيانات محلية بالكامل على الجهاز).
+منصّة موبايل مفتوحة المصدر لتحفيظ القرآن الكريم **للمعلّم والطالب** — تجمع بين
+**التسميع الصوتي الأونلاين غير المتزامن** (مهام تسميع، تسجيلات صوتية، تقييم
+وملاحظات زمنية، إشعارات فورية، وحسابات بجوجل) وبين **إدارة الحلقات والطلاب
+والتقارير محلياً** (تتبّع الحفظ بالجزء والربع، الأهداف، التقويم الأسبوعي،
+والنسخ الاحتياطي).
 
-Built with Flutter — offline-first, single-teacher Quran memorization
-tracker: students, individual & group (حلقات) recitation sessions with
-4-criteria evaluation, manual juz/quarter memorization progress, goals,
-weekly scheduling, notifications, reports, and local JSON backup/restore.
+Built with Flutter, Supabase, and Drift — an open-source Quran memorization
+platform supporting **Teacher & Student dual-role workflows**: asynchronous
+online audio recitation submissions with timestamped feedback, 4-mode Quran
+portion selection (surah/ayah, full surah, Mushaf pages, juz/quarters),
+auto-synced local teacher records, offline individual & group (حلقات)
+sessions, 4-criteria evaluation, goals, weekly calendar, reports, and local
+JSON backup/restore.
 
 ## تحميل التطبيق
 
-آخر إصدار APK متاح دايماً من [صفحة الإصدارات (Releases)](https://github.com/Abd-Alrahman-Saed/Samma3ly/releases/latest) — نزّل ملف `.apk` وثبّته مباشرة على جهاز أندرويد.
+آخر إصدارات APK متاحة دايماً من [صفحة الإصدارات (Releases)](https://github.com/Abd-Alrahman-Saed/Samma3ly/releases) — نزّل ملف `.apk` وثبّته مباشرة على جهاز أندرويد.
 
 ## المزايا
 
-- إدارة الطلاب والحلقات (المجموعات)، بمعلّم واحد لكل تطبيق (بلا تسجيل دخول معقّد).
-- جلسات فردية وجماعية، بحضور وتقييم بأربعة معايير (حفظ/تجويد/طلاقة/تشكيل) لكل من الحفظ الجديد والمراجعة.
-- قرار سريع بعد التسميع (اجتاز/يُعاد) يظهر في كل قوائم الجلسات — يعرف المعلّم فوراً أي جلسة تحتاج إعادة.
-- تتبّع الحفظ يدوياً بالجزء والربع، مع أهداف قابلة للمتابعة.
+### 1. التسميع الصوتي الأونلاين (للمعلّم والطالب)
+- **حساب سحابي بحساب جوجل (Google Sign-In)** مع دعم وضع **المعلّم** ووضع **الطالب** (وإمكانية التبديل بين الدورين Dual-Role) وملف شخصي قابل للتعديل (الاسم ورقم الهاتف).
+- **ربط آمن بين المعلّم والطالب** عبر كود دعوة (8 رموز) مع موافقة المعلّم وربط 1-إلى-1 بملف الطالب المحلي.
+- **مهام تسميع بـ 4 أنماط قرآنية:** سورة وآيات، سورة كاملة، صفحات المصحف (1–604)، أو جزء وأرباع (30 جزءاً × 8 أرباع) مع أسماء السور العربية الكاملة.
+- **مسجّل صوتي للطالب مع مسودات محلية:** معاينة التسجيل، إضافة ملاحظات للمعلّم، حفظ كمسودة وإعادة فتحها وتعديلها في أي وقت، ورفع صوتي قابل للاستئناف (Direct PUT / TUS).
+- **مساحة تقييم متكاملة للمعلّم:** تشغيل الصوت المخزَّن مؤقتاً (مع التحكم بالسرعة `0.75×`–`1.5×` و±5 ثوانٍ)، **ملاحظات زمنية** مرتبطة بلحظة التلاوة مع إيقاف مؤقت تلقائي أثناء الكتابة، تقييم بالـ **Sliders من 0 إلى 10** لـ 4 معايير (الحفظ، التجويد، الطلاقة، الدقة)، قرار **اجتاز / يُعاد**، وعرض ملاحظات التسميع السابق تلقائياً عند الإعادة.
+- **عرض منظَّم لتفاصيل التقييم عند الطالب:** الدرجة النهائية والتقدير، 4 بطاقات مستقلّة بأشرطة تقدّم لكل معيار، الانتقال الزمني المباشر للملاحظات، وحفظ نسخة محلية من التلاوة.
+- **مزامنة تلقائية مع السجل المحلي للمعلّم:** كل تقييم أونلاين منشور يتزامن تلقائياً في سجل جلسات المعلّم وتقاريره مع شارة `أونلاين`.
+- **إشعارات وتحديثات لحظية (Realtime & Push)** مع سياسة حذف تلقائي للصوت لحماية الخصوصية وسعة التخزين.
+
+### 2. إدارة الحلقات والطلاب والتقارير (أوفلاين / محلي)
+- إدارة الطلاب والحلقات (المجموعات) وتسجيل جلسات حضورية (أوفلاين) فردية وجماعية.
+- تتبّع الحفظ بالجزء والربع مع أهداف قابلة للمتابعة.
 - جدول أسبوعي متكرر للحلقات، وتقويم أسبوعي موحَّد لكل الجلسات.
 - تذكيرات محلية قابلة للتخصيص لمواعيد المراجعة والحلقات.
-- تقارير عامة وتقرير مفصَّل لكل طالب، قابل للمشاركة.
-- نسخ احتياطي واستعادة (JSON) — كل البيانات على الجهاز، بلا خادم خارجي.
-- عربي بالكامل (RTL)، خط Cairo، تصميم مخصَّص (راجع `docs/DESIGN_SPEC.md`).
+- تقارير عامة وتقرير مفصَّل لكل طالب قابل للمشاركة.
+- نسخ احتياطي واستعادة محلية (JSON).
+- عربي بالكامل (RTL)، خط Cairo، وتصميم مخصَّص (راجع `docs/DESIGN_SPEC.md`).
 
 ## لقطات من التطبيق
 
@@ -43,7 +56,7 @@ weekly scheduling, notifications, reports, and local JSON backup/restore.
 </tr>
 <tr>
 <td align="center"><img src="Screenshots/%D8%B5%D9%81%D8%AD%D8%A9%20%D8%A7%D9%84%D8%B7%D8%A7%D9%84%D8%A8.jpeg" width="200"/><br/>صفحة الطالب</td>
-<td align="center"><img src="Screenshots/%D8%A7%D9%84%D9%85%D8%AD%D9%81%D9%88%D8%B8%20%D9%85%D9%86%20%D8%A7%D9%84%D9%82%D8%B1%D8%A7%D9%86.jpeg" width="200"/><br/>المحفوظ من القرآن</td>
+<td align="center"><img src="Screenshots/%D8%A7%D9%84%D9%85%D8%AD%D9%81%D9%88%D8%B8%20%D9%85%D9%86%20%D8%A7%D9%84%D9%82%D8%B1%D8%A2%D9%86.jpeg" width="200"/><br/>المحفوظ من القرآن</td>
 <td align="center"><img src="Screenshots/%D8%B4%D8%A7%D8%B4%D8%A9%20%D8%A7%D9%84%D9%87%D8%AF%D9%81.jpeg" width="200"/><br/>شاشة الهدف</td>
 <td align="center"><img src="Screenshots/%D8%A7%D9%84%D8%AA%D9%82%D9%88%D9%8A%D9%85%20%D8%A7%D9%84%D8%A7%D8%B3%D8%A8%D9%88%D8%B9%D9%8A.jpeg" width="200"/><br/>التقويم الأسبوعي</td>
 </tr>
@@ -57,48 +70,49 @@ weekly scheduling, notifications, reports, and local JSON backup/restore.
 
 ## التقنيات
 
-- [Flutter](https://flutter.dev) + [Riverpod](https://riverpod.dev) لإدارة الحالة.
-- [Drift](https://drift.simonbinder.eu) (SQLite) للتخزين المحلي، مع نظام ترقية schema صارم (راجع `docs/IMPLEMENTATION_PLAN.md`).
-- [go_router](https://pub.dev/packages/go_router) للتنقّل.
-- `flutter_local_notifications` للتذكيرات المحلية.
+- [Flutter](https://flutter.dev) + [Riverpod](https://riverpod.dev) لإدارة الحالة و[`go_router`](https://pub.dev/packages/go_router) للتنقّل.
+- [Supabase](https://supabase.com) (PostgreSQL مع Forced RLS، Auth عبر Google OAuth، Storage، Edge Functions بـ Deno، وRealtime).
+- [Drift](https://drift.simonbinder.eu) (SQLite) للتخزين المحلي، مع نظام ترقية schema صارم (`v1`–`v11`).
+- [Firebase Cloud Messaging (FCM)](https://firebase.google.com/docs/cloud-messaging) + `flutter_local_notifications` للإشعارات والتذكيرات.
+- `record` و`just_audio` لتسجيل وتشغيل التلاوات الصوتية (AAC-LC / M4A) مع LRU Cache محلي.
 
-## التشغيل محلياً
+## التشغيل والبناء محلياً
 
 ```bash
 flutter pub get
-dart run build_runner build --delete-conflicting-outputs
+dart run build_runner build
+# تشغيل محلي بدون إعدادات سحابية (وضع التطوير/الأوفلاين):
 flutter run
+
+# أو تشغيل / بناء نسخة الأونلاين باستخدام ملف .env.prod (راجع .env.example):
+flutter build apk --release --dart-define-from-file=.env.prod
 ```
 
 ## الاختبارات
 
 ```bash
-flutter test
+flutter analyze --no-pub
+flutter test --no-pub
 ```
 
-راجع `docs/IMPLEMENTATION_PLAN.md` لتفاصيل كل قرار تنفيذي ولماذا، و`docs/DESIGN_SPEC.md` لنظام التصميم الكامل (الألوان، الخطوط، الأيقونات).
+راجع `docs/IMPLEMENTATION_PLAN.md` و`docs/online-recitation/` لتفاصيل المعمارية والقرارات التنفيذية، و`docs/DESIGN_SPEC.md` لنظام التصميم الكامل.
 
 ## تحديثات مستقبلية (Roadmap)
 
 أفكار مطروحة للتطوير القادم — مرحِّبين بالمساهمة في أي منها:
 
-- تحديث نظام التسميع ليكون بالصفحات والأرباع، لا بالآيات فقط.
-- تحديث تلقائي للأجزاء المحفوظة بدل التسجيل اليدوي.
-- نظام مراجعة مخصَّص لكل طالب.
-- نسخة للطالب ونسخة لولي الأمر، بدل نسخة واحدة للمعلّم فقط.
-- نظام تسميع أونلاين: مكالمات مباشرة (live) مسجَّلة، وتسجيلات صوتية يرسلها الطالب ويقيّمها المعلّم.
-- تحديث نظام التقارير، مع متابعة دورية لأولياء الأمور واستفسارات.
-- إمكانية إضافة أكثر من معلّم، واختيار المعلّم من قِبل ولي الأمر أو الطالب.
-- نظام اختبارات للطالب.
-- مجالس شرح متون وفقه وعقيدة للطالب، مع اختبارات — بالتعاون مع منصّات متخصّصة في هذا المجال (مثل الفرقان)، بحيث يصبح التطبيق منصّة متكاملة لتنشئة الطالب على ديننا الحنيف.
-- وأفكار أخرى إن وجدت.
+- مزامنة الجلسات الحضورية (الأوفلاين) لتظهر تلقائياً في حساب الطالب الأونلاين.
+- نسخة مخصَّصة لولي الأمر مع متابعة دورية للتقارير والتقدّم.
+- نظام مراجعة ذكي مخصَّص لكل طالب.
+- تسميع مباشر (Live audio sessions) بجانب التسميع الصوتي غير المتزامن.
+- إمكانية ارتباط الطالب بأكثر من معلّم.
+- نظام اختبارات ومجالس شرح متون وفقه وعقيدة للطالب.
 
 ## المساهمة
 
 المشروع مفتوح المصدر ومرحِّب بالمساهمات — Issues وPull Requests مرحَّب
-بيهم. لو بتضيف تعديلاً على الـschema (Drift)، اتّبع انضباط الترقية
-الموثَّق في `docs/IMPLEMENTATION_PLAN.md` (نسخة جديدة لكل تعديل schema،
-مايتلغيش migration اتعمل قبل كده).
+بيهم. لو بتضيف تعديلاً على الـschema (Drift أو Supabase)، التزم بانضباط
+الترقية الموثَّق في `docs/IMPLEMENTATION_PLAN.md` و`supabase/migrations/`.
 
 ## الترخيص
 

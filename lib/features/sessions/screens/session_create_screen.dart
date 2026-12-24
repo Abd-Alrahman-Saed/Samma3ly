@@ -112,7 +112,7 @@ class _SessionCreateScreenState extends ConsumerState<SessionCreateScreen> {
         if (attendance != null) _attendanceStatus = attendance.attendanceStatus;
       }
 
-      final memorization = await dao.getMemorizationBySession(widget.sessionId!);
+      final memorization = (await dao.getMemorizationsBySession(widget.sessionId!)).firstOrNull;
       if (memorization != null) {
         _memSurahId = memorization.surahId;
         _memFromAyahController.text = '${memorization.fromAyah}';
@@ -231,22 +231,33 @@ class _SessionCreateScreenState extends ConsumerState<SessionCreateScreen> {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('الرجاء اختيار الطالب')));
       return;
     }
-    if (!_isPresent) {
-      _memSurahId = null;
-      _evalMem = 0;
-      _evalTajweed = 0;
-      _evalFluency = 0;
-      _evalTashkeel = 0;
-      for (final r in List.of(_revisions)) {
-        r.dispose();
-      }
-      _revisions.clear();
-    }
+    final attendanceStatus = _attendanceStatus;
+    final isPresent = _isPresent;
     setState(() => _isLoading = true);
     try {
       final sessionDao = ref.read(sessionDaoProvider);
+      if (!isPresent) {
+        if (_isEdit) {
+          // This editor can clear only the first range, leaving hidden segments behind.
+          final segments = await sessionDao.getMemorizationsBySession(widget.sessionId!);
+          if (!mounted || _attendanceStatus != attendanceStatus) return;
+          if (segments.length > 1) {
+            AppSnackbar.info(context, 'لا يمكن تغيير حالة الحضور من هنا لأن الجلسة تحتوي على أكثر من مقطع حفظ.');
+            return;
+          }
+        }
+        _memSurahId = null;
+        _evalMem = 0;
+        _evalTajweed = 0;
+        _evalFluency = 0;
+        _evalTashkeel = 0;
+        for (final r in List.of(_revisions)) {
+          r.dispose();
+        }
+        _revisions.clear();
+      }
       final timeStr = '${_selectedTime.hour.toString().padLeft(2, '0')}:${_selectedTime.minute.toString().padLeft(2, '0')}';
-      final hasEvaluation = _isPresent && (_evalMem > 0 || _evalTajweed > 0 || _evalFluency > 0 || _evalTashkeel > 0);
+      final hasEvaluation = isPresent && (_evalMem > 0 || _evalTajweed > 0 || _evalFluency > 0 || _evalTashkeel > 0);
 
       late final int sessionId;
       if (_isEdit) {
@@ -268,7 +279,7 @@ class _SessionCreateScreenState extends ConsumerState<SessionCreateScreen> {
       }
 
       if (_memSurahId != null) {
-        await sessionDao.upsertMemorization(SessionMemorizationsCompanion(
+        await sessionDao.saveFirstMemorization(sessionId, SessionMemorizationsCompanion(
           sessionId: Value(sessionId),
           surahId: Value(_memSurahId!),
           fromAyah: Value(int.parse(_memFromAyahController.text.trim().isEmpty ? '1' : _memFromAyahController.text.trim())),
@@ -276,7 +287,7 @@ class _SessionCreateScreenState extends ConsumerState<SessionCreateScreen> {
           isFullSurah: Value(_memIsFullSurah),
         ));
       } else if (_isEdit) {
-        await sessionDao.deleteMemorization(sessionId);
+        await sessionDao.saveFirstMemorization(sessionId, null);
       }
 
       // القسم ح.14: استبدال كل مراجعات الجلسة دفعة واحدة — يعمل بنفس
@@ -332,7 +343,7 @@ class _SessionCreateScreenState extends ConsumerState<SessionCreateScreen> {
       // تخزّن الحفظ/المراجعة/التقييم في جداولها المنفصلة كالمعتاد، لا في
       // أعمدة SessionAttendances المخصَّصة للحلقات — لكن العمود نفسه
       // (v7) مشترك، فلا داعي لمخطط جديد).
-      await sessionDao.upsertAttendance(sessionId, _studentId!, _attendanceStatus);
+      await sessionDao.upsertAttendance(sessionId, _studentId!, attendanceStatus);
       await sessionDao.upsertRecitation(SessionAttendancesCompanion(
         sessionId: Value(sessionId),
         studentId: Value(_studentId!),

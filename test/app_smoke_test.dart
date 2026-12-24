@@ -1,17 +1,22 @@
-// Replaces the default Flutter counter smoke test (which referenced a
-// counter this app has never had, and was already failing before Sprint 0).
-// This one actually exercises the app: boot QuranApp against an in-memory
-// database with zero users, and confirm the router lands on the initial
-// setup screen — the real first-run path.
+// Smoke test: boots QuranApp against an in-memory database with no signed-in
+// cloud account and verifies the router lands on the Google Sign-In screen
+// (/setup) with no offline guest bypass.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_mobile/app.dart';
+import 'package:quran_mobile/features/online/auth/data/cached_online_session_store.dart';
 import 'package:quran_mobile/providers.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'helpers/test_database.dart';
 
 void main() {
-  testWidgets('يقلع التطبيق ويوجّه لشاشة الإعداد الأولي عند عدم وجود مستخدمين', (tester) async {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    CachedOnlineSessionStore.clearPreloaded();
+  });
+
+  testWidgets('يقلع التطبيق ويوجّه لشاشة تسجيل الدخول بحساب جوجل بدون خيار دخول أوفلاين', (tester) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [appDatabaseProvider.overrideWithValue(openTestDatabase())],
@@ -21,5 +26,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('مرحباً بك'), findsOneWidget);
+    expect(find.text('تسجيل الدخول بحساب جوجل'), findsOneWidget);
+    expect(find.text('ابدأ'), findsNothing);
   });
 }

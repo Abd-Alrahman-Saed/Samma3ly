@@ -11,7 +11,9 @@ import 'package:quran_mobile/core/widgets/confirm_dialog.dart';
 import 'package:quran_mobile/core/utils/date_utils.dart';
 import 'package:quran_mobile/features/auth/providers/auth_provider.dart';
 import 'package:quran_mobile/features/dashboard/providers/dashboard_provider.dart';
+import 'package:quran_mobile/features/online/auth/widgets/cloud_account_settings_section.dart';
 import 'package:quran_mobile/features/settings/providers/notification_settings_provider.dart';
+import 'package:quran_mobile/online_providers.dart';
 import 'package:quran_mobile/providers.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -20,6 +22,7 @@ class SettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(currentUserProvider);
+    final onlineProfile = ref.watch(onlineProfileProvider);
     final notificationSettings = ref.watch(notificationSettingsProvider);
 
     return Scaffold(
@@ -57,7 +60,11 @@ class SettingsScreen extends ConsumerWidget {
             const SizedBox(height: 20),
             const _SectionLabel('الملف الشخصي'),
             const SizedBox(height: 8),
-            _TeacherRow(fullName: user?.fullName ?? ''),
+            _TeacherRow(fullName: onlineProfile?.displayName ?? user?.fullName ?? ''),
+            const SizedBox(height: 20),
+            const _SectionLabel('التسميع الأونلاين'),
+            const SizedBox(height: 8),
+            const CloudAccountSettingsSection(),
             const SizedBox(height: 20),
             const _SectionLabel('النسخ الاحتياطي'),
             const SizedBox(height: 8),
@@ -99,6 +106,7 @@ class SettingsScreen extends ConsumerWidget {
                     enabled: true,
                     onTap: () async {
                       final dir = await _backupsDir();
+                      if (!context.mounted) return;
                       final picked = await _pickBackupFile(context, dir);
                       if (picked == null) return;
                       await _shareBackup(picked);
@@ -112,6 +120,7 @@ class SettingsScreen extends ConsumerWidget {
                     enabled: true,
                     onTap: () async {
                       final dir = await _backupsDir();
+                      if (!context.mounted) return;
                       final picked = await _pickBackupFile(context, dir);
                       if (picked == null || !context.mounted) return;
                       final modified = (await picked.stat()).modified;

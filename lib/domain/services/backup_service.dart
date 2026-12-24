@@ -1,5 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
+import 'package:quran_mobile/core/errors/app_error.dart';
+import 'package:quran_mobile/data/local/database/daos/group_dao.dart';
+import 'package:quran_mobile/data/local/database/daos/juz_quarter_progress_dao.dart';
 import 'package:drift/drift.dart';
 import 'package:quran_mobile/data/local/database/daos/user_dao.dart';
 import 'package:quran_mobile/data/local/database/daos/student_dao.dart';
@@ -13,6 +16,8 @@ import 'package:quran_mobile/data/local/database/app_database.dart';
 
 class BackupService {
   final AppDatabase _db;
+  final GroupDao _groupDao;
+  final JuzQuarterProgressDao _quarterDao;
   final UserDao _userDao;
   final StudentDao _studentDao;
   final SessionDao _sessionDao;
@@ -24,6 +29,8 @@ class BackupService {
 
   BackupService({
     required AppDatabase db,
+    required GroupDao groupDao,
+    required JuzQuarterProgressDao juzQuarterProgressDao,
     required UserDao userDao,
     required StudentDao studentDao,
     required SessionDao sessionDao,
@@ -33,6 +40,8 @@ class BackupService {
     required SurahDao surahDao,
     required JuzSurahRangeDao juzRangeDao,
   })  : _db = db,
+        _groupDao = groupDao,
+        _quarterDao = juzQuarterProgressDao,
         _userDao = userDao,
         _studentDao = studentDao,
         _sessionDao = sessionDao,
@@ -43,20 +52,25 @@ class BackupService {
         _juzRangeDao = juzRangeDao;
 
   Future<void> backup(String filePath) async {
-    final data = BackupData(
-      users: await _userDao.getAll(),
-      surahs: await _surahDao.getAll(),
-      juzRanges: await _juzRangeDao.getAll(),
-      students: await _studentDao.getAll(),
-      sessions: await _sessionDao.getAll(),
-      sessionAttendances: await _sessionDao.getAllAttendances(),
-      memorizations: await _getAllMemorizations(),
-      revisions: await _getAllRevisions(),
-      evaluations: await _getAllEvaluations(),
-      schedules: await _scheduleDao.getAll(),
-      goals: await _goalDao.getAll(),
-      memorizedRanges: await _memRangeDao.getAll(),
-    );
+    final data = await _db.transaction(() async => BackupData(
+        groups: await _groupDao.getAll(),
+        groupMembers: await _groupDao.getAllMembers(),
+        groupScheduleSlots: await _groupDao.getAllSlots(),
+        scheduleExceptions: await _groupDao.getAllExceptions(),
+        juzQuarterProgress: await _quarterDao.getAll(),
+        users: await _userDao.getAll(),
+        surahs: await _surahDao.getAll(),
+        juzRanges: await _juzRangeDao.getAll(),
+        students: await _studentDao.getAll(),
+        sessions: await _sessionDao.getAll(),
+        sessionAttendances: await _sessionDao.getAllAttendances(),
+        memorizations: await _sessionDao.getAllMemorizations(),
+        revisions: await _getAllRevisions(),
+        evaluations: await _getAllEvaluations(),
+        schedules: await _scheduleDao.getAll(),
+        goals: await _goalDao.getAll(),
+        memorizedRanges: await _memRangeDao.getAll(),
+      ));
 
     final json = jsonEncode(data.toJson());
     final file = File(filePath);
@@ -66,7 +80,19 @@ class BackupService {
   Future<void> restore(String filePath) async {
     final file = File(filePath);
     final json = await file.readAsString();
-    final rawJson = jsonDecode(json) as Map<String, dynamic>;
+    try {
+      final raw = jsonDecode(json) as Map<String, dynamic>;
+      await _db.transaction(() => _restore(raw));
+    } on FormatException {
+      throw const AppError.validation(message: 'ملف النسخة الاحتياطية غير صالح.');
+    } on TypeError {
+      throw const AppError.validation(message: 'بيانات النسخة الاحتياطية ناقصة أو غير صالحة.');
+    } on Exception {
+      throw const AppError.database(message: 'تعذرت استعادة النسخة الاحتياطية. لم تتغير البيانات.');
+    }
+  }
+
+  Future<void> _restore(Map<String, dynamic> rawJson) async {
     final data = BackupData.fromJson(rawJson);
 
     // Backward compatibility: a backup made before v4 (Sprint 2) has no
@@ -107,6 +133,9 @@ class BackupService {
     }
 
     // Clear all data (respect FK constraints - delete in reverse dependency order)
+    await _db.delete(_db.scheduleExceptions).go();
+    await _db.delete(_db.groupScheduleSlots).go();
+    await _db.delete(_db.groupMembers).go();
     await _db.delete(_db.sessionEvaluations).go();
     await _db.delete(_db.sessionRevisions).go();
     await _db.delete(_db.sessionMemorizations).go();
@@ -114,12 +143,13 @@ class BackupService {
     // cleared before sessions itself or the FK constraint below rejects it.
     await _db.delete(_db.sessionAttendances).go();
     await _db.delete(_db.memorizedRanges).go();
+    await _db.delete(_db.juzQuarterProgress).go();
     await _db.delete(_db.goals).go();
     await _db.delete(_db.schedules).go();
     await _db.delete(_db.sessions).go();
+    await _db.delete(_db.groups).go();
     await _db.delete(_db.students).go();
     await _db.delete(_db.juzSurahRanges).go();
-    await _db.delete(_db.surahs).go();
     await _db.delete(_db.users).go();
 
     // Restore in order (respect FKs)
@@ -130,16 +160,16 @@ class BackupService {
         passwordHash: Value(u.passwordHash),
         fullName: Value(u.fullName),
         role: Value(u.role),
+        cloudUserId: Value(u.cloudUserId),
         createdAt: Value(u.createdAt),
       ));
     }
-    for (final s in data.surahs) {
-      await _db.into(_db.surahs).insert(SurahsCompanion(
-        id: Value(s.id),
-        number: Value(s.number),
-        name: Value(s.name),
-        ayahCount: Value(s.ayahCount),
-      ));
+    // Static reference rows may already have dependents outside the backup.
+    final existing = (await _surahDao.getAll()).map((row) => row.id).toSet();
+    for (final surah in data.surahs) {
+      if (!existing.contains(surah.id)) {
+        await _db.into(_db.surahs).insertOnConflictUpdate(surah);
+      }
     }
     for (final r in data.juzRanges) {
       await _db.into(_db.juzSurahRanges).insert(JuzSurahRangesCompanion(
@@ -163,9 +193,33 @@ class BackupService {
         lastCompletedSurahId: Value(s.lastCompletedSurahId),
         totalCompletedJuz: Value(s.totalCompletedJuz),
         level: Value(s.level),
+        cloudStudentId: Value(s.cloudStudentId),
+        cloudLinkId: Value(s.cloudLinkId),
         createdAt: Value(s.createdAt),
       ));
     }
+    for (final group in data.groups) {
+      await _db.into(_db.groups).insert(group);
+    }
+    // Legacy exports included session group IDs but omitted the parent rows.
+    if (rawJson['backupFormatVersion'] != 2) {
+      final known = data.groups.map((group) => group.id).toSet();
+      for (final session in data.sessions) {
+        final id = session.groupId;
+        if (id != null && known.add(id)) {
+          await _db.into(_db.groups).insert(GroupsCompanion.insert(
+            id: Value(id),
+            name: 'مجموعة مستعادة رقم $id',
+          ));
+        }
+      }
+    }
+    await _db.batch((batch) {
+      batch.insertAll(_db.groupMembers, data.groupMembers);
+      batch.insertAll(_db.groupScheduleSlots, data.groupScheduleSlots);
+      batch.insertAll(_db.scheduleExceptions, data.scheduleExceptions);
+      batch.insertAll(_db.juzQuarterProgress, data.juzQuarterProgress);
+    });
     for (final s in data.sessions) {
       await _db.into(_db.sessions).insert(SessionsCompanion(
         id: Value(s.id),
@@ -176,6 +230,8 @@ class BackupService {
         date: Value(s.date),
         time: Value(s.time),
         notes: Value(s.notes),
+        onlineSubmissionId: Value(s.onlineSubmissionId),
+        source: Value(s.source),
         createdAt: Value(s.createdAt),
       ));
     }
@@ -211,10 +267,15 @@ class BackupService {
         attendanceStatus: Value(legacy.status),
       ));
     }
+    // The legacy backup array carries order without adding v11 JSON fields.
+    final nextOrder = <int, int>{};
     for (final m in data.memorizations) {
+      final order = nextOrder[m.sessionId] ?? 0;
+      nextOrder[m.sessionId] = order + 1;
       await _db.into(_db.sessionMemorizations).insert(SessionMemorizationsCompanion(
         id: Value(m.id),
         sessionId: Value(m.sessionId),
+        sortOrder: Value(order),
         surahId: Value(m.surahId),
         fromAyah: Value(m.fromAyah),
         toAyah: Value(m.toAyah),
@@ -301,16 +362,6 @@ class BackupService {
     }
   }
 
-  Future<List<SessionMemorization>> _getAllMemorizations() async {
-    final sessions = await _sessionDao.getAll();
-    final result = <SessionMemorization>[];
-    for (final s in sessions) {
-      final mem = await _sessionDao.getMemorizationBySession(s.id);
-      if (mem != null) result.add(mem);
-    }
-    return result;
-  }
-
   Future<List<SessionRevision>> _getAllRevisions() async {
     final sessions = await _sessionDao.getAll();
     final result = <SessionRevision>[];
@@ -332,6 +383,11 @@ class BackupService {
 }
 
 class BackupData {
+  final List<Group> groups;
+  final List<GroupMember> groupMembers;
+  final List<GroupScheduleSlot> groupScheduleSlots;
+  final List<ScheduleException> scheduleExceptions;
+  final List<JuzQuarterProgressData> juzQuarterProgress;
   final List<User> users;
   final List<Surah> surahs;
   final List<JuzSurahRange> juzRanges;
@@ -346,6 +402,11 @@ class BackupData {
   final List<MemorizedRange> memorizedRanges;
 
   BackupData({
+    required this.groups,
+    required this.groupMembers,
+    required this.groupScheduleSlots,
+    required this.scheduleExceptions,
+    required this.juzQuarterProgress,
     required this.users,
     required this.surahs,
     required this.juzRanges,
@@ -361,6 +422,12 @@ class BackupData {
   });
 
   Map<String, dynamic> toJson() => {
+        'backupFormatVersion': 2,
+        'groups': groups.map((row) => row.toJson()).toList(),
+        'groupMembers': groupMembers.map((row) => row.toJson()).toList(),
+        'groupScheduleSlots': groupScheduleSlots.map((row) => row.toJson()).toList(),
+        'scheduleExceptions': scheduleExceptions.map((row) => row.toJson()).toList(),
+        'juzQuarterProgress': juzQuarterProgress.map((row) => row.toJson()).toList(),
         'users': users.map((e) => _userToJson(e)).toList(),
         'surahs': surahs.map((e) => _surahToJson(e)).toList(),
         'juzRanges': juzRanges.map((e) => _juzRangeToJson(e)).toList(),
@@ -375,7 +442,22 @@ class BackupData {
         'memorizedRanges': memorizedRanges.map((e) => _memRangeToJson(e)).toList(),
       };
 
-  factory BackupData.fromJson(Map<String, dynamic> json) => BackupData(
+  factory BackupData.fromJson(Map<String, dynamic> json) {
+    final version = json['backupFormatVersion'];
+    if (json.containsKey('backupFormatVersion') && version != 1 && version != 2) {
+      throw const FormatException('Unsupported backup format');
+    }
+    List<T> rows<T>(String key, T Function(Map<String, dynamic>) decode) {
+      if (version != 2 && !json.containsKey(key)) return [];
+      return (json[key] as List).cast<Map<String, dynamic>>().map(decode).toList();
+    }
+
+    return BackupData(
+        groups: rows('groups', Group.fromJson),
+        groupMembers: rows('groupMembers', GroupMember.fromJson),
+        groupScheduleSlots: rows('groupScheduleSlots', GroupScheduleSlot.fromJson),
+        scheduleExceptions: rows('scheduleExceptions', ScheduleException.fromJson),
+        juzQuarterProgress: rows('juzQuarterProgress', JuzQuarterProgressData.fromJson),
         users: (json['users'] as List).map((e) => _userFromJson(e)).toList(),
         surahs: (json['surahs'] as List).map((e) => _surahFromJson(e)).toList(),
         juzRanges:
@@ -384,12 +466,7 @@ class BackupData {
             (json['students'] as List).map((e) => _studentFromJson(e)).toList(),
         sessions:
             (json['sessions'] as List).map((e) => _sessionFromJson(e)).toList(),
-        // غير موجود في نسخ احتياطية أُنشئت قبل v4 (Sprint 2) — قائمة فارغة
-        // افتراضياً بدل ما تفشل الاستعادة على نسخة قديمة.
-        sessionAttendances: (json['sessionAttendances'] as List?)
-                ?.map((e) => _sessionAttendanceFromJson(e))
-                .toList() ??
-            const [],
+        sessionAttendances: rows('sessionAttendances', _sessionAttendanceFromJson),
         memorizations: (json['memorizations'] as List)
             .map((e) => _memorizationFromJson(e))
             .toList(),
@@ -406,6 +483,7 @@ class BackupData {
             .map((e) => _memRangeFromJson(e))
             .toList(),
       );
+  }
 
   // ---- Users ----
   static Map<String, dynamic> _userToJson(User e) => {
@@ -414,6 +492,7 @@ class BackupData {
         'passwordHash': e.passwordHash,
         'fullName': e.fullName,
         'role': e.role,
+        if (e.cloudUserId != null) 'cloudUserId': e.cloudUserId,
         'createdAt': e.createdAt.toIso8601String(),
       };
   static User _userFromJson(Map<String, dynamic> m) => User(
@@ -422,6 +501,7 @@ class BackupData {
         passwordHash: m['passwordHash'] as String,
         fullName: m['fullName'] as String,
         role: m['role'] as String,
+        cloudUserId: m['cloudUserId'] as String?,
         createdAt: DateTime.parse(m['createdAt'] as String),
       );
 
@@ -468,6 +548,8 @@ class BackupData {
         'lastCompletedSurahId': e.lastCompletedSurahId,
         'totalCompletedJuz': e.totalCompletedJuz,
         'level': e.level,
+        if (e.cloudStudentId != null) 'cloudStudentId': e.cloudStudentId,
+        if (e.cloudLinkId != null) 'cloudLinkId': e.cloudLinkId,
         'createdAt': e.createdAt.toIso8601String(),
       };
   static Student _studentFromJson(Map<String, dynamic> m) => Student(
@@ -482,6 +564,8 @@ class BackupData {
         lastCompletedSurahId: m['lastCompletedSurahId'] as int?,
         totalCompletedJuz: m['totalCompletedJuz'] as int,
         level: m['level'] as String,
+        cloudStudentId: m['cloudStudentId'] as String?,
+        cloudLinkId: m['cloudLinkId'] as String?,
         createdAt: DateTime.parse(m['createdAt'] as String),
       );
 
@@ -499,9 +583,14 @@ class BackupData {
         'date': e.date.toIso8601String(),
         'time': e.time,
         'notes': e.notes,
+        if (e.onlineSubmissionId != null)
+          'onlineSubmissionId': e.onlineSubmissionId,
+        if (e.source != 'local') 'source': e.source,
         'createdAt': e.createdAt.toIso8601String(),
       };
   static Session _sessionFromJson(Map<String, dynamic> m) => Session(
+        source: (m['source'] as String?) ?? 'local',
+        onlineSubmissionId: m['onlineSubmissionId'] as String?,
         id: m['id'] as int,
         studentId: m['studentId'] as int?,
         groupId: m['groupId'] as int?,
@@ -579,6 +668,7 @@ class BackupData {
       };
   static SessionMemorization _memorizationFromJson(Map<String, dynamic> m) =>
       SessionMemorization(
+        sortOrder: 0,
         id: m['id'] as int,
         sessionId: m['sessionId'] as int,
         surahId: m['surahId'] as int,

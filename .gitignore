@@ -47,3 +47,9 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Local configuration and Firebase client registration
+.env*
+!/.env.example
+/supabase/.env*
+/android/app/google-services.json

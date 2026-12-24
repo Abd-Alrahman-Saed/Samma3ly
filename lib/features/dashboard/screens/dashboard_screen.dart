@@ -7,6 +7,7 @@ import 'package:quran_mobile/core/utils/quran_utils.dart';
 import 'package:quran_mobile/core/widgets/app_logo_mark.dart';
 import 'package:quran_mobile/core/widgets/empty_state.dart';
 import 'package:quran_mobile/core/widgets/error_banner.dart';
+import 'package:quran_mobile/core/widgets/home_quote_banner.dart';
 import 'package:quran_mobile/core/widgets/kpi_card.dart';
 import 'package:quran_mobile/core/widgets/score_display.dart';
 import 'package:quran_mobile/core/widgets/session_card.dart';
@@ -15,9 +16,13 @@ import 'package:quran_mobile/domain/entities/dashboard_data.dart';
 import 'package:quran_mobile/features/auth/providers/auth_provider.dart';
 import 'package:quran_mobile/features/dashboard/providers/dashboard_provider.dart';
 import 'package:quran_mobile/features/goals/providers/goal_provider.dart';
+import 'package:quran_mobile/features/online/assignments/screens/teacher_assignments_screen.dart';
+import 'package:quran_mobile/features/online/dashboard/teacher_online_dashboard_section.dart';
+import 'package:quran_mobile/features/online/notifications/screens/notifications_screen.dart';
 import 'package:quran_mobile/features/schedules/providers/schedule_provider.dart';
 import 'package:quran_mobile/features/sessions/providers/session_provider.dart';
 import 'package:quran_mobile/features/students/providers/student_provider.dart';
+import 'package:quran_mobile/online_providers.dart';
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
@@ -25,7 +30,10 @@ class DashboardScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final dashboardAsync = ref.watch(dashboardProvider);
-    final teacherName = ref.watch(currentUserProvider)?.fullName ?? '';
+    final onlineProfile = ref.watch(onlineProfileProvider);
+    final teacherName =
+        onlineProfile?.displayName ?? ref.watch(currentUserProvider)?.fullName ?? '';
+    final isOnlineTeacher = onlineProfile?.isTeacher == true;
 
     return Scaffold(
       backgroundColor: AppColors.appBackground,
@@ -44,15 +52,33 @@ class DashboardScreen extends ConsumerWidget {
           error: (e, st) => ErrorBanner(message: e.toString(), onRetry: () => ref.invalidate(dashboardProvider)),
           data: (data) {
             return RefreshIndicator(
-              onRefresh: () => ref.refresh(dashboardProvider.future),
+              onRefresh: () {
+                if (isOnlineTeacher) {
+                  ref.invalidate(teacherDashboardPendingInboxProvider);
+                  ref.invalidate(teacherAssignmentsProvider);
+                }
+                return ref.refresh(dashboardProvider.future);
+              },
               child: ListView(
                 padding: EdgeInsets.zero,
                 children: [
-                  _Header(teacherName: teacherName),
+                  _Header(
+                    teacherName: teacherName,
+                    showNotifications: onlineProfile != null,
+                    onOpenNotifications: () => context.push('/online/notifications'),
+                  ),
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(20, 12, 20, 4),
+                    child: HomeQuoteBanner.teacher(),
+                  ),
+                  if (isOnlineTeacher) const TeacherOnlineDashboardSection(),
                   const SizedBox(height: 16),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 20),
-                    child: _NewSessionButton(onTap: () => context.goNamed('sessionCreateStandalone')),
+                    child: _LiveCallEvaluationButton(
+                      onTap: () =>
+                          context.push('/online/teacher/live-evaluation'),
+                    ),
                   ),
                   const SizedBox(height: 18),
                   Padding(
@@ -110,7 +136,13 @@ class DashboardScreen extends ConsumerWidget {
 
 class _Header extends StatelessWidget {
   final String teacherName;
-  const _Header({required this.teacherName});
+  final bool showNotifications;
+  final VoidCallback? onOpenNotifications;
+  const _Header({
+    required this.teacherName,
+    this.showNotifications = false,
+    this.onOpenNotifications,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -128,6 +160,24 @@ class _Header extends StatelessWidget {
               ],
             ),
           ),
+          if (showNotifications) ...[
+            IconButton(
+              tooltip: 'الإشعارات السحابية',
+              onPressed: onOpenNotifications,
+              icon: const Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Icon(Icons.notifications_none_rounded, size: 26, color: AppColors.primary),
+                  Positioned(
+                    top: -4,
+                    left: -4,
+                    child: UnreadNotificationBadge(),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 4),
+          ],
           const AppLogoMark(size: 44, radius: 13, iconSize: 22, showBadge: false),
         ],
       ),
@@ -135,9 +185,9 @@ class _Header extends StatelessWidget {
   }
 }
 
-class _NewSessionButton extends StatelessWidget {
+class _LiveCallEvaluationButton extends StatelessWidget {
   final VoidCallback onTap;
-  const _NewSessionButton({required this.onTap});
+  const _LiveCallEvaluationButton({required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -154,22 +204,48 @@ class _NewSessionButton extends StatelessWidget {
               Container(
                 width: 36,
                 height: 36,
-                decoration: BoxDecoration(color: AppColors.onPrimary.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(10)),
+                decoration: BoxDecoration(
+                  color: AppColors.onPrimary.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(10),
+                ),
                 alignment: Alignment.center,
-                child: const AppIcon(AppIcons.plus, size: 18, color: AppColors.onPrimary),
+                child: const Icon(
+                  Icons.phone_in_talk_rounded,
+                  size: 20,
+                  color: AppColors.onPrimary,
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('تسجيل جلسة جديدة', style: TextStyle(fontFamily: 'Cairo', fontSize: 14.5, fontWeight: FontWeight.w700, color: AppColors.onPrimary)),
+                    const Text(
+                      'تقييم مكالمة / تسميع لايف',
+                      style: TextStyle(
+                        fontFamily: 'Cairo',
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.onPrimary,
+                      ),
+                    ),
                     const SizedBox(height: 2),
-                    Text('حضور، حفظ، مراجعة وتقييم', style: TextStyle(fontFamily: 'Cairo', fontSize: 11.5, color: AppColors.onPrimary.withValues(alpha: 0.75))),
+                    Text(
+                      'قيّم تسميع طالب مباشرة أثناء المكالمة مع الملاحظات والدرجات',
+                      style: TextStyle(
+                        fontFamily: 'Cairo',
+                        fontSize: 11.5,
+                        color: AppColors.onPrimary.withValues(alpha: 0.78),
+                      ),
+                    ),
                   ],
                 ),
               ),
-              const AppIcon(AppIcons.chevronLeft, size: 16, color: AppColors.onPrimary),
+              const AppIcon(
+                AppIcons.chevronLeft,
+                size: 16,
+                color: AppColors.onPrimary,
+              ),
             ],
           ),
         ),
@@ -393,6 +469,7 @@ class _RecentSessionsList extends ConsumerWidget {
                   ? 'حفظ: ${surahLabel(s.memorization!.surahId)} ${QuranUtils.rangeLabel(fromAyah: s.memorization!.fromAyah, toAyah: s.memorization!.toAyah, isFullSurah: s.memorization!.isFullSurah)}'
                   : '',
               recitationOutcome: s.recitationOutcome,
+              isOnline: s.source == 'online_recitation',
               revisions: [
                 for (final r in s.revisions)
                   SessionRevisionCardInfo(

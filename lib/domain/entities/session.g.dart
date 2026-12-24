@@ -22,10 +22,13 @@ _Session _$SessionFromJson(Map<String, dynamic> json) => _Session(
       createdAt: json['createdAt'] == null
           ? null
           : DateTime.parse(json['createdAt'] as String),
-      memorization: json['memorization'] == null
-          ? null
-          : SessionMemorization.fromJson(
-              json['memorization'] as Map<String, dynamic>),
+      source: json['source'] as String? ?? 'local',
+      onlineSubmissionId: json['onlineSubmissionId'] as String?,
+      memorizations: (json['memorizations'] as List<dynamic>?)
+              ?.map((e) =>
+                  SessionMemorization.fromJson(e as Map<String, dynamic>))
+              .toList() ??
+          const <SessionMemorization>[],
       revisions: (json['revisions'] as List<dynamic>?)
               ?.map((e) => SessionRevision.fromJson(e as Map<String, dynamic>))
               .toList() ??
@@ -48,7 +51,9 @@ Map<String, dynamic> _$SessionToJson(_Session instance) => <String, dynamic>{
       'notes': instance.notes,
       'recitationOutcome': instance.recitationOutcome,
       'createdAt': instance.createdAt?.toIso8601String(),
-      'memorization': instance.memorization,
+      'source': instance.source,
+      'onlineSubmissionId': instance.onlineSubmissionId,
+      'memorizations': instance.memorizations,
       'revisions': instance.revisions,
       'evaluation': instance.evaluation,
     };

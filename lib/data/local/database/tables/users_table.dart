@@ -8,6 +8,8 @@ class Users extends Table {
   TextColumn get role => text().withLength(max: 20).withDefault(const Constant('Teacher'))();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 
+  TextColumn get cloudUserId => text().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 }

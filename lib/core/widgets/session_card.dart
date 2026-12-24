@@ -33,6 +33,7 @@ class SessionCardItem {
   // بتقييمها المستقلّ. كانت هذه `revisionInfo`/`revisionFinalScore`
   // مفردتين قبل هذا التحديث.
   final List<SessionRevisionCardInfo> revisions;
+  final bool isOnline;
 
   SessionCardItem({
     required this.id,
@@ -47,6 +48,7 @@ class SessionCardItem {
     this.isSchedule = false,
     this.recitationOutcome,
     this.revisions = const [],
+    this.isOnline = false,
   });
 }
 
@@ -120,6 +122,25 @@ class SessionCard extends StatelessWidget {
                       ],
                     ),
                   ),
+                  if (item.isOnline) ...[
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE8F3EE),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: const Text(
+                        'أونلاين',
+                        style: TextStyle(
+                          fontFamily: 'Cairo',
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.primary,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                  ],
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                     decoration: BoxDecoration(color: statusColors.bg, borderRadius: BorderRadius.circular(999)),

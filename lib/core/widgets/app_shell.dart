@@ -12,7 +12,10 @@ import 'package:quran_mobile/core/theme/app_colors.dart';
 /// live under "المزيد" instead of being reachable only from a Dashboard
 /// link (the "no feature buried in the Dashboard" exit gate).
 int appShellTabIndex(String location) {
-  if (location.startsWith('/groups')) return 1;
+  if (location.startsWith('/online/teacher/inbox') ||
+      location.startsWith('/online/teacher/submissions')) {
+    return 1;
+  }
   if (location.startsWith('/students')) return 2;
   if (location.startsWith('/reports')) return 3;
   if (location == '/') return 0;
@@ -33,7 +36,7 @@ class AppShell extends StatelessWidget {
 
   static const _tabs = [
     (icon: AppIcons.home, label: 'اليوم', route: 'dashboard'),
-    (icon: AppIcons.people, label: 'الحلقات', route: 'groupsList'),
+    (icon: AppIcons.inbox, label: 'التسميعات', route: 'onlineTeacherInbox'),
     (icon: AppIcons.peopleTab, label: 'الطلاب', route: 'students'),
     (icon: AppIcons.chart, label: 'التقارير', route: 'reports'),
     (icon: AppIcons.more, label: 'المزيد', route: 'more'),
