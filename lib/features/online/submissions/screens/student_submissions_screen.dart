@@ -284,6 +284,18 @@ class _StudentSubmissionsScreenState
                                     ),
                                   ),
                                 ),
+                                if (sub.isLiveCall) ...[
+                                  const Chip(
+                                    avatar: Icon(
+                                      Icons.phone_in_talk_rounded,
+                                      size: 14,
+                                      color: AppColors.primary,
+                                    ),
+                                    label: Text('مكالمة / لايف'),
+                                    backgroundColor: Color(0xFFE8F3EE),
+                                  ),
+                                  const SizedBox(width: 6),
+                                ],
                                 Chip(label: Text(sub.status.arabicLabel)),
                                 if (sub.publishedOutcome != null) ...[
                                   const SizedBox(width: 6),

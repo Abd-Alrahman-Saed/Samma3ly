@@ -876,8 +876,21 @@ class _TeacherEvaluationScreenState
                             style: const TextStyle(fontWeight: FontWeight.w700),
                           ),
                           subtitle: Text(
-                            '${sub.portion.recitationType.arabicLabel} • ${AudioRetentionFormatter.formatExpiryCountdown(audioStatus: sub.audioStatus, audioExpiresAt: sub.audioExpiresAt)}',
+                            sub.isLiveCall
+                                ? '${sub.portion.recitationType.arabicLabel} • مكالمة / لايف'
+                                : '${sub.portion.recitationType.arabicLabel} • ${AudioRetentionFormatter.formatExpiryCountdown(audioStatus: sub.audioStatus, audioExpiresAt: sub.audioExpiresAt)}',
                           ),
+                          trailing: sub.isLiveCall
+                              ? const Chip(
+                                  avatar: Icon(
+                                    Icons.phone_in_talk_rounded,
+                                    size: 16,
+                                    color: AppColors.primary,
+                                  ),
+                                  label: Text('مكالمة / لايف'),
+                                  backgroundColor: Color(0xFFE8F3EE),
+                                )
+                              : null,
                         ),
                       ),
                     if (_parentEvaluation != null) ...[
@@ -975,7 +988,9 @@ class _TeacherEvaluationScreenState
                       ),
                     ],
                     const SizedBox(height: 12),
-                    if (sub != null && !sub.isAudioAvailable)
+                    if (sub != null && sub.isLiveCall)
+                      const SizedBox.shrink()
+                    else if (sub != null && !sub.isAudioAvailable)
                       Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
@@ -1165,9 +1180,9 @@ class _TeacherEvaluationScreenState
                       ),
                     if (_notes.isNotEmpty) ...[
                       const SizedBox(height: 12),
-                      const Text(
-                        'ملاحظات زمنية',
-                        style: TextStyle(fontWeight: FontWeight.w700),
+                      Text(
+                        sub?.isLiveCall == true ? 'ملاحظات المكالمة' : 'ملاحظات زمنية',
+                        style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                       for (var i = 0; i < _notes.length; i++)
                         ListTile(
@@ -1322,31 +1337,33 @@ class _TeacherEvaluationScreenState
                         alignLabelWithHint: true,
                       ),
                     ),
-                    const SizedBox(height: 12),
-                    _TeacherVoiceFeedbackCard(
-                      isRecording: _isRecordingFeedback,
-                      recordingDuration: _feedbackRecDuration,
-                      localRecording: _localFeedbackRecording,
-                      hasExistingAvailable:
-                          _evaluation?.isFeedbackAudioAvailable == true &&
-                              !_removeExistingFeedbackAudio,
-                      hasExistingExpired:
-                          _evaluation?.isFeedbackAudioExpired == true &&
-                              !_removeExistingFeedbackAudio,
-                      existingDurationSec:
-                          _evaluation?.feedbackAudioDurationSec,
-                      isPlayingPreview:
-                          _activeAudioSource == _EvalAudioSource.feedback &&
-                              _playback.isPlaying,
-                      loadingPreview: _loadingExistingFeedback,
-                      disabled: _saving,
-                      onStartRecord: _startFeedbackRecording,
-                      onStopRecord: _stopFeedbackRecording,
-                      onCancelRecord: _cancelFeedbackRecording,
-                      onTogglePreview: _toggleFeedbackPreview,
-                      onRemove: _removeFeedbackRecording,
-                      formatMs: _fmtMs,
-                    ),
+                    if (sub == null || !sub.isLiveCall) ...[
+                      const SizedBox(height: 12),
+                      _TeacherVoiceFeedbackCard(
+                        isRecording: _isRecordingFeedback,
+                        recordingDuration: _feedbackRecDuration,
+                        localRecording: _localFeedbackRecording,
+                        hasExistingAvailable:
+                            _evaluation?.isFeedbackAudioAvailable == true &&
+                                !_removeExistingFeedbackAudio,
+                        hasExistingExpired:
+                            _evaluation?.isFeedbackAudioExpired == true &&
+                                !_removeExistingFeedbackAudio,
+                        existingDurationSec:
+                            _evaluation?.feedbackAudioDurationSec,
+                        isPlayingPreview:
+                            _activeAudioSource == _EvalAudioSource.feedback &&
+                                _playback.isPlaying,
+                        loadingPreview: _loadingExistingFeedback,
+                        disabled: _saving,
+                        onStartRecord: _startFeedbackRecording,
+                        onStopRecord: _stopFeedbackRecording,
+                        onCancelRecord: _cancelFeedbackRecording,
+                        onTogglePreview: _toggleFeedbackPreview,
+                        onRemove: _removeFeedbackRecording,
+                        formatMs: _fmtMs,
+                      ),
+                    ],
                     const SizedBox(height: 16),
                     Row(
                       children: [

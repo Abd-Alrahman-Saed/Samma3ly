@@ -556,4 +556,105 @@ void main() {
     expect(player.loadedPaths.last, '/tmp/sub-both.m4a');
     expect(player.sought, [const Duration(seconds: 15)]);
   });
+
+  testWidgets('AC-7: live_call evaluation shows live badge, hides audio player/expiry/feedback, and renders notes without timestamps', (tester) async {
+    final now = DateTime.now().toUtc();
+    const livePortion = QuranPortion(
+      recitationType: RecitationType.revision,
+      selectionMode: SelectionMode.fullSurah,
+      segments: [
+        QuranSegment(
+          segmentOrder: 1,
+          surahId: 112,
+          fromAyah: 1,
+          toAyah: 4,
+          isFullSurah: true,
+        ),
+      ],
+      portionLabelAr: 'سورة الإخلاص',
+    );
+    final sub = RecitationSubmission(
+      id: 'sub-live-view',
+      clientSubmissionId: 'cid-live-view',
+      linkId: 'l-1',
+      teacherId: 't-1',
+      studentId: 's-1',
+      submissionMode: SubmissionMode.liveCall,
+      portion: livePortion,
+      status: SubmissionStatus.evaluated,
+      audioStatus: AudioStatus.none,
+      submittedAt: now,
+      evaluatedAt: now,
+      publishedOutcome: 'اجتاز',
+    );
+    final eval = RecitationEvaluation(
+      id: 'eval-live-view',
+      submissionId: 'sub-live-view',
+      teacherId: 't-1',
+      studentId: 's-1',
+      status: EvaluationStatus.published,
+      recitationOutcome: 'اجتاز',
+      memorizationScore: 9.0,
+      tajweedScore: 9.0,
+      fluencyScore: 9.0,
+      accuracyScore: 9.0,
+      finalScore: 9.0,
+      generalNotes: 'تقييم مكالمة ناجح',
+      editVersion: 1,
+      feedbackAudioStatus: FeedbackAudioStatus.none,
+      timestampNotes: const [
+        TimestampNote(
+          id: 'live-note-1',
+          evaluationId: 'eval-live-view',
+          timestampMs: null,
+          surahId: 112,
+          ayahNumber: 3,
+          category: 'تجويد',
+          noteText: 'انتبه لقلقلة الدال',
+        ),
+      ],
+      publishedAt: now,
+    );
+
+    final player = FakePlayerGateway();
+    final cache = FakeAudioCacheRepo();
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          onlineProfileProvider.overrideWithValue(
+            const OnlineProfile(id: 's-1', displayName: 'طالب', isStudent: true),
+          ),
+          submissionRepositoryProvider
+              .overrideWithValue(FakeSingleSubmissionRepo(sub)),
+          evaluationRepositoryProvider.overrideWithValue(FakeEvalRepo(eval)),
+          audioCacheRepositoryProvider.overrideWithValue(cache),
+          audioPlayerGatewayProvider.overrideWithValue(player),
+        ],
+        child: const MaterialApp(
+          home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: StudentEvaluationDetailScreen(submissionId: 'sub-live-view'),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('مكالمة / لايف'), findsOneWidget);
+    expect(find.textContaining('انتهت صلاحية التسجيل الصوتي'), findsNothing);
+    expect(find.byIcon(Icons.play_circle), findsNothing);
+    expect(find.byIcon(Icons.download_outlined), findsNothing);
+    expect(find.text('ملاحظة صوتية من المعلم'), findsNothing);
+    expect(cache.requestedKeys, isEmpty);
+
+    await tester.scrollUntilVisible(
+      find.text('انتبه لقلقلة الدال'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('ملاحظات المعلم'), findsOneWidget);
+    expect(find.text('انتبه لقلقلة الدال'), findsOneWidget);
+    expect(find.text('تجويد'), findsOneWidget);
+  });
 }

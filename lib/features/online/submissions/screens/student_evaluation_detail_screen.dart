@@ -268,12 +268,30 @@ class _StudentEvaluationDetailScreenState
                   padding: const EdgeInsets.all(16),
                   children: [
                     if (sub != null) ...[
-                      Text(
-                        sub.portion.portionLabelAr,
-                        style: Theme.of(context).textTheme.titleLarge,
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              sub.portion.portionLabelAr,
+                              style: Theme.of(context).textTheme.titleLarge,
+                            ),
+                          ),
+                          if (sub.isLiveCall)
+                            const Chip(
+                              avatar: Icon(
+                                Icons.phone_in_talk_rounded,
+                                size: 16,
+                                color: AppColors.primary,
+                              ),
+                              label: Text('مكالمة / لايف'),
+                              backgroundColor: Color(0xFFE8F3EE),
+                            ),
+                        ],
                       ),
                       const SizedBox(height: 6),
-                      if (!sub.isAudioAvailable)
+                      if (sub.isLiveCall)
+                        const SizedBox.shrink()
+                      else if (!sub.isAudioAvailable)
                         Container(
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
@@ -598,9 +616,11 @@ class _StudentEvaluationDetailScreenState
                       ],
                       if (eval.timestampNotes.isNotEmpty) ...[
                         const SizedBox(height: 14),
-                        const Text(
-                          'ملاحظات المعلم الزمنية',
-                          style: TextStyle(fontWeight: FontWeight.w700),
+                        Text(
+                          sub?.isLiveCall == true
+                              ? 'ملاحظات المعلم'
+                              : 'ملاحظات المعلم الزمنية',
+                          style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
                         const SizedBox(height: 6),
                         for (final n in eval.timestampNotes)
@@ -629,7 +649,9 @@ class _StudentEvaluationDetailScreenState
                               title: Text(n.noteText),
                               subtitle: n.timestampMs != null
                                   ? Text(n.category)
-                                  : null,
+                                  : (n.ayahNumber != null
+                                      ? Text('آية ${n.ayahNumber}')
+                                      : null),
                             ),
                           ),
                       ],

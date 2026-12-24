@@ -212,11 +212,9 @@ class _TeacherInboxScreenState extends ConsumerState<TeacherInboxScreen> {
                                   );
                                 }
                                 final sub = _items[i];
-                                final countdown = AudioRetentionFormatter
-                                    .formatExpiryCountdown(
-                                  audioStatus: sub.audioStatus,
-                                  audioExpiresAt: sub.audioExpiresAt,
-                                );
+                                final subtitleText = sub.isLiveCall
+                                    ? '${sub.portion.recitationType.arabicLabel} • مكالمة / لايف'
+                                    : '${sub.portion.recitationType.arabicLabel} • المحاولة ${sub.attemptNumber} • ${sub.audioDurationSec ?? 0} ث\n${AudioRetentionFormatter.formatExpiryCountdown(audioStatus: sub.audioStatus, audioExpiresAt: sub.audioExpiresAt)}';
                                 return Card(
                                   child: ListTile(
                                     onTap: () => _openSubmission(sub),
@@ -227,10 +225,8 @@ class _TeacherInboxScreenState extends ConsumerState<TeacherInboxScreen> {
                                         fontWeight: FontWeight.w700,
                                       ),
                                     ),
-                                    subtitle: Text(
-                                      '${sub.portion.recitationType.arabicLabel} • المحاولة ${sub.attemptNumber} • ${sub.audioDurationSec} ث\n$countdown',
-                                    ),
-                                    isThreeLine: true,
+                                    subtitle: Text(subtitleText),
+                                    isThreeLine: !sub.isLiveCall,
                                     trailing: Chip(
                                       label: Text(
                                         sub.publishedOutcome ??
