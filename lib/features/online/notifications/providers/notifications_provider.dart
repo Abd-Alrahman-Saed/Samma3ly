@@ -236,6 +236,14 @@ void invalidateOnlineProvidersForNotification(
     case NotificationEventType.badgeEarned:
       ref.invalidate(studentProfileSummaryProvider);
       ref.invalidate(teacherLeaderboardProvider);
+    case NotificationEventType.memorizationReminder:
+    case NotificationEventType.revisionReminder:
+    case NotificationEventType.streakWarning:
+    case NotificationEventType.teacherAchievement:
+      break;
+    case NotificationEventType.teacherEvaluationReminder:
+    case NotificationEventType.teacherPendingReminder:
+      ref.read(teacherInboxRefreshTickProvider.notifier).state++;
   }
 }
 

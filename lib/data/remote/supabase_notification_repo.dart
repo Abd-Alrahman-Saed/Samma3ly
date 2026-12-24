@@ -2,6 +2,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/errors/app_error.dart';
 import '../../domain/entities/online/online_notification.dart';
 import '../../domain/entities/online/quota_status.dart';
+import '../../domain/entities/online/smart_notification_preferences.dart';
 import '../../domain/repositories/online/online_notification_repository.dart';
 import 'supabase_client_factory.dart';
 import 'supabase_error_mapper.dart';
@@ -186,6 +187,49 @@ class SupabaseNotificationRepo implements OnlineNotificationRepository {
         lastSweepAt: map['last_sweep_at'] != null
             ? DateTime.tryParse(map['last_sweep_at'].toString())
             : null,
+      );
+    } catch (e) {
+      throw SupabaseErrorMapper.map(e);
+    }
+  }
+
+  @override
+  Future<SmartNotificationPreferences> getNotificationPreferences() async {
+    final client = _requireClient();
+    _requireUid(client);
+    try {
+      final raw = await client.rpc('rpc_get_notification_preferences');
+      if (raw is! Map) {
+        throw const AppError.unknown(
+          message: 'تعذر تحميل إعدادات الإشعارات حالياً.',
+        );
+      }
+      return SmartNotificationPreferences.fromJson(
+        Map<String, dynamic>.from(raw),
+      );
+    } catch (e) {
+      throw SupabaseErrorMapper.map(e);
+    }
+  }
+
+  @override
+  Future<SmartNotificationPreferences> updateNotificationPreferences(
+    SmartNotificationPreferences preferences,
+  ) async {
+    final client = _requireClient();
+    _requireUid(client);
+    try {
+      final raw = await client.rpc(
+        'rpc_update_notification_preferences',
+        params: {'p_patch': preferences.toPatchJson()},
+      );
+      if (raw is! Map) {
+        throw const AppError.unknown(
+          message: 'تعذر حفظ إعدادات الإشعارات حالياً.',
+        );
+      }
+      return SmartNotificationPreferences.fromJson(
+        Map<String, dynamic>.from(raw),
       );
     } catch (e) {
       throw SupabaseErrorMapper.map(e);
