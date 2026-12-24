@@ -12,6 +12,34 @@ import '../providers/notifications_provider.dart';
 class NotificationsScreen extends ConsumerStatefulWidget {
   const NotificationsScreen({super.key});
 
+  /// Formats [dt] into a concise Arabic relative timestamp relative to [now].
+  static String formatRelativeTimestamp(DateTime dt, {DateTime? now}) {
+    final local = dt.toLocal();
+    final ref = (now ?? DateTime.now()).toLocal();
+    final diff = ref.difference(local);
+
+    if (diff.isNegative || diff.inDays >= 7) {
+      final y = local.year.toString().padLeft(4, '0');
+      final m = local.month.toString().padLeft(2, '0');
+      final d = local.day.toString().padLeft(2, '0');
+      final hh = local.hour.toString().padLeft(2, '0');
+      final mm = local.minute.toString().padLeft(2, '0');
+      return '$y-$m-$d  $hh:$mm';
+    }
+    if (diff.inMinutes < 1) return 'الآن';
+    if (diff.inMinutes == 1) return 'منذ دقيقة';
+    if (diff.inMinutes == 2) return 'منذ دقيقتين';
+    if (diff.inMinutes <= 10) return 'منذ ${diff.inMinutes} دقائق';
+    if (diff.inHours < 1) return 'منذ ${diff.inMinutes} دقيقة';
+    if (diff.inHours == 1) return 'منذ ساعة';
+    if (diff.inHours == 2) return 'منذ ساعتين';
+    if (diff.inHours <= 10) return 'منذ ${diff.inHours} ساعات';
+    if (diff.inDays < 1) return 'منذ ${diff.inHours} ساعة';
+    if (diff.inDays == 1) return 'أمس';
+    if (diff.inDays == 2) return 'منذ يومين';
+    return 'منذ ${diff.inDays} أيام';
+  }
+
   @override
   ConsumerState<NotificationsScreen> createState() =>
       _NotificationsScreenState();
@@ -181,6 +209,90 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   }
 }
 
+class _NotificationVisualStyle {
+  const _NotificationVisualStyle({
+    required this.icon,
+    required this.accentColor,
+    required this.categoryLabelAr,
+  });
+
+  final IconData icon;
+  final Color accentColor;
+  final String categoryLabelAr;
+
+  static _NotificationVisualStyle forType(NotificationEventType type) {
+    return switch (type) {
+      NotificationEventType.submissionReceived => const _NotificationVisualStyle(
+          icon: Icons.mic_rounded,
+          accentColor: AppColors.primary,
+          categoryLabelAr: 'تسميع جديد',
+        ),
+      NotificationEventType.evaluationPublished => const _NotificationVisualStyle(
+          icon: Icons.verified_rounded,
+          accentColor: Color(0xFF15803D),
+          categoryLabelAr: 'تقييم منشور',
+        ),
+      NotificationEventType.evaluationEdited => const _NotificationVisualStyle(
+          icon: Icons.edit_note_rounded,
+          accentColor: Color(0xFF1D4ED8),
+          categoryLabelAr: 'تعديل تقييم',
+        ),
+      NotificationEventType.retakeRequested => const _NotificationVisualStyle(
+          icon: Icons.replay_rounded,
+          accentColor: Color(0xFFD97706),
+          categoryLabelAr: 'إعادة تسميع',
+        ),
+      NotificationEventType.assignmentCreated => const _NotificationVisualStyle(
+          icon: Icons.assignment_outlined,
+          accentColor: Color(0xFF0F766E),
+          categoryLabelAr: 'مهمة جديدة',
+        ),
+      NotificationEventType.badgeEarned => const _NotificationVisualStyle(
+          icon: Icons.emoji_events_rounded,
+          accentColor: Color(0xFFB45309),
+          categoryLabelAr: 'شارة جديدة',
+        ),
+      NotificationEventType.connectionRequested => const _NotificationVisualStyle(
+          icon: Icons.person_add_alt_1_rounded,
+          accentColor: AppColors.primary,
+          categoryLabelAr: 'طلب انضمام',
+        ),
+      NotificationEventType.connectionApproved => const _NotificationVisualStyle(
+          icon: Icons.how_to_reg_rounded,
+          accentColor: Color(0xFF15803D),
+          categoryLabelAr: 'قبول الانضمام',
+        ),
+      NotificationEventType.connectionRejected => const _NotificationVisualStyle(
+          icon: Icons.person_off_outlined,
+          accentColor: AppColors.error,
+          categoryLabelAr: 'رفض الانضمام',
+        ),
+      NotificationEventType.relationshipEnded => const _NotificationVisualStyle(
+          icon: Icons.link_off_rounded,
+          accentColor: AppColors.textSecondary,
+          categoryLabelAr: 'انتهاء الارتباط',
+        ),
+      NotificationEventType.pendingReviewReminder =>
+        const _NotificationVisualStyle(
+          icon: Icons.schedule_rounded,
+          accentColor: Color(0xFFD97706),
+          categoryLabelAr: 'تذكير بالمراجعة',
+        ),
+      NotificationEventType.audioExpiryWarning => const _NotificationVisualStyle(
+          icon: Icons.timer_off_outlined,
+          accentColor: AppColors.error,
+          categoryLabelAr: 'تنبيه الصلاحية',
+        ),
+      NotificationEventType.storageQuotaWarning =>
+        const _NotificationVisualStyle(
+          icon: Icons.cloud_outlined,
+          accentColor: AppColors.error,
+          categoryLabelAr: 'سعة التخزين',
+        ),
+    };
+  }
+}
+
 class _NotificationCard extends StatelessWidget {
   const _NotificationCard({
     required this.notification,
@@ -193,42 +305,101 @@ class _NotificationCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final unread = !notification.isRead;
+    final style = _NotificationVisualStyle.forType(notification.type);
+    final isNavigable =
+        NotificationDeepLink.routeForNotification(notification) !=
+            '/online/notifications';
+
     return Material(
       color: unread ? const Color(0xFFF3F9F6) : Colors.white,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(16),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         child: Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: unread ? AppColors.primary.withValues(alpha: 0.35) : AppColors.cardBorder,
+              color: unread
+                  ? style.accentColor.withValues(alpha: 0.4)
+                  : AppColors.cardBorder,
+              width: unread ? 1.2 : 1,
             ),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
-                margin: const EdgeInsets.only(top: 4),
-                width: 9,
-                height: 9,
+                width: 42,
+                height: 42,
                 decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: unread ? AppColors.primary : Colors.transparent,
+                  color: style.accentColor.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  style.icon,
+                  size: 22,
+                  color: style.accentColor,
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: style.accentColor.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            style.categoryLabelAr,
+                            style: TextStyle(
+                              fontFamily: 'Cairo',
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                              color: style.accentColor,
+                            ),
+                          ),
+                        ),
+                        const Spacer(),
+                        Text(
+                          NotificationsScreen.formatRelativeTimestamp(
+                            notification.createdAt,
+                          ),
+                          style: const TextStyle(
+                            fontFamily: 'Cairo',
+                            fontSize: 11,
+                            color: AppColors.textMuted,
+                          ),
+                        ),
+                        if (unread) ...[
+                          const SizedBox(width: 6),
+                          Container(
+                            width: 8,
+                            height: 8,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: style.accentColor,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 6),
                     Text(
                       notification.titleAr,
                       style: TextStyle(
                         fontFamily: 'Cairo',
-                        fontSize: 13.5,
+                        fontSize: 14,
+                        height: 1.35,
                         fontWeight: unread ? FontWeight.w700 : FontWeight.w600,
                         color: AppColors.textPrimary,
                       ),
@@ -238,37 +409,30 @@ class _NotificationCard extends StatelessWidget {
                       notification.bodyAr,
                       style: const TextStyle(
                         fontFamily: 'Cairo',
-                        fontSize: 12.5,
+                        fontSize: 12.8,
+                        height: 1.45,
                         color: AppColors.textSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      _formatTimestamp(notification.createdAt),
-                      style: const TextStyle(
-                        fontFamily: 'Cairo',
-                        fontSize: 11,
-                        color: AppColors.textMuted,
                       ),
                     ),
                   ],
                 ),
               ),
+              if (isNavigable) ...[
+                const SizedBox(width: 4),
+                const Padding(
+                  padding: EdgeInsets.only(top: 12),
+                  child: Icon(
+                    Icons.chevron_left_rounded,
+                    size: 18,
+                    color: AppColors.textMuted,
+                  ),
+                ),
+              ],
             ],
           ),
         ),
       ),
     );
-  }
-
-  static String _formatTimestamp(DateTime dt) {
-    final local = dt.toLocal();
-    final y = local.year.toString().padLeft(4, '0');
-    final m = local.month.toString().padLeft(2, '0');
-    final d = local.day.toString().padLeft(2, '0');
-    final hh = local.hour.toString().padLeft(2, '0');
-    final mm = local.minute.toString().padLeft(2, '0');
-    return '$y-$m-$d  $hh:$mm';
   }
 }
 
