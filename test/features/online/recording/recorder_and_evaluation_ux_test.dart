@@ -461,6 +461,16 @@ void main() {
     final generalNotesField = tester.widget<TextField>(generalNotesFinder);
     expect(generalNotesField.minLines, 3);
     expect(generalNotesField.maxLines, isNull);
+
+    // Optional teacher voice feedback card is visible below general notes
+    final voiceFeedbackFinder = find.text('ملاحظة صوتية للطالب (اختياري)');
+    await tester.scrollUntilVisible(
+      voiceFeedbackFinder,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(voiceFeedbackFinder, findsOneWidget);
+    expect(find.text('تسجيل ملاحظة صوتية'), findsOneWidget);
   });
 
   testWidgets(
