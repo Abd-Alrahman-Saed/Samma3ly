@@ -1216,20 +1216,30 @@ class _TeacherEvaluationScreenState
                     if (sub?.isLiveCall == true || _notes.isNotEmpty) ...[
                       const SizedBox(height: 12),
                       Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(
-                            sub?.isLiveCall == true
-                                ? 'ملاحظات المكالمة'
-                                : 'ملاحظات زمنية',
-                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          Expanded(
+                            child: Text(
+                              sub?.isLiveCall == true
+                                  ? 'ملاحظات المكالمة'
+                                  : 'ملاحظات زمنية',
+                              style: const TextStyle(fontWeight: FontWeight.w700),
+                            ),
                           ),
-                          if (sub?.isLiveCall == true)
+                          if (sub?.isLiveCall == true) ...[
+                            const SizedBox(width: 8),
                             OutlinedButton.icon(
+                              style: OutlinedButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 8,
+                                ),
+                                visualDensity: VisualDensity.compact,
+                              ),
                               onPressed: () => _addOrEditLiveNote(),
                               icon: const Icon(Icons.add, size: 18),
                               label: const Text('إضافة ملاحظة'),
                             ),
+                          ],
                         ],
                       ),
                       for (var i = 0; i < _notes.length; i++)

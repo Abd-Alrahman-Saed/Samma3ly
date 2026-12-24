@@ -604,7 +604,11 @@ class _TeacherLiveEvaluationScreenState
                             DropdownButtonFormField<String>(
                               key: ValueKey('student-$effectiveStudentId'),
                               initialValue: effectiveStudentId,
-                              hint: const Text('اختر طالباً من المرتبطين'),
+                              isExpanded: true,
+                              hint: const Text(
+                                'اختر طالباً من المرتبطين',
+                                overflow: TextOverflow.ellipsis,
+                              ),
                               items: [
                                 for (final link in activeLinks)
                                   DropdownMenuItem(
@@ -612,6 +616,7 @@ class _TeacherLiveEvaluationScreenState
                                     child: Text(
                                       link.studentDisplayName ??
                                           'طالب ${link.studentId.length <= 6 ? link.studentId : link.studentId.substring(0, 6)}',
+                                      overflow: TextOverflow.ellipsis,
                                     ),
                                   ),
                               ],
@@ -661,17 +666,26 @@ class _TeacherLiveEvaluationScreenState
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Text(
-                                  'ملاحظات أثناء المكالمة (${_notes.length})',
-                                  style: const TextStyle(
-                                    fontFamily: 'Cairo',
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 14,
+                                Expanded(
+                                  child: Text(
+                                    'ملاحظات أثناء المكالمة (${_notes.length})',
+                                    style: const TextStyle(
+                                      fontFamily: 'Cairo',
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 14,
+                                    ),
                                   ),
                                 ),
+                                const SizedBox(width: 8),
                                 OutlinedButton.icon(
+                                  style: OutlinedButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 8,
+                                    ),
+                                    visualDensity: VisualDensity.compact,
+                                  ),
                                   onPressed: () =>
                                       _addOrEditNote(surahNames: surahNames),
                                   icon: const Icon(Icons.add, size: 18),
@@ -993,6 +1007,7 @@ class _LiveNoteDialogState extends State<_LiveNoteDialog> {
                   DropdownButtonFormField<int>(
                     key: ValueKey('surah-${activeSeg.surahId}'),
                     initialValue: activeSeg.surahId,
+                    isExpanded: true,
                     decoration: const InputDecoration(labelText: 'السورة'),
                     items: [
                       for (final seg in segments)
@@ -1001,6 +1016,7 @@ class _LiveNoteDialogState extends State<_LiveNoteDialog> {
                           child: Text(
                             widget.surahNames[seg.surahId] ??
                                 'سورة ${seg.surahId}',
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                     ],
