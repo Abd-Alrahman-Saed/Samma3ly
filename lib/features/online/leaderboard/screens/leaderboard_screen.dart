@@ -80,7 +80,14 @@ class LeaderboardScreen extends ConsumerWidget {
           final showPodium = entries.length >= 2;
 
           return RefreshIndicator(
-            onRefresh: () async => ref.invalidate(teacherLeaderboardProvider),
+            onRefresh: () async {
+              ref.invalidate(teacherLeaderboardProvider);
+              try {
+                await ref.read(teacherLeaderboardProvider.future);
+              } catch (_) {
+                // Rendered by leaderboardAsync.when(error: ...).
+              }
+            },
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
               children: [
@@ -450,6 +457,11 @@ class _LeaderboardRowCard extends StatelessWidget {
                       icon: Icons.menu_book_rounded,
                       iconColor: AppColors.primary,
                       label: '${entry.memorizedJuzCount} / 30 جزء',
+                    ),
+                    _MetricChip(
+                      icon: Icons.assignment_turned_in_outlined,
+                      iconColor: const Color(0xFF0F766E),
+                      label: '${entry.totalEvaluatedCount} تقييم',
                     ),
                   ],
                 ),

@@ -9,6 +9,7 @@ import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../../domain/entities/online/teacher_student_link.dart';
 import '../../../../online_providers.dart';
 import '../../../../providers.dart';
+import '../../leaderboard/providers/leaderboard_provider.dart';
 import '../providers/relationship_provider.dart';
 
 class TeacherOnlineStudentsScreen extends ConsumerStatefulWidget {
@@ -258,6 +259,7 @@ class _TeacherOnlineStudentsScreenState
             juzCount: selected,
           );
       ref.invalidate(teacherRelationshipsProvider);
+      ref.invalidate(teacherLeaderboardProvider);
       if (mounted) {
         AppSnackbar.success(
           context,

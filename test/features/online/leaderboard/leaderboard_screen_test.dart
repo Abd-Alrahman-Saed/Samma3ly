@@ -76,6 +76,7 @@ void main() {
       expect(find.text('أنت'), findsOneWidget);
       expect(find.text('9.5 / 10'), findsOneWidget);
       expect(find.text('15 / 30 جزء'), findsOneWidget);
+      expect(find.text('8 تقييم'), findsOneWidget);
       expect(find.text('4 يوم (أطول: 9)'), findsOneWidget);
 
       await tester.scrollUntilVisible(find.text('بدون تقييم'), 200);
