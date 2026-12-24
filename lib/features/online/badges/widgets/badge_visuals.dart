@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 
 enum BadgeTier {
   bronze,
@@ -42,12 +41,12 @@ class BadgeTierPalette {
 
 class BadgeVisualStyle {
   const BadgeVisualStyle({
-    required this.assetPath,
+    required this.icon,
     required this.tier,
     required this.palette,
   });
 
-  final String assetPath;
+  final IconData icon;
   final BadgeTier tier;
   final BadgeTierPalette palette;
 }
@@ -156,24 +155,25 @@ abstract final class BadgeVisuals {
     };
   }
 
-  static String assetPathForIconKey(String iconKey) {
-    final normalized = switch (iconKey) {
-      'flame' || 'flame_bronze' || 'flame_silver' || 'flame_gold' => 'flame',
-      'zap' => 'zap',
-      'shield' => 'shield',
-      'crown' || 'crown_emerald' || 'crown_gold' => 'crown',
-      'swords' => 'swords',
-      'trophy' || 'star_trophy' => 'trophy',
-      'mic' || 'mic_star' => 'mic',
-      'star' || 'medal_gold' => 'star',
-      'sparkles' || 'book_sparkle' => 'sparkles',
-      'trending-up' => 'trending-up',
-      'award' || 'ribbon_honor' => 'award',
-      'gem' || 'diamond_star' => 'gem',
-      'heart-handshake' || 'heart_ribbon' => 'heart-handshake',
-      _ => 'award',
+  static IconData iconForKey(String iconKey) {
+    return switch (iconKey) {
+      'flame' || 'flame_bronze' || 'flame_silver' || 'flame_gold' =>
+        Icons.local_fire_department_rounded,
+      'zap' => Icons.bolt_rounded,
+      'shield' => Icons.shield_rounded,
+      'crown' || 'crown_emerald' || 'crown_gold' =>
+        Icons.workspace_premium_rounded,
+      'swords' => Icons.military_tech_rounded,
+      'trophy' || 'star_trophy' => Icons.emoji_events_rounded,
+      'mic' || 'mic_star' => Icons.mic_rounded,
+      'star' || 'medal_gold' => Icons.star_rounded,
+      'sparkles' || 'book_sparkle' => Icons.auto_awesome_rounded,
+      'trending-up' => Icons.trending_up_rounded,
+      'award' || 'ribbon_honor' => Icons.verified_rounded,
+      'gem' || 'diamond_star' => Icons.diamond_rounded,
+      'heart-handshake' || 'heart_ribbon' => Icons.volunteer_activism_rounded,
+      _ => Icons.verified_rounded,
     };
-    return 'assets/badges/$normalized.svg';
   }
 
   static BadgeVisualStyle resolve({
@@ -182,7 +182,7 @@ abstract final class BadgeVisuals {
   }) {
     final tier = tierForBadgeCode(badgeCode);
     return BadgeVisualStyle(
-      assetPath: assetPathForIconKey(iconKey),
+      icon: iconForKey(iconKey),
       tier: tier,
       palette: paletteForTier(tier),
     );
@@ -241,14 +241,10 @@ class BadgeMedallion extends StatelessWidget {
               isLegendary: isLegendary,
             ),
             child: Center(
-              child: SvgPicture.asset(
-                style.assetPath,
-                width: size * 0.50,
-                height: size * 0.50,
-                colorFilter: ColorFilter.mode(
-                  palette.iconColor,
-                  BlendMode.srcIn,
-                ),
+              child: Icon(
+                style.icon,
+                size: size * 0.50,
+                color: palette.iconColor,
               ),
             ),
           ),
@@ -370,14 +366,10 @@ class FounderCrownPill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          SvgPicture.asset(
-            'assets/badges/crown.svg',
-            width: compact ? 13 : 15,
-            height: compact ? 13 : 15,
-            colorFilter: const ColorFilter.mode(
-              Color(0xFFB45309),
-              BlendMode.srcIn,
-            ),
+          Icon(
+            Icons.workspace_premium_rounded,
+            size: compact ? 14 : 16,
+            color: const Color(0xFFB45309),
           ),
           const SizedBox(width: 4),
           Text(
