@@ -89,7 +89,7 @@ BEGIN
   END IF;
 
   IF NOT EXISTS (SELECT 1 FROM public.profiles WHERE id = p_teacher_id AND is_teacher) THEN
-    RAISE insufficient_privilege USING MESSAGE = 'FORBIDDEN';
+    RAISE insufficient_privilege USING MESSAGE = 'ACCESS_DENIED';
   END IF;
 
   SELECT rs.* INTO s
@@ -102,7 +102,7 @@ BEGIN
     AND l.status = 'active'
   FOR SHARE OF l;
   IF NOT FOUND THEN
-    RAISE insufficient_privilege USING MESSAGE = 'FORBIDDEN';
+    RAISE insufficient_privilege USING MESSAGE = 'ACCESS_DENIED';
   END IF;
   IF s.status NOT IN ('submitted', 'in_review', 'evaluated') THEN
     RAISE EXCEPTION 'INVALID_STATE';
@@ -282,7 +282,7 @@ BEGIN
   WHERE l.id = i.link_id AND l.teacher_id = p_teacher_id AND l.student_id = i.student_id
     AND l.status = 'active' FOR SHARE OF l;
   IF NOT FOUND THEN
-    RAISE insufficient_privilege USING MESSAGE = 'FORBIDDEN';
+    RAISE insufficient_privilege USING MESSAGE = 'ACCESS_DENIED';
   END IF;
 
   PERFORM 1 FROM storage.objects
