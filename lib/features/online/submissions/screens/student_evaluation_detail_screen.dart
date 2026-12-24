@@ -86,6 +86,8 @@ class _StudentEvaluationDetailScreenState
         _evaluation = eval != null && eval.isPublished ? eval : null;
         _cachedAudioPath = null;
         _audioErrorAr = null;
+        _cachedFeedbackAudioPath = null;
+        _feedbackAudioErrorAr = null;
         _loading = false;
       });
       if (sub.isAudioAvailable) {
@@ -194,8 +196,10 @@ class _StudentEvaluationDetailScreenState
         _feedbackAudioErrorAr = null;
       });
       try {
-        final cacheKey =
-            FeedbackAudioUploadService.cacheKeyForEvaluation(eval.id);
+        final cacheKey = FeedbackAudioUploadService.cacheKeyForEvaluation(
+          eval.id,
+          editVersion: eval.editVersion,
+        );
         path = await ref.read(audioCacheRepositoryProvider).getOrDownloadAudio(
               ownerCloudUserId: ownerId,
               submissionId: cacheKey,

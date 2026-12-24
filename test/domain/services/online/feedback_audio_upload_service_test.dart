@@ -226,11 +226,26 @@ void main() {
       expect(repo.initiateCalls, 0);
     });
 
-    test('cache key helpers round-trip cleanly and ignore submission keys', () {
-      final key = FeedbackAudioUploadService.cacheKeyForEvaluation('eval-123');
-      expect(key, 'feedback_eval-123');
+    test('cache key helpers version by editVersion, round-trip cleanly, and ignore submission keys', () {
+      final v1 = FeedbackAudioUploadService.cacheKeyForEvaluation('eval-123');
+      final v2 = FeedbackAudioUploadService.cacheKeyForEvaluation(
+        'eval-123',
+        editVersion: 2,
+      );
+      expect(v1, 'feedback_eval-123_v1');
+      expect(v2, 'feedback_eval-123_v2');
+      expect(v1, isNot(v2));
       expect(
-        FeedbackAudioUploadService.evaluationIdFromCacheKey(key),
+        FeedbackAudioUploadService.evaluationIdFromCacheKey(v1),
+        'eval-123',
+      );
+      expect(
+        FeedbackAudioUploadService.evaluationIdFromCacheKey(v2),
+        'eval-123',
+      );
+      // Backwards compatibility with unversioned legacy key
+      expect(
+        FeedbackAudioUploadService.evaluationIdFromCacheKey('feedback_eval-123'),
         'eval-123',
       );
       expect(

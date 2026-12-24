@@ -72,6 +72,7 @@ class _TeacherEvaluationScreenState
   StreamSubscription<AudioPlaybackState>? _playSub;
   AudioPlayerGateway? _player;
   _EvalAudioSource _activeAudioSource = _EvalAudioSource.student;
+  String? _loadedAudioPath;
 
   // Teacher optional voice feedback state.
   AudioRecorderGateway? _recorder;
@@ -118,10 +119,14 @@ class _TeacherEvaluationScreenState
   }
 
   Future<void> _ensureStudentAudioActive() async {
-    if (_activeAudioSource == _EvalAudioSource.student) return;
+    if (_activeAudioSource == _EvalAudioSource.student &&
+        _loadedAudioPath == _cachedAudioPath) {
+      return;
+    }
     if (_cachedAudioPath == null) return;
     await _player?.stop();
     await _player?.loadFile(_cachedAudioPath!);
+    _loadedAudioPath = _cachedAudioPath;
     if (mounted) {
       setState(() => _activeAudioSource = _EvalAudioSource.student);
     }
@@ -246,6 +251,10 @@ class _TeacherEvaluationScreenState
       );
       return;
     }
+    if (_activeAudioSource == _EvalAudioSource.feedback) {
+      _player?.stop();
+      _loadedAudioPath = null;
+    }
     _deleteLocalFeedbackFile(_localFeedbackRecording?.filePath);
     setState(() {
       _isRecordingFeedback = false;
@@ -276,6 +285,9 @@ class _TeacherEvaluationScreenState
       await _player?.stop();
       if (_cachedAudioPath != null) {
         await _player?.loadFile(_cachedAudioPath!);
+        _loadedAudioPath = _cachedAudioPath;
+      } else {
+        _loadedAudioPath = null;
       }
       _activeAudioSource = _EvalAudioSource.student;
     }
@@ -315,6 +327,7 @@ class _TeacherEvaluationScreenState
         try {
           final cacheKey = FeedbackAudioUploadService.cacheKeyForEvaluation(
             _evaluation!.id,
+            editVersion: _evaluation!.editVersion,
           );
           pathToPlay = await ref
               .read(audioCacheRepositoryProvider)
@@ -343,9 +356,11 @@ class _TeacherEvaluationScreenState
     }
 
     if (pathToPlay == null) return;
-    if (_activeAudioSource != _EvalAudioSource.feedback) {
+    if (_activeAudioSource != _EvalAudioSource.feedback ||
+        _loadedAudioPath != pathToPlay) {
       await _player?.stop();
       await _player?.loadFile(pathToPlay);
+      _loadedAudioPath = pathToPlay;
       if (mounted) {
         setState(() => _activeAudioSource = _EvalAudioSource.feedback);
       }
@@ -440,6 +455,7 @@ class _TeacherEvaluationScreenState
       if (!mounted) return;
       setState(() {
         _cachedAudioPath = audioPath;
+        _loadedAudioPath = audioPath;
         _activeAudioSource = _EvalAudioSource.student;
         _audioLoading = false;
         _audioErrorAr = null;
@@ -475,9 +491,15 @@ class _TeacherEvaluationScreenState
         await _player?.pause();
       } catch (_) {}
     }
+    if (_activeAudioSource != _EvalAudioSource.student) {
+      await _ensureStudentAudioActive();
+    }
     if (!mounted) return;
     final maxMs = (_submission?.audioDurationSec ?? 900) * 1000;
-    final posMs = _playback.position.inMilliseconds.clamp(0, maxMs);
+    final posMs = (_activeAudioSource == _EvalAudioSource.student
+            ? _playback.position.inMilliseconds
+            : 0)
+        .clamp(0, maxMs);
     final textCtrl = TextEditingController();
     String category = 'تجويد';
 
@@ -993,12 +1015,15 @@ class _TeacherEvaluationScreenState
                                   IconButton(
                                     tooltip: 'رجوع 5 ثوانٍ',
                                     icon: const Icon(Icons.replay_5),
-                                    onPressed: () => ref
-                                        .read(audioPlayerGatewayProvider)
-                                        .seek(
-                                          _playback.position -
-                                              const Duration(seconds: 5),
-                                        ),
+                                    onPressed: () async {
+                                      await _ensureStudentAudioActive();
+                                      await ref
+                                          .read(audioPlayerGatewayProvider)
+                                          .seek(
+                                            _playback.position -
+                                                const Duration(seconds: 5),
+                                          );
+                                    },
                                   ),
                                   IconButton(
                                     iconSize: 40,
@@ -1015,12 +1040,15 @@ class _TeacherEvaluationScreenState
                                   IconButton(
                                     tooltip: 'تقديم 5 ثوانٍ',
                                     icon: const Icon(Icons.forward_5),
-                                    onPressed: () => ref
-                                        .read(audioPlayerGatewayProvider)
-                                        .seek(
-                                          _playback.position +
-                                              const Duration(seconds: 5),
-                                        ),
+                                    onPressed: () async {
+                                      await _ensureStudentAudioActive();
+                                      await ref
+                                          .read(audioPlayerGatewayProvider)
+                                          .seek(
+                                            _playback.position +
+                                                const Duration(seconds: 5),
+                                          );
+                                    },
                                   ),
                                   TextButton(
                                     onPressed: () {
@@ -1038,7 +1066,9 @@ class _TeacherEvaluationScreenState
                                 ],
                               ),
                               Slider(
-                                value: _playback.duration.inMilliseconds > 0
+                                value: _activeAudioSource ==
+                                            _EvalAudioSource.student &&
+                                        _playback.duration.inMilliseconds > 0
                                     ? _playback.position.inMilliseconds
                                         .clamp(
                                           0,
@@ -1046,13 +1076,18 @@ class _TeacherEvaluationScreenState
                                         )
                                         .toDouble()
                                     : 0.0,
-                                max: _playback.duration.inMilliseconds > 0
+                                max: _activeAudioSource ==
+                                            _EvalAudioSource.student &&
+                                        _playback.duration.inMilliseconds > 0
                                     ? _playback.duration.inMilliseconds
                                         .toDouble()
                                     : 1.0,
-                                onChanged: (ms) => ref
-                                    .read(audioPlayerGatewayProvider)
-                                    .seek(Duration(milliseconds: ms.round())),
+                                onChanged: (ms) async {
+                                  await _ensureStudentAudioActive();
+                                  await ref
+                                      .read(audioPlayerGatewayProvider)
+                                      .seek(Duration(milliseconds: ms.round()));
+                                },
                               ),
                               Padding(
                                 padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -1060,7 +1095,12 @@ class _TeacherEvaluationScreenState
                                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                   children: [
                                     Text(
-                                      _fmtMs(_playback.position.inMilliseconds),
+                                      _fmtMs(
+                                        _activeAudioSource ==
+                                                _EvalAudioSource.student
+                                            ? _playback.position.inMilliseconds
+                                            : 0,
+                                      ),
                                       style: const TextStyle(
                                         fontSize: 11.5,
                                         color: AppColors.textSecondary,
@@ -1068,7 +1108,11 @@ class _TeacherEvaluationScreenState
                                     ),
                                     Text(
                                       _fmtMs(
-                                        _playback.duration.inMilliseconds > 0
+                                        _activeAudioSource ==
+                                                    _EvalAudioSource.student &&
+                                                _playback
+                                                        .duration.inMilliseconds >
+                                                    0
                                             ? _playback.duration.inMilliseconds
                                             : (sub?.audioDurationSec ?? 0) * 1000,
                                       ),
@@ -1129,9 +1173,12 @@ class _TeacherEvaluationScreenState
                             label: Text(_fmtMs(_notes[i].timestampMs)),
                             onPressed: _cachedAudioPath == null
                                 ? null
-                                : () => ref
-                                    .read(audioPlayerGatewayProvider)
-                                    .seek(_notes[i].position),
+                                : () async {
+                                    await _ensureStudentAudioActive();
+                                    await ref
+                                        .read(audioPlayerGatewayProvider)
+                                        .seek(_notes[i].position);
+                                  },
                           ),
                           title: Text(_notes[i].noteText),
                           subtitle: Text(_notes[i].category),

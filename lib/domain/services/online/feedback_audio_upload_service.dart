@@ -19,14 +19,23 @@ class FeedbackAudioUploadService {
   static const int maxDurationSec = 300; // 5 minutes
 
   /// Cache key prefix used in `AudioCacheRepository` so teacher voice feedback
-  /// never collides with the student's submission audio key.
-  static String cacheKeyForEvaluation(String evaluationId) =>
-      'feedback_$evaluationId';
+  /// never collides with the student's submission audio key, and versions by
+  /// [editVersion] so replacing feedback audio on edit invalidates stale cache.
+  static String cacheKeyForEvaluation(
+    String evaluationId, {
+    int editVersion = 1,
+  }) =>
+      'feedback_${evaluationId}_v$editVersion';
 
-  static String? evaluationIdFromCacheKey(String cacheKey) =>
-      cacheKey.startsWith('feedback_')
-          ? cacheKey.substring('feedback_'.length)
-          : null;
+  static String? evaluationIdFromCacheKey(String cacheKey) {
+    if (!cacheKey.startsWith('feedback_')) return null;
+    final rest = cacheKey.substring('feedback_'.length);
+    final versionSep = rest.lastIndexOf('_v');
+    if (versionSep > 0) {
+      return rest.substring(0, versionSep);
+    }
+    return rest;
+  }
 
   final EvaluationRepository _evaluationRepo;
   final AudioTransferGateway _uploader;
