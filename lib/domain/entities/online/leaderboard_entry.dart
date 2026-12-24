@@ -15,6 +15,7 @@ abstract class LeaderboardEntry with _$LeaderboardEntry {
     double? overallScore,
     @Default(0) int memorizedJuzCount,
     @Default(0) int totalEvaluatedCount,
+    @Default(0) int badgeCount,
   }) = _LeaderboardEntry;
 
   factory LeaderboardEntry.fromJson(Map<String, dynamic> json) =>

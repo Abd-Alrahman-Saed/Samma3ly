@@ -142,6 +142,16 @@ abstract final class SupabaseErrorMapper {
         message: 'عدد الأجزاء المحفوظة يجب أن يكون بين 0 و 30 جزءاً.',
       );
     }
+    if (code.contains('INVALID_BADGE')) {
+      return const AppError.validation(
+        message: 'الشارة المختارة غير صالحة للمنح اليدوي.',
+      );
+    }
+    if (code.contains('INVALID_NOTE')) {
+      return const AppError.validation(
+        message: 'ملاحظة الشارة يجب ألا تتجاوز 200 حرف.',
+      );
+    }
     if (code.contains('INVALID_FEEDBACK_AUDIO')) {
       return const AppError.validation(
         message: 'تعذر إرفاق الملاحظة الصوتية. أعد التسجيل وحاول مرة أخرى.',

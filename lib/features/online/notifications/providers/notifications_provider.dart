@@ -6,6 +6,8 @@ import '../../../../domain/repositories/online/online_notification_repository.da
 import '../../../../online_providers.dart';
 import '../../assignments/screens/student_assignments_screen.dart';
 import '../../assignments/screens/teacher_assignments_screen.dart';
+import '../../badges/providers/badges_provider.dart';
+import '../../leaderboard/providers/leaderboard_provider.dart';
 import '../../relationships/providers/relationship_provider.dart';
 import '../notification_deep_link.dart';
 
@@ -231,6 +233,9 @@ void invalidateOnlineProvidersForNotification(
       ref.read(studentSubmissionsRefreshTickProvider.notifier).state++;
     case NotificationEventType.storageQuotaWarning:
       break;
+    case NotificationEventType.badgeEarned:
+      ref.invalidate(studentProfileSummaryProvider);
+      ref.invalidate(teacherLeaderboardProvider);
   }
 }
 

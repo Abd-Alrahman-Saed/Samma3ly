@@ -107,6 +107,7 @@ class SupabaseLeaderboardRepo implements LeaderboardRepository {
       overallScore: rawScore == null ? null : (rawScore as num).toDouble(),
       memorizedJuzCount: (map['memorized_juz_count'] as num?)?.toInt() ?? 0,
       totalEvaluatedCount: (map['total_evaluated_count'] as num?)?.toInt() ?? 0,
+      badgeCount: (map['badge_count'] as num?)?.toInt() ?? 0,
     );
   }
 }

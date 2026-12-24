@@ -47,4 +47,5 @@ const _$NotificationEventTypeEnumMap = {
   NotificationEventType.pendingReviewReminder: 'pending_review_reminder',
   NotificationEventType.audioExpiryWarning: 'audio_expiry_warning',
   NotificationEventType.storageQuotaWarning: 'storage_quota_warning',
+  NotificationEventType.badgeEarned: 'badge_earned',
 };

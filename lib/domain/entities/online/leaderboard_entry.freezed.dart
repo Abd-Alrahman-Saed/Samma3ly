@@ -23,6 +23,7 @@ mixin _$LeaderboardEntry {
   double? get overallScore;
   int get memorizedJuzCount;
   int get totalEvaluatedCount;
+  int get badgeCount;
 
   /// Create a copy of LeaderboardEntry
   /// with the given fields replaced by the non-null parameter values.
@@ -55,7 +56,9 @@ mixin _$LeaderboardEntry {
             (identical(other.memorizedJuzCount, memorizedJuzCount) ||
                 other.memorizedJuzCount == memorizedJuzCount) &&
             (identical(other.totalEvaluatedCount, totalEvaluatedCount) ||
-                other.totalEvaluatedCount == totalEvaluatedCount));
+                other.totalEvaluatedCount == totalEvaluatedCount) &&
+            (identical(other.badgeCount, badgeCount) ||
+                other.badgeCount == badgeCount));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -70,11 +73,12 @@ mixin _$LeaderboardEntry {
       longestStreakDays,
       overallScore,
       memorizedJuzCount,
-      totalEvaluatedCount);
+      totalEvaluatedCount,
+      badgeCount);
 
   @override
   String toString() {
-    return 'LeaderboardEntry(rank: $rank, studentId: $studentId, displayName: $displayName, isMe: $isMe, streakDays: $streakDays, longestStreakDays: $longestStreakDays, overallScore: $overallScore, memorizedJuzCount: $memorizedJuzCount, totalEvaluatedCount: $totalEvaluatedCount)';
+    return 'LeaderboardEntry(rank: $rank, studentId: $studentId, displayName: $displayName, isMe: $isMe, streakDays: $streakDays, longestStreakDays: $longestStreakDays, overallScore: $overallScore, memorizedJuzCount: $memorizedJuzCount, totalEvaluatedCount: $totalEvaluatedCount, badgeCount: $badgeCount)';
   }
 }
 
@@ -93,7 +97,8 @@ abstract mixin class $LeaderboardEntryCopyWith<$Res> {
       int longestStreakDays,
       double? overallScore,
       int memorizedJuzCount,
-      int totalEvaluatedCount});
+      int totalEvaluatedCount,
+      int badgeCount});
 }
 
 /// @nodoc
@@ -118,6 +123,7 @@ class _$LeaderboardEntryCopyWithImpl<$Res>
     Object? overallScore = freezed,
     Object? memorizedJuzCount = null,
     Object? totalEvaluatedCount = null,
+    Object? badgeCount = null,
   }) {
     return _then(_self.copyWith(
       rank: null == rank
@@ -155,6 +161,10 @@ class _$LeaderboardEntryCopyWithImpl<$Res>
       totalEvaluatedCount: null == totalEvaluatedCount
           ? _self.totalEvaluatedCount
           : totalEvaluatedCount // ignore: cast_nullable_to_non_nullable
+              as int,
+      badgeCount: null == badgeCount
+          ? _self.badgeCount
+          : badgeCount // ignore: cast_nullable_to_non_nullable
               as int,
     ));
   }
@@ -262,7 +272,8 @@ extension LeaderboardEntryPatterns on LeaderboardEntry {
             int longestStreakDays,
             double? overallScore,
             int memorizedJuzCount,
-            int totalEvaluatedCount)?
+            int totalEvaluatedCount,
+            int badgeCount)?
         $default, {
     required TResult orElse(),
   }) {
@@ -278,7 +289,8 @@ extension LeaderboardEntryPatterns on LeaderboardEntry {
             _that.longestStreakDays,
             _that.overallScore,
             _that.memorizedJuzCount,
-            _that.totalEvaluatedCount);
+            _that.totalEvaluatedCount,
+            _that.badgeCount);
       case _:
         return orElse();
     }
@@ -308,7 +320,8 @@ extension LeaderboardEntryPatterns on LeaderboardEntry {
             int longestStreakDays,
             double? overallScore,
             int memorizedJuzCount,
-            int totalEvaluatedCount)
+            int totalEvaluatedCount,
+            int badgeCount)
         $default,
   ) {
     final _that = this;
@@ -323,7 +336,8 @@ extension LeaderboardEntryPatterns on LeaderboardEntry {
             _that.longestStreakDays,
             _that.overallScore,
             _that.memorizedJuzCount,
-            _that.totalEvaluatedCount);
+            _that.totalEvaluatedCount,
+            _that.badgeCount);
       case _:
         throw StateError('Unexpected subclass');
     }
@@ -352,7 +366,8 @@ extension LeaderboardEntryPatterns on LeaderboardEntry {
             int longestStreakDays,
             double? overallScore,
             int memorizedJuzCount,
-            int totalEvaluatedCount)?
+            int totalEvaluatedCount,
+            int badgeCount)?
         $default,
   ) {
     final _that = this;
@@ -367,7 +382,8 @@ extension LeaderboardEntryPatterns on LeaderboardEntry {
             _that.longestStreakDays,
             _that.overallScore,
             _that.memorizedJuzCount,
-            _that.totalEvaluatedCount);
+            _that.totalEvaluatedCount,
+            _that.badgeCount);
       case _:
         return null;
     }
@@ -386,7 +402,8 @@ class _LeaderboardEntry implements LeaderboardEntry {
       this.longestStreakDays = 0,
       this.overallScore,
       this.memorizedJuzCount = 0,
-      this.totalEvaluatedCount = 0});
+      this.totalEvaluatedCount = 0,
+      this.badgeCount = 0});
   factory _LeaderboardEntry.fromJson(Map<String, dynamic> json) =>
       _$LeaderboardEntryFromJson(json);
 
@@ -413,6 +430,9 @@ class _LeaderboardEntry implements LeaderboardEntry {
   @override
   @JsonKey()
   final int totalEvaluatedCount;
+  @override
+  @JsonKey()
+  final int badgeCount;
 
   /// Create a copy of LeaderboardEntry
   /// with the given fields replaced by the non-null parameter values.
@@ -449,7 +469,9 @@ class _LeaderboardEntry implements LeaderboardEntry {
             (identical(other.memorizedJuzCount, memorizedJuzCount) ||
                 other.memorizedJuzCount == memorizedJuzCount) &&
             (identical(other.totalEvaluatedCount, totalEvaluatedCount) ||
-                other.totalEvaluatedCount == totalEvaluatedCount));
+                other.totalEvaluatedCount == totalEvaluatedCount) &&
+            (identical(other.badgeCount, badgeCount) ||
+                other.badgeCount == badgeCount));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -464,11 +486,12 @@ class _LeaderboardEntry implements LeaderboardEntry {
       longestStreakDays,
       overallScore,
       memorizedJuzCount,
-      totalEvaluatedCount);
+      totalEvaluatedCount,
+      badgeCount);
 
   @override
   String toString() {
-    return 'LeaderboardEntry(rank: $rank, studentId: $studentId, displayName: $displayName, isMe: $isMe, streakDays: $streakDays, longestStreakDays: $longestStreakDays, overallScore: $overallScore, memorizedJuzCount: $memorizedJuzCount, totalEvaluatedCount: $totalEvaluatedCount)';
+    return 'LeaderboardEntry(rank: $rank, studentId: $studentId, displayName: $displayName, isMe: $isMe, streakDays: $streakDays, longestStreakDays: $longestStreakDays, overallScore: $overallScore, memorizedJuzCount: $memorizedJuzCount, totalEvaluatedCount: $totalEvaluatedCount, badgeCount: $badgeCount)';
   }
 }
 
@@ -489,7 +512,8 @@ abstract mixin class _$LeaderboardEntryCopyWith<$Res>
       int longestStreakDays,
       double? overallScore,
       int memorizedJuzCount,
-      int totalEvaluatedCount});
+      int totalEvaluatedCount,
+      int badgeCount});
 }
 
 /// @nodoc
@@ -514,6 +538,7 @@ class __$LeaderboardEntryCopyWithImpl<$Res>
     Object? overallScore = freezed,
     Object? memorizedJuzCount = null,
     Object? totalEvaluatedCount = null,
+    Object? badgeCount = null,
   }) {
     return _then(_LeaderboardEntry(
       rank: null == rank
@@ -551,6 +576,10 @@ class __$LeaderboardEntryCopyWithImpl<$Res>
       totalEvaluatedCount: null == totalEvaluatedCount
           ? _self.totalEvaluatedCount
           : totalEvaluatedCount // ignore: cast_nullable_to_non_nullable
+              as int,
+      badgeCount: null == badgeCount
+          ? _self.badgeCount
+          : badgeCount // ignore: cast_nullable_to_non_nullable
               as int,
     ));
   }

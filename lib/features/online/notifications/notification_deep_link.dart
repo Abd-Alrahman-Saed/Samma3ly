@@ -16,6 +16,7 @@ abstract final class NotificationDeepLink {
     'pending_review_reminder': NotificationEventType.pendingReviewReminder,
     'audio_expiry_warning': NotificationEventType.audioExpiryWarning,
     'storage_quota_warning': NotificationEventType.storageQuotaWarning,
+    'badge_earned': NotificationEventType.badgeEarned,
   };
 
   static NotificationEventType? parseType(String? raw) {
@@ -53,6 +54,7 @@ abstract final class NotificationDeepLink {
       NotificationEventType.pendingReviewReminder => '/online/teacher/inbox',
       NotificationEventType.audioExpiryWarning => '/online/notifications',
       NotificationEventType.storageQuotaWarning => '/online/operator-health',
+      NotificationEventType.badgeEarned => '/student/profile',
     };
   }
 
