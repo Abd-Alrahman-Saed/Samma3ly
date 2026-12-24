@@ -434,6 +434,9 @@ class _TeacherLiveEvaluationScreenState
         );
       }
     }
+    await ref
+        .read(memorizedJuzSyncServiceProvider)
+        .syncForLocalStudent(localStudentId);
   }
 
   @override

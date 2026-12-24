@@ -16,7 +16,30 @@ const titles: Record<string, string> = {
   pending_review_reminder: "لديك تسميعات بانتظار التقييم",
   audio_expiry_warning: "تنبيه: اقترب انتهاء صلاحية تسجيل صوتي",
   storage_quota_warning: "تنبيه سعة التخزين السحابي (75%+)",
+  badge_earned: "مبارك! حصلت على شارة جديدة",
+  memorization_reminder: "ورد الحفظ مستنيك يا نجم ⭐",
+  revision_reminder: "مراجعة سريعة يا حافظ!",
+  streak_warning: "إلحق الستريك بتاعك قبل ما يخلص!",
+  teacher_evaluation_reminder: "يا أستاذنا! عندك تسميعات مستنية تقييمك",
+  teacher_pending_reminder: "فيه تسميعات مستنية تقييمك يا أستاذ",
+  teacher_achievement: "عاش يا أستاذ! خلصت كل التقييمات",
 };
+
+const DEFAULT_PUSH_BODY = "افتح التطبيق لعرض التفاصيل";
+
+function sanitizePushText(
+  raw: unknown,
+  fallback: string,
+  maxLen: number,
+): string {
+  if (typeof raw !== "string") return fallback;
+  const cleaned = raw
+    .replace(/https?:\/\/\S+/gi, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!cleaned) return fallback;
+  return cleaned.length > maxLen ? cleaned.slice(0, maxLen) : cleaned;
+}
 
 type Transport = (url: string, options: RequestInit) => Promise<Response>;
 const oauth = "https://oauth2.googleapis.com/token";
@@ -142,7 +165,7 @@ export async function dispatch(
     }
     const row = await db(
       "/rest/v1/notifications?id=eq." + id +
-        "&select=recipient_id,type,entity_type,entity_id",
+        "&select=recipient_id,type,title_ar,body_ar,entity_type,entity_id",
     );
     if (!row.ok) throw new Error("notification");
     const [event] = await row.json();
@@ -151,12 +174,12 @@ export async function dispatch(
     const { type, entity_type, entity_id } = event;
     if (
       typeof type !== "string" || !Object.hasOwn(titles, type) ||
-      !["link", "assignment", "submission", "evaluation", "system", null]
+      !["link", "assignment", "submission", "evaluation", "system", "badge", null]
         .includes(entity_type)
     ) throw new Error("event");
     const notification = {
-      title: titles[type],
-      body: "افتح التطبيق لعرض التفاصيل",
+      title: sanitizePushText(event.title_ar, titles[type], 120),
+      body: sanitizePushText(event.body_ar, DEFAULT_PUSH_BODY, 300),
     };
     const data = {
       type,

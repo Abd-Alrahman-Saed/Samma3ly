@@ -859,6 +859,9 @@ class _TeacherEvaluationScreenState
         );
       }
     }
+    await ref
+        .read(memorizedJuzSyncServiceProvider)
+        .syncForLocalStudent(localStudentId);
     if (mounted) {
       AppSnackbar.success(context, 'تم تحديث سجل الأرباع المحفوظة.');
     }

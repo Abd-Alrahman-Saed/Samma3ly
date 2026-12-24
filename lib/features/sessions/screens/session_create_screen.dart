@@ -23,6 +23,7 @@ import 'package:quran_mobile/data/local/database/app_database.dart' hide Student
 import 'package:quran_mobile/features/sessions/providers/session_provider.dart';
 import 'package:quran_mobile/features/sessions/widgets/session_share_card.dart';
 import 'package:quran_mobile/features/students/providers/student_provider.dart';
+import 'package:quran_mobile/online_providers.dart';
 import 'package:quran_mobile/providers.dart';
 
 /// القسم ح.14 — أنواع المراجعة الجاهزة كأزرار سريعة (شرائح اختيار). أي
@@ -327,6 +328,9 @@ class _SessionCreateScreenState extends ConsumerState<SessionCreateScreen> {
 
       if (!_isEdit) {
         await ref.read(progressServiceProvider).syncStudentProgress(_studentId!);
+        await ref
+            .read(memorizedJuzSyncServiceProvider)
+            .syncForLocalStudent(_studentId!);
         if (_memSurahId != null) {
           await ref.read(memorizedRangeServiceProvider).syncFromSession(
             _studentId!,

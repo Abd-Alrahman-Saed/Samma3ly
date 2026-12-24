@@ -5,6 +5,7 @@ import 'package:quran_mobile/core/widgets/online_status_banner.dart';
 import 'package:quran_mobile/domain/entities/online/online_notification.dart';
 import 'package:quran_mobile/domain/entities/online/online_profile.dart';
 import 'package:quran_mobile/domain/entities/online/quota_status.dart';
+import 'package:quran_mobile/domain/entities/online/smart_notification_preferences.dart';
 import 'package:quran_mobile/domain/repositories/online/online_notification_repository.dart';
 import 'package:quran_mobile/features/online/settings/operator_health_screen.dart';
 import 'package:quran_mobile/online_providers.dart';
@@ -46,6 +47,16 @@ class _OperatorHealthRepo implements OnlineNotificationRepository {
   @override
   Stream<OnlineNotification> watchIncomingNotifications() =>
       const Stream.empty();
+
+  @override
+  Future<SmartNotificationPreferences> getNotificationPreferences() async =>
+      const SmartNotificationPreferences();
+
+  @override
+  Future<SmartNotificationPreferences> updateNotificationPreferences(
+    SmartNotificationPreferences preferences,
+  ) async =>
+      preferences;
 }
 
 void main() {

@@ -254,6 +254,7 @@ class SupabaseRelationshipRepo implements RelationshipRepository {
       teacherDisplayName: teacherMap?['display_name'] as String?,
       rejectionReason: row['rejection_reason'] as String?,
       endedBy: row['ended_by'] as String?,
+      memorizedJuzCount: (row['memorized_juz_count'] as num?)?.toInt() ?? 0,
       createdAt: row['requested_at'] != null
           ? DateTime.tryParse(row['requested_at'] as String)
           : null,

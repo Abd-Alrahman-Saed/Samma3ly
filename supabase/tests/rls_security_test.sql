@@ -3,7 +3,7 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SET LOCAL search_path = public, extensions, pg_temp;
-SELECT plan(217);
+SELECT plan(222);
 
 -- Session-local handles let negative tests target real rows hidden by RLS.
 CREATE FUNCTION pg_temp.keep(k text, v text) RETURNS void LANGUAGE sql AS $$
@@ -23,7 +23,7 @@ SELECT pg_temp.keep(k, gen_random_uuid()::text)
 FROM unnest(ARRAY['teacher_a','teacher_b','student_a','student_b','upload','expired','retake']) k;
 
 SELECT is((SELECT count(*) FROM pg_class WHERE relnamespace = 'public'::regnamespace
-  AND relkind = 'r' AND relrowsecurity AND relforcerowsecurity), 19::bigint, '19 forced RLS tables');
+  AND relkind = 'r' AND relrowsecurity AND relforcerowsecurity), 24::bigint, '24 forced RLS tables');
 SELECT is_empty($$SELECT relname FROM pg_class WHERE relnamespace = 'public'::regnamespace
   AND relkind = 'r' AND has_table_privilege('anon',oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')$$,
   'anonymous clients have no table grants');
@@ -39,7 +39,7 @@ SELECT is((SELECT count(*) FROM pg_proc WHERE pronamespace = 'public'::regnamesp
   AND left(proname,4) = 'rpc_' AND prosecdef AND 'search_path=public, pg_temp' = ANY(proconfig)
   AND has_function_privilege('authenticated',oid,'EXECUTE')
   AND NOT has_function_privilege('anon',oid,'EXECUTE')
-  AND NOT has_function_privilege('service_role',oid,'EXECUTE')),12::bigint,'12 authenticated RPCs only');
+  AND NOT has_function_privilege('service_role',oid,'EXECUTE')),18::bigint,'18 authenticated RPCs only');
 SELECT is((SELECT count(*) FROM pg_proc WHERE pronamespace = 'public'::regnamespace
   AND left(proname,9) = 'internal_' AND prosecdef AND 'search_path=public, pg_temp' = ANY(proconfig)
   AND has_function_privilege('service_role',oid,'EXECUTE')

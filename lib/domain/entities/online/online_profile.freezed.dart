@@ -20,6 +20,7 @@ mixin _$OnlineProfile {
   bool get isTeacher;
   bool get isStudent;
   bool get isOperator;
+  bool get isFounder;
   bool get isMinorSelfDeclared;
   DateTime? get guardianConsentConfirmedAt;
   DateTime? get createdAt;
@@ -51,6 +52,8 @@ mixin _$OnlineProfile {
                 other.isStudent == isStudent) &&
             (identical(other.isOperator, isOperator) ||
                 other.isOperator == isOperator) &&
+            (identical(other.isFounder, isFounder) ||
+                other.isFounder == isFounder) &&
             (identical(other.isMinorSelfDeclared, isMinorSelfDeclared) ||
                 other.isMinorSelfDeclared == isMinorSelfDeclared) &&
             (identical(other.guardianConsentConfirmedAt,
@@ -73,6 +76,7 @@ mixin _$OnlineProfile {
       isTeacher,
       isStudent,
       isOperator,
+      isFounder,
       isMinorSelfDeclared,
       guardianConsentConfirmedAt,
       createdAt,
@@ -80,7 +84,7 @@ mixin _$OnlineProfile {
 
   @override
   String toString() {
-    return 'OnlineProfile(id: $id, displayName: $displayName, phone: $phone, isTeacher: $isTeacher, isStudent: $isStudent, isOperator: $isOperator, isMinorSelfDeclared: $isMinorSelfDeclared, guardianConsentConfirmedAt: $guardianConsentConfirmedAt, createdAt: $createdAt, updatedAt: $updatedAt)';
+    return 'OnlineProfile(id: $id, displayName: $displayName, phone: $phone, isTeacher: $isTeacher, isStudent: $isStudent, isOperator: $isOperator, isFounder: $isFounder, isMinorSelfDeclared: $isMinorSelfDeclared, guardianConsentConfirmedAt: $guardianConsentConfirmedAt, createdAt: $createdAt, updatedAt: $updatedAt)';
   }
 }
 
@@ -97,6 +101,7 @@ abstract mixin class $OnlineProfileCopyWith<$Res> {
       bool isTeacher,
       bool isStudent,
       bool isOperator,
+      bool isFounder,
       bool isMinorSelfDeclared,
       DateTime? guardianConsentConfirmedAt,
       DateTime? createdAt,
@@ -122,6 +127,7 @@ class _$OnlineProfileCopyWithImpl<$Res>
     Object? isTeacher = null,
     Object? isStudent = null,
     Object? isOperator = null,
+    Object? isFounder = null,
     Object? isMinorSelfDeclared = null,
     Object? guardianConsentConfirmedAt = freezed,
     Object? createdAt = freezed,
@@ -151,6 +157,10 @@ class _$OnlineProfileCopyWithImpl<$Res>
       isOperator: null == isOperator
           ? _self.isOperator
           : isOperator // ignore: cast_nullable_to_non_nullable
+              as bool,
+      isFounder: null == isFounder
+          ? _self.isFounder
+          : isFounder // ignore: cast_nullable_to_non_nullable
               as bool,
       isMinorSelfDeclared: null == isMinorSelfDeclared
           ? _self.isMinorSelfDeclared
@@ -272,6 +282,7 @@ extension OnlineProfilePatterns on OnlineProfile {
             bool isTeacher,
             bool isStudent,
             bool isOperator,
+            bool isFounder,
             bool isMinorSelfDeclared,
             DateTime? guardianConsentConfirmedAt,
             DateTime? createdAt,
@@ -289,6 +300,7 @@ extension OnlineProfilePatterns on OnlineProfile {
             _that.isTeacher,
             _that.isStudent,
             _that.isOperator,
+            _that.isFounder,
             _that.isMinorSelfDeclared,
             _that.guardianConsentConfirmedAt,
             _that.createdAt,
@@ -320,6 +332,7 @@ extension OnlineProfilePatterns on OnlineProfile {
             bool isTeacher,
             bool isStudent,
             bool isOperator,
+            bool isFounder,
             bool isMinorSelfDeclared,
             DateTime? guardianConsentConfirmedAt,
             DateTime? createdAt,
@@ -336,6 +349,7 @@ extension OnlineProfilePatterns on OnlineProfile {
             _that.isTeacher,
             _that.isStudent,
             _that.isOperator,
+            _that.isFounder,
             _that.isMinorSelfDeclared,
             _that.guardianConsentConfirmedAt,
             _that.createdAt,
@@ -366,6 +380,7 @@ extension OnlineProfilePatterns on OnlineProfile {
             bool isTeacher,
             bool isStudent,
             bool isOperator,
+            bool isFounder,
             bool isMinorSelfDeclared,
             DateTime? guardianConsentConfirmedAt,
             DateTime? createdAt,
@@ -382,6 +397,7 @@ extension OnlineProfilePatterns on OnlineProfile {
             _that.isTeacher,
             _that.isStudent,
             _that.isOperator,
+            _that.isFounder,
             _that.isMinorSelfDeclared,
             _that.guardianConsentConfirmedAt,
             _that.createdAt,
@@ -402,6 +418,7 @@ class _OnlineProfile extends OnlineProfile {
       this.isTeacher = false,
       this.isStudent = false,
       this.isOperator = false,
+      this.isFounder = false,
       this.isMinorSelfDeclared = false,
       this.guardianConsentConfirmedAt,
       this.createdAt,
@@ -425,6 +442,9 @@ class _OnlineProfile extends OnlineProfile {
   @override
   @JsonKey()
   final bool isOperator;
+  @override
+  @JsonKey()
+  final bool isFounder;
   @override
   @JsonKey()
   final bool isMinorSelfDeclared;
@@ -465,6 +485,8 @@ class _OnlineProfile extends OnlineProfile {
                 other.isStudent == isStudent) &&
             (identical(other.isOperator, isOperator) ||
                 other.isOperator == isOperator) &&
+            (identical(other.isFounder, isFounder) ||
+                other.isFounder == isFounder) &&
             (identical(other.isMinorSelfDeclared, isMinorSelfDeclared) ||
                 other.isMinorSelfDeclared == isMinorSelfDeclared) &&
             (identical(other.guardianConsentConfirmedAt,
@@ -487,6 +509,7 @@ class _OnlineProfile extends OnlineProfile {
       isTeacher,
       isStudent,
       isOperator,
+      isFounder,
       isMinorSelfDeclared,
       guardianConsentConfirmedAt,
       createdAt,
@@ -494,7 +517,7 @@ class _OnlineProfile extends OnlineProfile {
 
   @override
   String toString() {
-    return 'OnlineProfile(id: $id, displayName: $displayName, phone: $phone, isTeacher: $isTeacher, isStudent: $isStudent, isOperator: $isOperator, isMinorSelfDeclared: $isMinorSelfDeclared, guardianConsentConfirmedAt: $guardianConsentConfirmedAt, createdAt: $createdAt, updatedAt: $updatedAt)';
+    return 'OnlineProfile(id: $id, displayName: $displayName, phone: $phone, isTeacher: $isTeacher, isStudent: $isStudent, isOperator: $isOperator, isFounder: $isFounder, isMinorSelfDeclared: $isMinorSelfDeclared, guardianConsentConfirmedAt: $guardianConsentConfirmedAt, createdAt: $createdAt, updatedAt: $updatedAt)';
   }
 }
 
@@ -513,6 +536,7 @@ abstract mixin class _$OnlineProfileCopyWith<$Res>
       bool isTeacher,
       bool isStudent,
       bool isOperator,
+      bool isFounder,
       bool isMinorSelfDeclared,
       DateTime? guardianConsentConfirmedAt,
       DateTime? createdAt,
@@ -538,6 +562,7 @@ class __$OnlineProfileCopyWithImpl<$Res>
     Object? isTeacher = null,
     Object? isStudent = null,
     Object? isOperator = null,
+    Object? isFounder = null,
     Object? isMinorSelfDeclared = null,
     Object? guardianConsentConfirmedAt = freezed,
     Object? createdAt = freezed,
@@ -567,6 +592,10 @@ class __$OnlineProfileCopyWithImpl<$Res>
       isOperator: null == isOperator
           ? _self.isOperator
           : isOperator // ignore: cast_nullable_to_non_nullable
+              as bool,
+      isFounder: null == isFounder
+          ? _self.isFounder
+          : isFounder // ignore: cast_nullable_to_non_nullable
               as bool,
       isMinorSelfDeclared: null == isMinorSelfDeclared
           ? _self.isMinorSelfDeclared

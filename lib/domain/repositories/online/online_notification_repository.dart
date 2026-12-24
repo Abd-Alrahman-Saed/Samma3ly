@@ -1,5 +1,6 @@
 import '../../entities/online/online_notification.dart';
 import '../../entities/online/quota_status.dart';
+import '../../entities/online/smart_notification_preferences.dart';
 
 abstract interface class OnlineNotificationRepository {
   Future<List<OnlineNotification>> listNotifications({
@@ -16,4 +17,9 @@ abstract interface class OnlineNotificationRepository {
   Future<void> unregisterDeviceToken(String fcmToken);
 
   Future<OperatorHealth> getOperatorHealth();
+
+  Future<SmartNotificationPreferences> getNotificationPreferences();
+  Future<SmartNotificationPreferences> updateNotificationPreferences(
+    SmartNotificationPreferences preferences,
+  );
 }

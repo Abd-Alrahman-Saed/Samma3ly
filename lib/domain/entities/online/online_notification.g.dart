@@ -47,4 +47,12 @@ const _$NotificationEventTypeEnumMap = {
   NotificationEventType.pendingReviewReminder: 'pending_review_reminder',
   NotificationEventType.audioExpiryWarning: 'audio_expiry_warning',
   NotificationEventType.storageQuotaWarning: 'storage_quota_warning',
+  NotificationEventType.badgeEarned: 'badge_earned',
+  NotificationEventType.memorizationReminder: 'memorization_reminder',
+  NotificationEventType.revisionReminder: 'revision_reminder',
+  NotificationEventType.streakWarning: 'streak_warning',
+  NotificationEventType.teacherEvaluationReminder:
+      'teacher_evaluation_reminder',
+  NotificationEventType.teacherPendingReminder: 'teacher_pending_reminder',
+  NotificationEventType.teacherAchievement: 'teacher_achievement',
 };

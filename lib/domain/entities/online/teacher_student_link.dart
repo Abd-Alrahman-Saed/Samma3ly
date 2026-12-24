@@ -39,6 +39,7 @@ abstract class TeacherStudentLink with _$TeacherStudentLink {
     String? studentDisplayName,
     String? rejectionReason,
     String? endedBy,
+    @Default(0) int memorizedJuzCount,
     DateTime? createdAt,
     DateTime? approvedAt,
     DateTime? endedAt,

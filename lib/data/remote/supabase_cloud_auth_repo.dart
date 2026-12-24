@@ -315,6 +315,7 @@ class SupabaseCloudAuthRepo implements CloudAuthRepository {
       isTeacher: (row['is_teacher'] as bool?) ?? false,
       isStudent: (row['is_student'] as bool?) ?? false,
       isOperator: (row['is_operator'] as bool?) ?? false,
+      isFounder: (row['is_founder'] as bool?) ?? false,
       isMinorSelfDeclared: (row['is_minor'] as bool?) ?? false,
       guardianConsentConfirmedAt: row['guardian_consent_at'] != null
           ? DateTime.tryParse(row['guardian_consent_at'] as String)
