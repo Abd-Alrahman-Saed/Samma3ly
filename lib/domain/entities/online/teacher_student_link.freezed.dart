@@ -358,6 +358,7 @@ mixin _$TeacherStudentLink {
   String? get studentDisplayName;
   String? get rejectionReason;
   String? get endedBy;
+  int get memorizedJuzCount;
   DateTime? get createdAt;
   DateTime? get approvedAt;
   DateTime? get endedAt;
@@ -391,6 +392,8 @@ mixin _$TeacherStudentLink {
             (identical(other.rejectionReason, rejectionReason) ||
                 other.rejectionReason == rejectionReason) &&
             (identical(other.endedBy, endedBy) || other.endedBy == endedBy) &&
+            (identical(other.memorizedJuzCount, memorizedJuzCount) ||
+                other.memorizedJuzCount == memorizedJuzCount) &&
             (identical(other.createdAt, createdAt) ||
                 other.createdAt == createdAt) &&
             (identical(other.approvedAt, approvedAt) ||
@@ -410,13 +413,14 @@ mixin _$TeacherStudentLink {
       studentDisplayName,
       rejectionReason,
       endedBy,
+      memorizedJuzCount,
       createdAt,
       approvedAt,
       endedAt);
 
   @override
   String toString() {
-    return 'TeacherStudentLink(id: $id, teacherId: $teacherId, studentId: $studentId, status: $status, teacherDisplayName: $teacherDisplayName, studentDisplayName: $studentDisplayName, rejectionReason: $rejectionReason, endedBy: $endedBy, createdAt: $createdAt, approvedAt: $approvedAt, endedAt: $endedAt)';
+    return 'TeacherStudentLink(id: $id, teacherId: $teacherId, studentId: $studentId, status: $status, teacherDisplayName: $teacherDisplayName, studentDisplayName: $studentDisplayName, rejectionReason: $rejectionReason, endedBy: $endedBy, memorizedJuzCount: $memorizedJuzCount, createdAt: $createdAt, approvedAt: $approvedAt, endedAt: $endedAt)';
   }
 }
 
@@ -435,6 +439,7 @@ abstract mixin class $TeacherStudentLinkCopyWith<$Res> {
       String? studentDisplayName,
       String? rejectionReason,
       String? endedBy,
+      int memorizedJuzCount,
       DateTime? createdAt,
       DateTime? approvedAt,
       DateTime? endedAt});
@@ -461,6 +466,7 @@ class _$TeacherStudentLinkCopyWithImpl<$Res>
     Object? studentDisplayName = freezed,
     Object? rejectionReason = freezed,
     Object? endedBy = freezed,
+    Object? memorizedJuzCount = null,
     Object? createdAt = freezed,
     Object? approvedAt = freezed,
     Object? endedAt = freezed,
@@ -498,6 +504,10 @@ class _$TeacherStudentLinkCopyWithImpl<$Res>
           ? _self.endedBy
           : endedBy // ignore: cast_nullable_to_non_nullable
               as String?,
+      memorizedJuzCount: null == memorizedJuzCount
+          ? _self.memorizedJuzCount
+          : memorizedJuzCount // ignore: cast_nullable_to_non_nullable
+              as int,
       createdAt: freezed == createdAt
           ? _self.createdAt
           : createdAt // ignore: cast_nullable_to_non_nullable
@@ -616,6 +626,7 @@ extension TeacherStudentLinkPatterns on TeacherStudentLink {
             String? studentDisplayName,
             String? rejectionReason,
             String? endedBy,
+            int memorizedJuzCount,
             DateTime? createdAt,
             DateTime? approvedAt,
             DateTime? endedAt)?
@@ -634,6 +645,7 @@ extension TeacherStudentLinkPatterns on TeacherStudentLink {
             _that.studentDisplayName,
             _that.rejectionReason,
             _that.endedBy,
+            _that.memorizedJuzCount,
             _that.createdAt,
             _that.approvedAt,
             _that.endedAt);
@@ -666,6 +678,7 @@ extension TeacherStudentLinkPatterns on TeacherStudentLink {
             String? studentDisplayName,
             String? rejectionReason,
             String? endedBy,
+            int memorizedJuzCount,
             DateTime? createdAt,
             DateTime? approvedAt,
             DateTime? endedAt)
@@ -683,6 +696,7 @@ extension TeacherStudentLinkPatterns on TeacherStudentLink {
             _that.studentDisplayName,
             _that.rejectionReason,
             _that.endedBy,
+            _that.memorizedJuzCount,
             _that.createdAt,
             _that.approvedAt,
             _that.endedAt);
@@ -714,6 +728,7 @@ extension TeacherStudentLinkPatterns on TeacherStudentLink {
             String? studentDisplayName,
             String? rejectionReason,
             String? endedBy,
+            int memorizedJuzCount,
             DateTime? createdAt,
             DateTime? approvedAt,
             DateTime? endedAt)?
@@ -731,6 +746,7 @@ extension TeacherStudentLinkPatterns on TeacherStudentLink {
             _that.studentDisplayName,
             _that.rejectionReason,
             _that.endedBy,
+            _that.memorizedJuzCount,
             _that.createdAt,
             _that.approvedAt,
             _that.endedAt);
@@ -752,6 +768,7 @@ class _TeacherStudentLink extends TeacherStudentLink {
       this.studentDisplayName,
       this.rejectionReason,
       this.endedBy,
+      this.memorizedJuzCount = 0,
       this.createdAt,
       this.approvedAt,
       this.endedAt})
@@ -775,6 +792,9 @@ class _TeacherStudentLink extends TeacherStudentLink {
   final String? rejectionReason;
   @override
   final String? endedBy;
+  @override
+  @JsonKey()
+  final int memorizedJuzCount;
   @override
   final DateTime? createdAt;
   @override
@@ -815,6 +835,8 @@ class _TeacherStudentLink extends TeacherStudentLink {
             (identical(other.rejectionReason, rejectionReason) ||
                 other.rejectionReason == rejectionReason) &&
             (identical(other.endedBy, endedBy) || other.endedBy == endedBy) &&
+            (identical(other.memorizedJuzCount, memorizedJuzCount) ||
+                other.memorizedJuzCount == memorizedJuzCount) &&
             (identical(other.createdAt, createdAt) ||
                 other.createdAt == createdAt) &&
             (identical(other.approvedAt, approvedAt) ||
@@ -834,13 +856,14 @@ class _TeacherStudentLink extends TeacherStudentLink {
       studentDisplayName,
       rejectionReason,
       endedBy,
+      memorizedJuzCount,
       createdAt,
       approvedAt,
       endedAt);
 
   @override
   String toString() {
-    return 'TeacherStudentLink(id: $id, teacherId: $teacherId, studentId: $studentId, status: $status, teacherDisplayName: $teacherDisplayName, studentDisplayName: $studentDisplayName, rejectionReason: $rejectionReason, endedBy: $endedBy, createdAt: $createdAt, approvedAt: $approvedAt, endedAt: $endedAt)';
+    return 'TeacherStudentLink(id: $id, teacherId: $teacherId, studentId: $studentId, status: $status, teacherDisplayName: $teacherDisplayName, studentDisplayName: $studentDisplayName, rejectionReason: $rejectionReason, endedBy: $endedBy, memorizedJuzCount: $memorizedJuzCount, createdAt: $createdAt, approvedAt: $approvedAt, endedAt: $endedAt)';
   }
 }
 
@@ -861,6 +884,7 @@ abstract mixin class _$TeacherStudentLinkCopyWith<$Res>
       String? studentDisplayName,
       String? rejectionReason,
       String? endedBy,
+      int memorizedJuzCount,
       DateTime? createdAt,
       DateTime? approvedAt,
       DateTime? endedAt});
@@ -887,6 +911,7 @@ class __$TeacherStudentLinkCopyWithImpl<$Res>
     Object? studentDisplayName = freezed,
     Object? rejectionReason = freezed,
     Object? endedBy = freezed,
+    Object? memorizedJuzCount = null,
     Object? createdAt = freezed,
     Object? approvedAt = freezed,
     Object? endedAt = freezed,
@@ -924,6 +949,10 @@ class __$TeacherStudentLinkCopyWithImpl<$Res>
           ? _self.endedBy
           : endedBy // ignore: cast_nullable_to_non_nullable
               as String?,
+      memorizedJuzCount: null == memorizedJuzCount
+          ? _self.memorizedJuzCount
+          : memorizedJuzCount // ignore: cast_nullable_to_non_nullable
+              as int,
       createdAt: freezed == createdAt
           ? _self.createdAt
           : createdAt // ignore: cast_nullable_to_non_nullable

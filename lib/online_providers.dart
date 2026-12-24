@@ -11,6 +11,7 @@ import 'data/remote/resumable_audio_uploader.dart';
 import 'data/remote/supabase_assignment_repo.dart';
 import 'data/remote/supabase_cloud_auth_repo.dart';
 import 'data/remote/supabase_evaluation_repo.dart';
+import 'data/remote/supabase_leaderboard_repo.dart';
 import 'data/remote/supabase_notification_repo.dart';
 import 'data/remote/supabase_realtime_manager.dart';
 import 'data/remote/supabase_relationship_repo.dart';
@@ -22,6 +23,7 @@ import 'domain/repositories/online/audio_player_gateway.dart';
 import 'domain/repositories/online/audio_recorder_gateway.dart';
 import 'domain/repositories/online/cloud_auth_repository.dart';
 import 'domain/repositories/online/evaluation_repository.dart';
+import 'domain/repositories/online/leaderboard_repository.dart';
 import 'domain/repositories/online/online_notification_repository.dart';
 import 'domain/repositories/online/recitation_draft_repository.dart';
 import 'domain/repositories/online/relationship_repository.dart';
@@ -121,6 +123,10 @@ final submissionRepositoryProvider = Provider<SubmissionRepository>(
 
 final evaluationRepositoryProvider = Provider<EvaluationRepository>(
   (ref) => SupabaseEvaluationRepo(),
+);
+
+final leaderboardRepositoryProvider = Provider<LeaderboardRepository>(
+  (ref) => SupabaseLeaderboardRepo(),
 );
 
 final onlineSessionSyncServiceProvider = Provider<OnlineSessionSyncService>(
