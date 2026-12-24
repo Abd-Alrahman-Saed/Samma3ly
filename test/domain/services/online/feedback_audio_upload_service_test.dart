@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_mobile/core/errors/app_error.dart';
+import 'package:quran_mobile/data/remote/supabase_error_mapper.dart';
 import 'package:quran_mobile/domain/entities/online/recitation_evaluation.dart';
 import 'package:quran_mobile/domain/entities/online/timestamp_note.dart';
 import 'package:quran_mobile/domain/repositories/online/evaluation_repository.dart';
@@ -298,6 +299,14 @@ void main() {
       expect(e.hasFeedbackAudio, isTrue);
       expect(e.isFeedbackAudioAvailable, isFalse);
       expect(e.isFeedbackAudioExpired, isTrue);
+    });
+  });
+
+  group('SupabaseErrorMapper feedback audio errors', () {
+    test('maps INVALID_FEEDBACK_AUDIO to ValidationError', () {
+      final err = SupabaseErrorMapper.mapCode('INVALID_FEEDBACK_AUDIO');
+      expect(err, isA<ValidationError>());
+      expect(err.message, contains('الملاحظة الصوتية'));
     });
   });
 }
