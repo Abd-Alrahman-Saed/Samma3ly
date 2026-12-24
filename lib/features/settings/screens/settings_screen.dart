@@ -57,6 +57,44 @@ class SettingsScreen extends ConsumerWidget {
                 ],
               ),
             ),
+            if (onlineProfile != null) ...[
+              const SizedBox(height: 8),
+              _RowContainer(
+                onTap: () => context.push('/online/notification-settings'),
+                child: const Row(
+                  children: [
+                    Icon(Icons.notifications_active_outlined, size: 18, color: AppColors.primary),
+                    SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'إعدادات الإشعارات الذكية',
+                            style: TextStyle(
+                              fontFamily: 'Cairo',
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                          SizedBox(height: 2),
+                          Text(
+                            'مواعيد تذكيرات التقييم والأيام والتنبيهات السحابية',
+                            style: TextStyle(
+                              fontFamily: 'Cairo',
+                              fontSize: 11.5,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    AppIcon(AppIcons.chevronLeft, size: 15, color: AppColors.textMuted),
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: 20),
             const _SectionLabel('الملف الشخصي'),
             const SizedBox(height: 8),

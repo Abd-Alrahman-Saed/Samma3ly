@@ -8,6 +8,7 @@ import 'package:quran_mobile/data/remote/supabase_realtime_manager.dart';
 import 'package:quran_mobile/domain/entities/online/online_notification.dart';
 import 'package:quran_mobile/domain/entities/online/online_profile.dart';
 import 'package:quran_mobile/domain/entities/online/quota_status.dart';
+import 'package:quran_mobile/domain/entities/online/smart_notification_preferences.dart';
 import 'package:quran_mobile/domain/repositories/online/online_notification_repository.dart';
 import 'package:quran_mobile/features/online/notifications/notification_deep_link.dart';
 import 'package:quran_mobile/features/online/notifications/providers/notifications_provider.dart';
@@ -81,6 +82,16 @@ class _FakeNotificationRepo implements OnlineNotificationRepository {
 
   @override
   Stream<OnlineNotification> watchIncomingNotifications() => incoming.stream;
+
+  @override
+  Future<SmartNotificationPreferences> getNotificationPreferences() async =>
+      const SmartNotificationPreferences();
+
+  @override
+  Future<SmartNotificationPreferences> updateNotificationPreferences(
+    SmartNotificationPreferences preferences,
+  ) async =>
+      preferences;
 }
 
 class _FakePushGateway implements PushMessagingGateway {

@@ -12,6 +12,7 @@ import 'package:quran_mobile/features/online/evaluation/screens/teacher_evaluati
 import 'package:quran_mobile/features/online/evaluation/screens/teacher_live_evaluation_screen.dart';
 import 'package:quran_mobile/features/online/leaderboard/screens/leaderboard_screen.dart';
 import 'package:quran_mobile/features/online/notifications/screens/notifications_screen.dart';
+import 'package:quran_mobile/features/online/notifications/screens/smart_notification_settings_screen.dart';
 import 'package:quran_mobile/features/online/recording/screens/student_recorder_screen.dart';
 import 'package:quran_mobile/features/online/relationships/screens/teacher_online_students_screen.dart';
 import 'package:quran_mobile/features/online/settings/operator_health_screen.dart';
@@ -162,6 +163,11 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         path: '/online/notifications',
         name: 'onlineNotifications',
         builder: (_, __) => const NotificationsScreen(),
+      ),
+      GoRoute(
+        path: '/online/notification-settings',
+        name: 'onlineNotificationSettings',
+        builder: (_, __) => const SmartNotificationSettingsScreen(),
       ),
       GoRoute(
         path: '/online/leaderboard',

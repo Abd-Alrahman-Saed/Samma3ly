@@ -17,6 +17,13 @@ abstract final class NotificationDeepLink {
     'audio_expiry_warning': NotificationEventType.audioExpiryWarning,
     'storage_quota_warning': NotificationEventType.storageQuotaWarning,
     'badge_earned': NotificationEventType.badgeEarned,
+    'memorization_reminder': NotificationEventType.memorizationReminder,
+    'revision_reminder': NotificationEventType.revisionReminder,
+    'streak_warning': NotificationEventType.streakWarning,
+    'teacher_evaluation_reminder':
+        NotificationEventType.teacherEvaluationReminder,
+    'teacher_pending_reminder': NotificationEventType.teacherPendingReminder,
+    'teacher_achievement': NotificationEventType.teacherAchievement,
   };
 
   static NotificationEventType? parseType(String? raw) {
@@ -55,6 +62,13 @@ abstract final class NotificationDeepLink {
       NotificationEventType.audioExpiryWarning => '/online/notifications',
       NotificationEventType.storageQuotaWarning => '/online/operator-health',
       NotificationEventType.badgeEarned => '/student/portfolio',
+      NotificationEventType.memorizationReminder => '/student/record',
+      NotificationEventType.revisionReminder => '/student/record',
+      NotificationEventType.streakWarning => '/student/record',
+      NotificationEventType.teacherEvaluationReminder =>
+        '/online/teacher/inbox',
+      NotificationEventType.teacherPendingReminder => '/online/teacher/inbox',
+      NotificationEventType.teacherAchievement => '/online/teacher/inbox',
     };
   }
 
