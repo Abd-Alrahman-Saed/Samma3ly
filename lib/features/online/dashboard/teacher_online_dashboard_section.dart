@@ -78,8 +78,8 @@ class TeacherOnlineDashboardSection extends ConsumerWidget {
               Expanded(
                 child: _OnlineShortcutChip(
                   icon: Icons.group_outlined,
-                  label: 'طلاب أونلاين',
-                  onTap: () => context.push('/online/teacher/students'),
+                  label: 'الطلاب',
+                  onTap: () => context.go('/students'),
                 ),
               ),
             ],

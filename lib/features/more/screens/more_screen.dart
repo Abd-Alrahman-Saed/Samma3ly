@@ -71,8 +71,8 @@ class _OnlineMoreSection extends ConsumerWidget {
           const SizedBox(height: 8),
           _MoreRow(
             icon: AppIcons.people,
-            label: 'طلاب التسميع الأونلاين وكود الدعوة',
-            onTap: () => context.push('/online/teacher/students'),
+            label: 'الطلاب وكود الدعوة',
+            onTap: () => context.go('/students'),
           ),
           const SizedBox(height: 8),
           _MoreRow(
