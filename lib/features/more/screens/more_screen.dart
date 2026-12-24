@@ -72,7 +72,7 @@ class _OnlineMoreSection extends ConsumerWidget {
           _MoreRow(
             icon: AppIcons.phone,
             label: 'تقييم مكالمة مباشرة',
-            onTap: () => context.push('/online/teacher/live-evaluate'),
+            onTap: () => context.push('/online/teacher/live-evaluation'),
           ),
           const SizedBox(height: 8),
           _MoreRow(

@@ -169,6 +169,11 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         builder: (_, __) => const LeaderboardScreen(),
       ),
       GoRoute(
+        path: '/student/portfolio',
+        name: 'studentPortfolio',
+        builder: (_, __) => const StudentPortfolioScreen(),
+      ),
+      GoRoute(
         path: '/online/operator-health',
         name: 'onlineOperatorHealth',
         builder: (_, __) => const OperatorHealthScreen(),
@@ -227,11 +232,6 @@ final goRouterProvider = Provider<GoRouter>((ref) {
             path: '/student/profile',
             name: 'studentProfile',
             builder: (_, __) => const StudentProfileScreen(),
-          ),
-          GoRoute(
-            path: '/student/portfolio',
-            name: 'studentPortfolio',
-            builder: (_, __) => const StudentPortfolioScreen(),
           ),
         ],
       ),
