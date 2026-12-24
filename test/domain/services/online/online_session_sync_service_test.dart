@@ -312,4 +312,107 @@ void main() {
     expect(restoredSessions.first.onlineSubmissionId, 'sub-999');
     expect(restoredSessions.first.source, 'online_recitation');
   });
+
+  test('live_call revision evaluation syncs into local SessionRevisions with null audio fields', () async {
+    final localId = await studentDao.insert(
+      StudentsCompanion.insert(
+        fullName: 'طالب مكالمة',
+        age: 14,
+        phone: '',
+        address: '',
+        cloudStudentId: const Value('cloud-live-1'),
+        cloudLinkId: const Value('link-live-1'),
+      ),
+    );
+    const resolver = QuranPortionResolver();
+    final portion = resolver.resolveFullSurah(
+      recitationType: RecitationType.revision,
+      surahId: 112,
+    );
+    final liveSub = RecitationSubmission(
+      id: 'sub-live-rev',
+      clientSubmissionId: 'cid-live-rev',
+      linkId: 'link-live-1',
+      teacherId: 'teacher-1',
+      studentId: 'cloud-live-1',
+      submissionMode: SubmissionMode.liveCall,
+      portion: portion,
+      status: SubmissionStatus.evaluated,
+      audioStatus: AudioStatus.none,
+      submittedAt: DateTime.utc(2026, 12, 24, 18, 0),
+      evaluatedAt: DateTime.utc(2026, 12, 24, 18, 0),
+    );
+    final res = await syncService.syncPublishedEvaluation(
+      submission: liveSub,
+      evaluation: makeEval(
+        submissionId: 'sub-live-rev',
+        studentId: 'cloud-live-1',
+        outcome: 'اجتاز',
+        score: 9.0,
+      ),
+    );
+
+    expect(res.synced, isTrue);
+    expect(res.localStudentId, localId);
+    expect(res.suggestedQuarters, isEmpty);
+    final revs = await (db.select(db.sessionRevisions)
+          ..where((t) => t.sessionId.equals(res.localSessionId!)))
+        .get();
+    expect(revs, hasLength(1));
+    expect(revs.first.surahId, 112);
+    expect(revs.first.memorizationScore, 9.0);
+  });
+
+  test('live_call new_memorization evaluation syncs into SessionMemorizations and suggests quarters', () async {
+    final localId = await studentDao.insert(
+      StudentsCompanion.insert(
+        fullName: 'طالب حفظ لايف',
+        age: 15,
+        phone: '',
+        address: '',
+        cloudStudentId: const Value('cloud-live-2'),
+        cloudLinkId: const Value('link-live-2'),
+      ),
+    );
+    const resolver = QuranPortionResolver();
+    final portion = resolver.resolveFullSurah(
+      recitationType: RecitationType.newMemorization,
+      surahId: 112,
+    );
+    final liveSub = RecitationSubmission(
+      id: 'sub-live-mem',
+      clientSubmissionId: 'cid-live-mem',
+      linkId: 'link-live-2',
+      teacherId: 'teacher-1',
+      studentId: 'cloud-live-2',
+      submissionMode: SubmissionMode.liveCall,
+      portion: portion,
+      status: SubmissionStatus.evaluated,
+      audioStatus: AudioStatus.none,
+      submittedAt: DateTime.utc(2026, 12, 24, 18, 30),
+      evaluatedAt: DateTime.utc(2026, 12, 24, 18, 30),
+    );
+    final res = await syncService.syncPublishedEvaluation(
+      submission: liveSub,
+      evaluation: makeEval(
+        submissionId: 'sub-live-mem',
+        studentId: 'cloud-live-2',
+        outcome: 'اجتاز',
+        score: 9.5,
+      ),
+    );
+
+    expect(res.synced, isTrue);
+    expect(res.localStudentId, localId);
+    expect(res.suggestedQuarters, isNotEmpty);
+    final mems = await (db.select(db.sessionMemorizations)
+          ..where((t) => t.sessionId.equals(res.localSessionId!)))
+        .get();
+    expect(mems, hasLength(1));
+    expect(mems.first.surahId, 112);
+    final evalRow = await (db.select(db.sessionEvaluations)
+          ..where((t) => t.sessionId.equals(res.localSessionId!)))
+        .getSingle();
+    expect(evalRow.memorizationScore, 9.5);
+  });
 }

@@ -31,6 +31,7 @@ import 'domain/services/online/online_session_sync_service.dart';
 import 'domain/services/online/quran_portion_resolver.dart';
 import 'domain/services/online/submission_upload_orchestrator.dart';
 import 'features/online/auth/data/cached_online_session_store.dart';
+import 'features/online/evaluation/data/live_evaluation_draft_store.dart';
 import 'providers.dart';
 
 export 'features/online/auth/providers/app_mode_provider.dart';
@@ -86,6 +87,10 @@ final fcmPushAdapterProvider = Provider<FcmPushAdapter>((ref) {
 
 final cachedOnlineSessionStoreProvider = Provider<CachedOnlineSessionStore>(
   (ref) => const CachedOnlineSessionStore(),
+);
+
+final liveEvaluationDraftStoreProvider = Provider<LiveEvaluationDraftStore>(
+  (ref) => const LiveEvaluationDraftStore(),
 );
 
 final cloudAuthRepositoryProvider = Provider<CloudAuthRepository>(
