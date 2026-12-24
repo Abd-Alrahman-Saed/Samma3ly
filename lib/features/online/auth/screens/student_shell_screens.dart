@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/errors/app_error.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_snackbar.dart';
+import '../../../../core/widgets/contact_developer_card.dart';
 import '../../../../core/widgets/home_quote_banner.dart';
 import '../../../../core/widgets/mode_switcher_bar.dart';
 import '../../../../core/widgets/student_shell.dart';
@@ -604,6 +605,8 @@ class StudentProfileScreen extends ConsumerWidget {
               const _EditableStudentProfileCard(),
               const SizedBox(height: 12),
               const StudentConnectionCard(),
+              const SizedBox(height: 12),
+              const ContactDeveloperCard(),
               const SizedBox(height: 12),
               const CloudAccountSettingsSection(),
             ],

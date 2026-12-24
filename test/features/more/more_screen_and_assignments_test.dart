@@ -46,6 +46,14 @@ void main() {
       expect(find.text('الإشعارات السحابية'), findsOneWidget);
       expect(find.text('الإعدادات'), findsOneWidget);
 
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('contact_developer_card')),
+        200,
+      );
+      expect(find.text('تواصل مع المطور'), findsOneWidget);
+      expect(find.text('01029711249'), findsOneWidget);
+      expect(find.text('abdalrahman.saed.tech@gmail.com'), findsOneWidget);
+
       // Legacy offline items removed.
       expect(find.text('الحلقات'), findsNothing);
       expect(find.text('الجلسات'), findsNothing);

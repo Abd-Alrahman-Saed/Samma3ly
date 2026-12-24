@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:quran_mobile/core/icons/app_icons.dart';
 import 'package:quran_mobile/core/theme/app_colors.dart';
+import 'package:quran_mobile/core/widgets/contact_developer_card.dart';
 import 'package:quran_mobile/core/widgets/mode_switcher_bar.dart';
 import 'package:quran_mobile/features/online/auth/providers/online_auth_provider.dart';
 import 'package:quran_mobile/features/online/notifications/screens/notifications_screen.dart';
@@ -31,6 +32,8 @@ class MoreScreen extends StatelessWidget {
               label: 'الإعدادات',
               onTap: () => context.goNamed('settings'),
             ),
+            const SizedBox(height: 16),
+            const ContactDeveloperCard(),
           ],
         ),
       ),
