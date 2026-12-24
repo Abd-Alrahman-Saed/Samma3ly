@@ -606,25 +606,30 @@ class _StudentEvaluationDetailScreenState
                         for (final n in eval.timestampNotes)
                           Card(
                             child: ListTile(
-                              leading: Tooltip(
-                                message: _cachedAudioPath == null
-                                    ? 'التسجيل الصوتي غير متاح للانتقال الزمني'
-                                    : 'اضغط للانتقال إلى ${_fmtMs(n.timestampMs)}',
-                                child: ActionChip(
-                                  label: Text(_fmtMs(n.timestampMs)),
-                                  onPressed: _cachedAudioPath == null
-                                      ? null
-                                      : () async {
-                                          await _ensureSubmissionAudioActive();
-                                          final p = ref
-                                              .read(audioPlayerGatewayProvider);
-                                          await p.seek(n.position);
-                                          await p.play();
-                                        },
-                                ),
-                              ),
+                              leading: n.timestampMs != null
+                                  ? Tooltip(
+                                      message: _cachedAudioPath == null
+                                          ? 'التسجيل الصوتي غير متاح للانتقال الزمني'
+                                          : 'اضغط للانتقال إلى ${_fmtMs(n.timestampMs!)}',
+                                      child: ActionChip(
+                                        label: Text(_fmtMs(n.timestampMs!)),
+                                        onPressed: _cachedAudioPath == null
+                                            ? null
+                                            : () async {
+                                                await _ensureSubmissionAudioActive();
+                                                final p = ref.read(
+                                                  audioPlayerGatewayProvider,
+                                                );
+                                                await p.seek(n.position!);
+                                                await p.play();
+                                              },
+                                      ),
+                                    )
+                                  : Chip(label: Text(n.category)),
                               title: Text(n.noteText),
-                              subtitle: Text(n.category),
+                              subtitle: n.timestampMs != null
+                                  ? Text(n.category)
+                                  : null,
                             ),
                           ),
                       ],

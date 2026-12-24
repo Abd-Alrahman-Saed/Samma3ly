@@ -19,15 +19,20 @@ _RecitationSubmission _$RecitationSubmissionFromJson(
       assignmentId: json['assignmentId'] as String?,
       parentSubmissionId: json['parentSubmissionId'] as String?,
       attemptNumber: (json['attemptNumber'] as num?)?.toInt() ?? 1,
+      submissionMode: $enumDecodeNullable(
+              _$SubmissionModeEnumMap, json['submissionMode']) ??
+          SubmissionMode.audioRecording,
       portion: QuranPortion.fromJson(json['portion'] as Map<String, dynamic>),
       studentNotes: json['studentNotes'] as String?,
       status: $enumDecode(_$SubmissionStatusEnumMap, json['status']),
-      audioStoragePath: json['audioStoragePath'] as String,
-      audioSizeBytes: (json['audioSizeBytes'] as num).toInt(),
-      audioDurationSec: (json['audioDurationSec'] as num).toInt(),
+      audioStoragePath: json['audioStoragePath'] as String?,
+      audioSizeBytes: (json['audioSizeBytes'] as num?)?.toInt(),
+      audioDurationSec: (json['audioDurationSec'] as num?)?.toInt(),
       audioMimeType: json['audioMimeType'] as String? ?? 'audio/mp4',
       audioStatus: $enumDecode(_$AudioStatusEnumMap, json['audioStatus']),
-      audioExpiresAt: DateTime.parse(json['audioExpiresAt'] as String),
+      audioExpiresAt: json['audioExpiresAt'] == null
+          ? null
+          : DateTime.parse(json['audioExpiresAt'] as String),
       reminderStage: (json['reminderStage'] as num?)?.toInt() ?? 0,
       submittedAt: DateTime.parse(json['submittedAt'] as String),
       reviewStartedAt: json['reviewStartedAt'] == null
@@ -55,6 +60,7 @@ Map<String, dynamic> _$RecitationSubmissionToJson(
       'assignmentId': instance.assignmentId,
       'parentSubmissionId': instance.parentSubmissionId,
       'attemptNumber': instance.attemptNumber,
+      'submissionMode': _$SubmissionModeEnumMap[instance.submissionMode]!,
       'portion': instance.portion,
       'studentNotes': instance.studentNotes,
       'status': _$SubmissionStatusEnumMap[instance.status]!,
@@ -63,7 +69,7 @@ Map<String, dynamic> _$RecitationSubmissionToJson(
       'audioDurationSec': instance.audioDurationSec,
       'audioMimeType': instance.audioMimeType,
       'audioStatus': _$AudioStatusEnumMap[instance.audioStatus]!,
-      'audioExpiresAt': instance.audioExpiresAt.toIso8601String(),
+      'audioExpiresAt': instance.audioExpiresAt?.toIso8601String(),
       'reminderStage': instance.reminderStage,
       'submittedAt': instance.submittedAt.toIso8601String(),
       'reviewStartedAt': instance.reviewStartedAt?.toIso8601String(),
@@ -71,6 +77,11 @@ Map<String, dynamic> _$RecitationSubmissionToJson(
       'updatedAt': instance.updatedAt?.toIso8601String(),
       'publishedOutcome': instance.publishedOutcome,
     };
+
+const _$SubmissionModeEnumMap = {
+  SubmissionMode.audioRecording: 'audio_recording',
+  SubmissionMode.liveCall: 'live_call',
+};
 
 const _$SubmissionStatusEnumMap = {
   SubmissionStatus.submitted: 'submitted',
@@ -85,4 +96,5 @@ const _$AudioStatusEnumMap = {
   AudioStatus.available: 'available',
   AudioStatus.expired: 'expired',
   AudioStatus.deleted: 'deleted',
+  AudioStatus.none: 'none',
 };

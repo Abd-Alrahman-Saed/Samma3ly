@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 mixin _$TimestampNote {
   String get id;
   String get evaluationId;
-  int get timestampMs;
+  int? get timestampMs;
   int? get surahId;
   int? get ayahNumber;
   String get category;
@@ -75,7 +75,7 @@ abstract mixin class $TimestampNoteCopyWith<$Res> {
   $Res call(
       {String id,
       String evaluationId,
-      int timestampMs,
+      int? timestampMs,
       int? surahId,
       int? ayahNumber,
       String category,
@@ -98,7 +98,7 @@ class _$TimestampNoteCopyWithImpl<$Res>
   $Res call({
     Object? id = null,
     Object? evaluationId = null,
-    Object? timestampMs = null,
+    Object? timestampMs = freezed,
     Object? surahId = freezed,
     Object? ayahNumber = freezed,
     Object? category = null,
@@ -114,10 +114,10 @@ class _$TimestampNoteCopyWithImpl<$Res>
           ? _self.evaluationId
           : evaluationId // ignore: cast_nullable_to_non_nullable
               as String,
-      timestampMs: null == timestampMs
+      timestampMs: freezed == timestampMs
           ? _self.timestampMs
           : timestampMs // ignore: cast_nullable_to_non_nullable
-              as int,
+              as int?,
       surahId: freezed == surahId
           ? _self.surahId
           : surahId // ignore: cast_nullable_to_non_nullable
@@ -238,7 +238,7 @@ extension TimestampNotePatterns on TimestampNote {
     TResult Function(
             String id,
             String evaluationId,
-            int timestampMs,
+            int? timestampMs,
             int? surahId,
             int? ayahNumber,
             String category,
@@ -282,7 +282,7 @@ extension TimestampNotePatterns on TimestampNote {
     TResult Function(
             String id,
             String evaluationId,
-            int timestampMs,
+            int? timestampMs,
             int? surahId,
             int? ayahNumber,
             String category,
@@ -324,7 +324,7 @@ extension TimestampNotePatterns on TimestampNote {
     TResult? Function(
             String id,
             String evaluationId,
-            int timestampMs,
+            int? timestampMs,
             int? surahId,
             int? ayahNumber,
             String category,
@@ -356,7 +356,7 @@ class _TimestampNote extends TimestampNote {
   const _TimestampNote(
       {required this.id,
       required this.evaluationId,
-      required this.timestampMs,
+      this.timestampMs,
       this.surahId,
       this.ayahNumber,
       this.category = 'عام',
@@ -371,7 +371,7 @@ class _TimestampNote extends TimestampNote {
   @override
   final String evaluationId;
   @override
-  final int timestampMs;
+  final int? timestampMs;
   @override
   final int? surahId;
   @override
@@ -442,7 +442,7 @@ abstract mixin class _$TimestampNoteCopyWith<$Res>
   $Res call(
       {String id,
       String evaluationId,
-      int timestampMs,
+      int? timestampMs,
       int? surahId,
       int? ayahNumber,
       String category,
@@ -465,7 +465,7 @@ class __$TimestampNoteCopyWithImpl<$Res>
   $Res call({
     Object? id = null,
     Object? evaluationId = null,
-    Object? timestampMs = null,
+    Object? timestampMs = freezed,
     Object? surahId = freezed,
     Object? ayahNumber = freezed,
     Object? category = null,
@@ -481,10 +481,10 @@ class __$TimestampNoteCopyWithImpl<$Res>
           ? _self.evaluationId
           : evaluationId // ignore: cast_nullable_to_non_nullable
               as String,
-      timestampMs: null == timestampMs
+      timestampMs: freezed == timestampMs
           ? _self.timestampMs
           : timestampMs // ignore: cast_nullable_to_non_nullable
-              as int,
+              as int?,
       surahId: freezed == surahId
           ? _self.surahId
           : surahId // ignore: cast_nullable_to_non_nullable

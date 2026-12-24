@@ -565,7 +565,7 @@ class _TeacherEvaluationScreenState
           category: category,
           noteText: text,
         ),
-      ]..sort((a, b) => a.timestampMs.compareTo(b.timestampMs));
+      ]..sort((a, b) => (a.timestampMs ?? 0).compareTo(b.timestampMs ?? 0));
     });
   }
 
@@ -933,7 +933,9 @@ class _TeacherEvaluationScreenState
                                   Padding(
                                     padding: const EdgeInsets.only(bottom: 3),
                                     child: Text(
-                                      '• [${_fmtMs(pn.timestampMs)}] (${pn.category}): ${pn.noteText}',
+                                      pn.timestampMs != null
+                                          ? '• [${_fmtMs(pn.timestampMs!)}] (${pn.category}): ${pn.noteText}'
+                                          : '• (${pn.category}): ${pn.noteText}',
                                       style: const TextStyle(
                                         fontFamily: 'Cairo',
                                         fontSize: 12,
@@ -1169,19 +1171,23 @@ class _TeacherEvaluationScreenState
                       ),
                       for (var i = 0; i < _notes.length; i++)
                         ListTile(
-                          leading: ActionChip(
-                            label: Text(_fmtMs(_notes[i].timestampMs)),
-                            onPressed: _cachedAudioPath == null
-                                ? null
-                                : () async {
-                                    await _ensureStudentAudioActive();
-                                    await ref
-                                        .read(audioPlayerGatewayProvider)
-                                        .seek(_notes[i].position);
-                                  },
-                          ),
+                          leading: _notes[i].timestampMs != null
+                              ? ActionChip(
+                                  label: Text(_fmtMs(_notes[i].timestampMs!)),
+                                  onPressed: _cachedAudioPath == null
+                                      ? null
+                                      : () async {
+                                          await _ensureStudentAudioActive();
+                                          await ref
+                                              .read(audioPlayerGatewayProvider)
+                                              .seek(_notes[i].position!);
+                                        },
+                                )
+                              : Chip(label: Text(_notes[i].category)),
                           title: Text(_notes[i].noteText),
-                          subtitle: Text(_notes[i].category),
+                          subtitle: _notes[i].timestampMs != null
+                              ? Text(_notes[i].category)
+                              : null,
                           trailing: IconButton(
                             icon: const Icon(Icons.delete_outline),
                             onPressed: () =>

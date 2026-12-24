@@ -292,6 +292,20 @@ class _FakeEvalRepo implements EvaluationRepository {
   }) =>
       throw UnimplementedError();
   @override
+  Future<LiveEvaluationPublishResult> publishLiveEvaluation({
+    required String clientSubmissionId,
+    required String studentId,
+    required QuranPortion portion,
+    required String recitationOutcome,
+    double? memorizationScore,
+    double? tajweedScore,
+    double? fluencyScore,
+    double? accuracyScore,
+    String? generalNotes,
+    required List<TimestampNote> notes,
+  }) =>
+      throw UnimplementedError();
+  @override
   Future<RecitationEvaluation> publishEvaluation({
     required String submissionId,
     required String recitationOutcome,

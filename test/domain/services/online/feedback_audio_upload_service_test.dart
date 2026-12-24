@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_mobile/core/errors/app_error.dart';
 import 'package:quran_mobile/data/remote/supabase_error_mapper.dart';
+import 'package:quran_mobile/domain/entities/online/quran_portion.dart';
 import 'package:quran_mobile/domain/entities/online/recitation_evaluation.dart';
 import 'package:quran_mobile/domain/entities/online/timestamp_note.dart';
 import 'package:quran_mobile/domain/repositories/online/evaluation_repository.dart';
@@ -59,6 +60,21 @@ class _FakeEvaluationRepo implements EvaluationRepository {
     double? accuracyScore,
     String? generalNotes,
     List<TimestampNote>? timestampNotes,
+  }) =>
+      throw UnimplementedError();
+
+  @override
+  Future<LiveEvaluationPublishResult> publishLiveEvaluation({
+    required String clientSubmissionId,
+    required String studentId,
+    required QuranPortion portion,
+    required String recitationOutcome,
+    double? memorizationScore,
+    double? tajweedScore,
+    double? fluencyScore,
+    double? accuracyScore,
+    String? generalNotes,
+    required List<TimestampNote> notes,
   }) =>
       throw UnimplementedError();
 
