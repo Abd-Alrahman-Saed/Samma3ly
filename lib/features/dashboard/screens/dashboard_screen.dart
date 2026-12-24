@@ -75,14 +75,9 @@ class DashboardScreen extends ConsumerWidget {
                   const SizedBox(height: 16),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 20),
-                    child: _NewSessionButton(
-                      title: isOnlineTeacher
-                          ? 'تسجيل جلسة أوفلاين جديدة'
-                          : 'تسجيل جلسة جديدة',
-                      subtitle: isOnlineTeacher
-                          ? 'جلسة حضورية محلية لأي طالب (حفظ، مراجعة وتقييم)'
-                          : 'حضور، حفظ، مراجعة وتقييم',
-                      onTap: () => context.goNamed('sessionCreateStandalone'),
+                    child: _LiveCallEvaluationButton(
+                      onTap: () =>
+                          context.push('/online/teacher/live-evaluation'),
                     ),
                   ),
                   const SizedBox(height: 18),
@@ -190,15 +185,9 @@ class _Header extends StatelessWidget {
   }
 }
 
-class _NewSessionButton extends StatelessWidget {
-  final String title;
-  final String subtitle;
+class _LiveCallEvaluationButton extends StatelessWidget {
   final VoidCallback onTap;
-  const _NewSessionButton({
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  });
+  const _LiveCallEvaluationButton({required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -215,22 +204,48 @@ class _NewSessionButton extends StatelessWidget {
               Container(
                 width: 36,
                 height: 36,
-                decoration: BoxDecoration(color: AppColors.onPrimary.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(10)),
+                decoration: BoxDecoration(
+                  color: AppColors.onPrimary.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(10),
+                ),
                 alignment: Alignment.center,
-                child: const AppIcon(AppIcons.plus, size: 18, color: AppColors.onPrimary),
+                child: const Icon(
+                  Icons.phone_in_talk_rounded,
+                  size: 20,
+                  color: AppColors.onPrimary,
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title, style: const TextStyle(fontFamily: 'Cairo', fontSize: 14.5, fontWeight: FontWeight.w700, color: AppColors.onPrimary)),
+                    const Text(
+                      'تقييم مكالمة / تسميع لايف',
+                      style: TextStyle(
+                        fontFamily: 'Cairo',
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.onPrimary,
+                      ),
+                    ),
                     const SizedBox(height: 2),
-                    Text(subtitle, style: TextStyle(fontFamily: 'Cairo', fontSize: 11.5, color: AppColors.onPrimary.withValues(alpha: 0.75))),
+                    Text(
+                      'قيّم تسميع طالب مباشرة أثناء المكالمة مع الملاحظات والدرجات',
+                      style: TextStyle(
+                        fontFamily: 'Cairo',
+                        fontSize: 11.5,
+                        color: AppColors.onPrimary.withValues(alpha: 0.78),
+                      ),
+                    ),
                   ],
                 ),
               ),
-              const AppIcon(AppIcons.chevronLeft, size: 16, color: AppColors.onPrimary),
+              const AppIcon(
+                AppIcons.chevronLeft,
+                size: 16,
+                color: AppColors.onPrimary,
+              ),
             ],
           ),
         ),
