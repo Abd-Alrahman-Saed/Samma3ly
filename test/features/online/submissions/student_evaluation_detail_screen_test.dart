@@ -311,4 +311,96 @@ void main() {
     expect(find.text('SECRET DRAFT NOTE'), findsNothing);
     expect(find.text('التسميع بانتظار تقييم المعلم.'), findsOneWidget);
   });
+
+  testWidgets(
+      'displays teacher voice feedback player card when available and expired notice when expired',
+      (tester) async {
+    final now = DateTime.now().toUtc();
+    final sub = RecitationSubmission(
+      id: 'sub-fb',
+      clientSubmissionId: 'c-fb',
+      linkId: 'l-1',
+      teacherId: 't-1',
+      studentId: 's-1',
+      portion: samplePortion,
+      status: SubmissionStatus.evaluated,
+      audioStoragePath: 's-1/fb.m4a',
+      audioSizeBytes: 1024,
+      audioDurationSec: 45,
+      audioStatus: AudioStatus.expired,
+      audioExpiresAt: now.subtract(const Duration(days: 1)),
+      submittedAt: now,
+    );
+    final evalWithFeedback = RecitationEvaluation(
+      id: 'eval-fb-1',
+      submissionId: 'sub-fb',
+      teacherId: 't-1',
+      studentId: 's-1',
+      status: EvaluationStatus.published,
+      recitationOutcome: 'اجتاز',
+      finalScore: 9.0,
+      feedbackAudioStatus: FeedbackAudioStatus.available,
+      feedbackAudioDurationSec: 48,
+      feedbackAudioSizeBytes: 64000,
+      feedbackAudioExpiresAt: now.add(const Duration(days: 10)),
+      publishedAt: now,
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          onlineProfileProvider.overrideWithValue(
+            const OnlineProfile(id: 's-1', displayName: 'طالب', isStudent: true),
+          ),
+          submissionRepositoryProvider
+              .overrideWithValue(FakeSingleSubmissionRepo(sub)),
+          evaluationRepositoryProvider
+              .overrideWithValue(FakeEvalRepo(evalWithFeedback)),
+          audioPlayerGatewayProvider.overrideWithValue(FakePlayerGateway()),
+        ],
+        child: const MaterialApp(
+          home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: StudentEvaluationDetailScreen(submissionId: 'sub-fb'),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('ملاحظة صوتية من المعلم'), findsOneWidget);
+    expect(find.text('00:48'), findsOneWidget);
+
+    // Expired teacher voice feedback renders warm notice instead of player
+    final expiredEval = evalWithFeedback.copyWith(
+      feedbackAudioStatus: FeedbackAudioStatus.expired,
+      feedbackAudioExpiresAt: now.subtract(const Duration(days: 1)),
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          onlineProfileProvider.overrideWithValue(
+            const OnlineProfile(id: 's-1', displayName: 'طالب', isStudent: true),
+          ),
+          submissionRepositoryProvider
+              .overrideWithValue(FakeSingleSubmissionRepo(sub)),
+          evaluationRepositoryProvider
+              .overrideWithValue(FakeEvalRepo(expiredEval)),
+          audioPlayerGatewayProvider.overrideWithValue(FakePlayerGateway()),
+        ],
+        child: const MaterialApp(
+          home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: StudentEvaluationDetailScreen(
+              key: ValueKey('expired-fb'),
+              submissionId: 'sub-fb',
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('انتهت صلاحية ملاحظة المعلم الصوتية.'), findsOneWidget);
+  });
 }
