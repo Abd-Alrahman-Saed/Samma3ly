@@ -1,8 +1,11 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 import '../../../../core/errors/app_error.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -14,10 +17,14 @@ import '../../../../domain/entities/online/recitation_evaluation.dart';
 import '../../../../domain/entities/online/recitation_submission.dart';
 import '../../../../domain/entities/online/timestamp_note.dart';
 import '../../../../domain/repositories/online/audio_player_gateway.dart';
+import '../../../../domain/repositories/online/audio_recorder_gateway.dart';
 import '../../../../domain/services/online/audio_retention_formatter.dart';
+import '../../../../domain/services/online/feedback_audio_upload_service.dart';
 import '../../../../domain/services/online/online_session_sync_service.dart';
 import '../../../../online_providers.dart';
 import '../../../../providers.dart';
+
+enum _EvalAudioSource { student, feedback }
 
 class TeacherEvaluationScreen extends ConsumerStatefulWidget {
   const TeacherEvaluationScreen({
@@ -60,9 +67,24 @@ class _TeacherEvaluationScreenState
   AudioPlaybackState _playback = const AudioPlaybackState();
   bool _loading = true;
   bool _saving = false;
+  bool _uploadingFeedback = false;
   String? _errorAr;
   StreamSubscription<AudioPlaybackState>? _playSub;
   AudioPlayerGateway? _player;
+  _EvalAudioSource _activeAudioSource = _EvalAudioSource.student;
+  String? _loadedAudioPath;
+
+  // Teacher optional voice feedback state.
+  AudioRecorderGateway? _recorder;
+  StreamSubscription<Duration>? _recDurSub;
+  StreamSubscription<RecordingResult>? _recAutoStopSub;
+  bool _isRecordingFeedback = false;
+  Duration _feedbackRecDuration = Duration.zero;
+  RecordingResult? _localFeedbackRecording;
+  String? _pendingFeedbackIntentId;
+  bool _removeExistingFeedbackAudio = false;
+  String? _cachedFeedbackPath;
+  bool _loadingExistingFeedback = false;
 
   @override
   void initState() {
@@ -77,9 +99,273 @@ class _TeacherEvaluationScreenState
   @override
   void dispose() {
     _playSub?.cancel();
+    _recDurSub?.cancel();
+    _recAutoStopSub?.cancel();
+    if (_isRecordingFeedback) {
+      _recorder?.cancel();
+    }
+    _deleteLocalFeedbackFile(_localFeedbackRecording?.filePath);
     _player?.stop();
     _generalNotesCtrl.dispose();
     super.dispose();
+  }
+
+  void _deleteLocalFeedbackFile(String? filePath) {
+    if (filePath == null || filePath.isEmpty) return;
+    try {
+      final f = File(filePath);
+      if (f.existsSync()) f.deleteSync();
+    } catch (_) {}
+  }
+
+  Future<void> _ensureStudentAudioActive() async {
+    if (_activeAudioSource == _EvalAudioSource.student &&
+        _loadedAudioPath == _cachedAudioPath) {
+      return;
+    }
+    if (_cachedAudioPath == null) return;
+    await _player?.stop();
+    await _player?.loadFile(_cachedAudioPath!);
+    _loadedAudioPath = _cachedAudioPath;
+    if (mounted) {
+      setState(() => _activeAudioSource = _EvalAudioSource.student);
+    }
+  }
+
+  Future<void> _toggleStudentPlayback() async {
+    if (_isRecordingFeedback) return;
+    if (_activeAudioSource != _EvalAudioSource.student) {
+      await _ensureStudentAudioActive();
+      await _player?.play();
+      return;
+    }
+    if (_playback.isPlaying) {
+      await _player?.pause();
+    } else {
+      await _player?.play();
+    }
+  }
+
+  Future<void> _startFeedbackRecording() async {
+    if (_saving || _isRecordingFeedback) return;
+    await _player?.pause();
+    final recorder = ref.read(audioRecorderGatewayProvider);
+    _recorder = recorder;
+
+    var granted = await recorder.hasPermission();
+    if (!granted) {
+      granted = await recorder.requestPermission();
+    }
+    if (!granted) {
+      if (mounted) {
+        AppSnackbar.error(
+          context,
+          'يرجى السماح بصلاحية الميكروفون لتسجيل الملاحظة الصوتية.',
+        );
+      }
+      return;
+    }
+
+    try {
+      final tmpDir = await getTemporaryDirectory();
+      final targetPath = p.join(
+        tmpDir.path,
+        'teacher_feedback_${_uuid.v4()}.m4a',
+      );
+      await _recDurSub?.cancel();
+      await _recAutoStopSub?.cancel();
+      _recDurSub = recorder.watchDuration().listen((d) {
+        if (!mounted) return;
+        setState(() => _feedbackRecDuration = d);
+        if (d.inSeconds >= FeedbackAudioUploadService.maxDurationSec &&
+            _isRecordingFeedback) {
+          _stopFeedbackRecording();
+        }
+      });
+      _recAutoStopSub = recorder.watchAutoStopped().listen((res) {
+        if (!mounted) return;
+        _onFeedbackRecordingFinished(res);
+      });
+
+      await recorder.start(targetPath: targetPath);
+      if (!mounted) return;
+      setState(() {
+        _isRecordingFeedback = true;
+        _feedbackRecDuration = Duration.zero;
+      });
+    } catch (e) {
+      if (mounted) {
+        AppSnackbar.error(
+          context,
+          e is AppError ? e.message : 'تعذر بدء تسجيل الملاحظة الصوتية.',
+        );
+      }
+    }
+  }
+
+  Future<void> _stopFeedbackRecording() async {
+    if (!_isRecordingFeedback) return;
+    try {
+      final res = await _recorder?.stop();
+      if (!mounted) return;
+      if (res != null) {
+        _onFeedbackRecordingFinished(res);
+      } else {
+        setState(() => _isRecordingFeedback = false);
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isRecordingFeedback = false);
+        AppSnackbar.error(
+          context,
+          e is AppError ? e.message : 'تعذر إيقاف التسجيل.',
+        );
+      }
+    }
+  }
+
+  void _onFeedbackRecordingFinished(RecordingResult res) {
+    _recDurSub?.cancel();
+    _recAutoStopSub?.cancel();
+    if (res.durationSec < FeedbackAudioUploadService.minDurationSec) {
+      _deleteLocalFeedbackFile(res.filePath);
+      setState(() {
+        _isRecordingFeedback = false;
+        _feedbackRecDuration = Duration.zero;
+      });
+      AppSnackbar.error(
+        context,
+        'الملاحظة الصوتية قصيرة جداً (الحد الأدنى ثانيتين).',
+      );
+      return;
+    }
+    if (res.sizeBytes > FeedbackAudioUploadService.maxSizeBytes) {
+      _deleteLocalFeedbackFile(res.filePath);
+      setState(() {
+        _isRecordingFeedback = false;
+        _feedbackRecDuration = Duration.zero;
+      });
+      AppSnackbar.error(
+        context,
+        'حجم الملاحظة الصوتية تجاوز الحد الأقصى (5 ميجابايت).',
+      );
+      return;
+    }
+    if (_activeAudioSource == _EvalAudioSource.feedback) {
+      _player?.stop();
+      _loadedAudioPath = null;
+    }
+    _deleteLocalFeedbackFile(_localFeedbackRecording?.filePath);
+    setState(() {
+      _isRecordingFeedback = false;
+      _feedbackRecDuration = Duration(seconds: res.durationSec);
+      _localFeedbackRecording = res;
+      _pendingFeedbackIntentId = _uuid.v4();
+      _removeExistingFeedbackAudio = false;
+    });
+  }
+
+  Future<void> _cancelFeedbackRecording() async {
+    if (!_isRecordingFeedback) return;
+    await _recDurSub?.cancel();
+    await _recAutoStopSub?.cancel();
+    try {
+      await _recorder?.cancel();
+    } catch (_) {}
+    if (mounted) {
+      setState(() {
+        _isRecordingFeedback = false;
+        _feedbackRecDuration = Duration.zero;
+      });
+    }
+  }
+
+  Future<void> _removeFeedbackRecording() async {
+    if (_activeAudioSource == _EvalAudioSource.feedback) {
+      await _player?.stop();
+      if (_cachedAudioPath != null) {
+        await _player?.loadFile(_cachedAudioPath!);
+        _loadedAudioPath = _cachedAudioPath;
+      } else {
+        _loadedAudioPath = null;
+      }
+      _activeAudioSource = _EvalAudioSource.student;
+    }
+    _deleteLocalFeedbackFile(_localFeedbackRecording?.filePath);
+    setState(() {
+      _localFeedbackRecording = null;
+      _pendingFeedbackIntentId = null;
+      _feedbackRecDuration = Duration.zero;
+      if (_evaluation?.hasFeedbackAudio == true) {
+        _removeExistingFeedbackAudio = true;
+      }
+    });
+  }
+
+  Future<void> _toggleFeedbackPreview() async {
+    if (_isRecordingFeedback) return;
+    if (_activeAudioSource == _EvalAudioSource.feedback &&
+        _playback.isPlaying) {
+      await _player?.pause();
+      return;
+    }
+
+    String? pathToPlay = _localFeedbackRecording?.filePath;
+    if (pathToPlay == null &&
+        _evaluation?.isFeedbackAudioAvailable == true &&
+        !_removeExistingFeedbackAudio) {
+      if (_cachedFeedbackPath != null) {
+        pathToPlay = _cachedFeedbackPath;
+      } else {
+        final ownerId = ref.read(onlineProfileProvider)?.id ??
+            ref.read(cloudAuthRepositoryProvider).currentUserId;
+        if (ownerId == null || ownerId.isEmpty) {
+          AppSnackbar.error(context, 'تعذر التحقق من جلسة الحساب.');
+          return;
+        }
+        setState(() => _loadingExistingFeedback = true);
+        try {
+          final cacheKey = FeedbackAudioUploadService.cacheKeyForEvaluation(
+            _evaluation!.id,
+            editVersion: _evaluation!.editVersion,
+          );
+          pathToPlay = await ref
+              .read(audioCacheRepositoryProvider)
+              .getOrDownloadAudio(
+                ownerCloudUserId: ownerId,
+                submissionId: cacheKey,
+                activePlaybackSubmissionId: cacheKey,
+              );
+          if (mounted) {
+            setState(() {
+              _cachedFeedbackPath = pathToPlay;
+              _loadingExistingFeedback = false;
+            });
+          }
+        } catch (e) {
+          if (mounted) {
+            setState(() => _loadingExistingFeedback = false);
+            AppSnackbar.error(
+              context,
+              e is AppError ? e.message : 'تعذر تحميل الملاحظة الصوتية.',
+            );
+          }
+          return;
+        }
+      }
+    }
+
+    if (pathToPlay == null) return;
+    if (_activeAudioSource != _EvalAudioSource.feedback ||
+        _loadedAudioPath != pathToPlay) {
+      await _player?.stop();
+      await _player?.loadFile(pathToPlay);
+      _loadedAudioPath = pathToPlay;
+      if (mounted) {
+        setState(() => _activeAudioSource = _EvalAudioSource.feedback);
+      }
+    }
+    await _player?.play();
   }
 
   Future<void> _load() async {
@@ -169,6 +455,8 @@ class _TeacherEvaluationScreenState
       if (!mounted) return;
       setState(() {
         _cachedAudioPath = audioPath;
+        _loadedAudioPath = audioPath;
+        _activeAudioSource = _EvalAudioSource.student;
         _audioLoading = false;
         _audioErrorAr = null;
       });
@@ -203,9 +491,15 @@ class _TeacherEvaluationScreenState
         await _player?.pause();
       } catch (_) {}
     }
+    if (_activeAudioSource != _EvalAudioSource.student) {
+      await _ensureStudentAudioActive();
+    }
     if (!mounted) return;
     final maxMs = (_submission?.audioDurationSec ?? 900) * 1000;
-    final posMs = _playback.position.inMilliseconds.clamp(0, maxMs);
+    final posMs = (_activeAudioSource == _EvalAudioSource.student
+            ? _playback.position.inMilliseconds
+            : 0)
+        .clamp(0, maxMs);
     final textCtrl = TextEditingController();
     String category = 'تجويد';
 
@@ -307,13 +601,22 @@ class _TeacherEvaluationScreenState
         );
       }
     } finally {
-      if (mounted) setState(() => _saving = false);
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _uploadingFeedback = false;
+        });
+      }
     }
   }
 
   Future<void> _publishOrEdit() async {
     final sub = _submission;
     if (sub == null) return;
+    if (_isRecordingFeedback) {
+      AppSnackbar.error(context, 'أوقف تسجيل الملاحظة الصوتية أولاً قبل النشر.');
+      return;
+    }
     if (_outcome == null) {
       AppSnackbar.error(context, 'اختر نتيجة التسميع (اجتاز أو يُعاد) أولاً.');
       return;
@@ -323,6 +626,21 @@ class _TeacherEvaluationScreenState
 
     setState(() => _saving = true);
     try {
+      String? verifiedFeedbackIntentId;
+      if (_localFeedbackRecording != null) {
+        setState(() => _uploadingFeedback = true);
+        verifiedFeedbackIntentId = await ref
+            .read(feedbackAudioUploadServiceProvider)
+            .uploadFeedbackAudio(
+              submissionId: sub.id,
+              localFilePath: _localFeedbackRecording!.filePath,
+              sizeBytes: _localFeedbackRecording!.sizeBytes,
+              durationSec: _localFeedbackRecording!.durationSec,
+              clientFeedbackId: _pendingFeedbackIntentId,
+            );
+        if (mounted) setState(() => _uploadingFeedback = false);
+      }
+
       final repo = ref.read(evaluationRepositoryProvider);
       final RecitationEvaluation published;
       if (_evaluation != null && _evaluation!.isPublished) {
@@ -336,6 +654,9 @@ class _TeacherEvaluationScreenState
           accuracyScore: scores.$4,
           generalNotes: _generalNotesCtrl.text.trim(),
           timestampNotes: _notes,
+          feedbackIntentId: verifiedFeedbackIntentId,
+          removeFeedbackAudio:
+              verifiedFeedbackIntentId == null && _removeExistingFeedbackAudio,
         );
       } else {
         published = await repo.publishEvaluation(
@@ -347,10 +668,18 @@ class _TeacherEvaluationScreenState
           accuracyScore: scores.$4,
           generalNotes: _generalNotesCtrl.text.trim(),
           timestampNotes: _notes,
+          feedbackIntentId: verifiedFeedbackIntentId,
         );
       }
       if (!mounted) return;
-      setState(() => _evaluation = published);
+      _deleteLocalFeedbackFile(_localFeedbackRecording?.filePath);
+      setState(() {
+        _evaluation = published;
+        _localFeedbackRecording = null;
+        _pendingFeedbackIntentId = null;
+        _removeExistingFeedbackAudio = false;
+        _cachedFeedbackPath = null;
+      });
       OnlineSyncResult? syncResult;
       if (widget.onPublished != null) {
         syncResult = await widget.onPublished!(sub, published);
@@ -396,7 +725,12 @@ class _TeacherEvaluationScreenState
         );
       }
     } finally {
-      if (mounted) setState(() => _saving = false);
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _uploadingFeedback = false;
+        });
+      }
     }
   }
 
@@ -681,38 +1015,40 @@ class _TeacherEvaluationScreenState
                                   IconButton(
                                     tooltip: 'رجوع 5 ثوانٍ',
                                     icon: const Icon(Icons.replay_5),
-                                    onPressed: () => ref
-                                        .read(audioPlayerGatewayProvider)
-                                        .seek(
-                                          _playback.position -
-                                              const Duration(seconds: 5),
-                                        ),
+                                    onPressed: () async {
+                                      await _ensureStudentAudioActive();
+                                      await ref
+                                          .read(audioPlayerGatewayProvider)
+                                          .seek(
+                                            _playback.position -
+                                                const Duration(seconds: 5),
+                                          );
+                                    },
                                   ),
                                   IconButton(
                                     iconSize: 40,
                                     icon: Icon(
-                                      _playback.isPlaying
+                                      _activeAudioSource ==
+                                                  _EvalAudioSource.student &&
+                                              _playback.isPlaying
                                           ? Icons.pause_circle
                                           : Icons.play_circle,
                                       color: AppColors.primary,
                                     ),
-                                    onPressed: () {
-                                      final p =
-                                          ref.read(audioPlayerGatewayProvider);
-                                      _playback.isPlaying
-                                          ? p.pause()
-                                          : p.play();
-                                    },
+                                    onPressed: _toggleStudentPlayback,
                                   ),
                                   IconButton(
                                     tooltip: 'تقديم 5 ثوانٍ',
                                     icon: const Icon(Icons.forward_5),
-                                    onPressed: () => ref
-                                        .read(audioPlayerGatewayProvider)
-                                        .seek(
-                                          _playback.position +
-                                              const Duration(seconds: 5),
-                                        ),
+                                    onPressed: () async {
+                                      await _ensureStudentAudioActive();
+                                      await ref
+                                          .read(audioPlayerGatewayProvider)
+                                          .seek(
+                                            _playback.position +
+                                                const Duration(seconds: 5),
+                                          );
+                                    },
                                   ),
                                   TextButton(
                                     onPressed: () {
@@ -730,7 +1066,9 @@ class _TeacherEvaluationScreenState
                                 ],
                               ),
                               Slider(
-                                value: _playback.duration.inMilliseconds > 0
+                                value: _activeAudioSource ==
+                                            _EvalAudioSource.student &&
+                                        _playback.duration.inMilliseconds > 0
                                     ? _playback.position.inMilliseconds
                                         .clamp(
                                           0,
@@ -738,13 +1076,18 @@ class _TeacherEvaluationScreenState
                                         )
                                         .toDouble()
                                     : 0.0,
-                                max: _playback.duration.inMilliseconds > 0
+                                max: _activeAudioSource ==
+                                            _EvalAudioSource.student &&
+                                        _playback.duration.inMilliseconds > 0
                                     ? _playback.duration.inMilliseconds
                                         .toDouble()
                                     : 1.0,
-                                onChanged: (ms) => ref
-                                    .read(audioPlayerGatewayProvider)
-                                    .seek(Duration(milliseconds: ms.round())),
+                                onChanged: (ms) async {
+                                  await _ensureStudentAudioActive();
+                                  await ref
+                                      .read(audioPlayerGatewayProvider)
+                                      .seek(Duration(milliseconds: ms.round()));
+                                },
                               ),
                               Padding(
                                 padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -752,7 +1095,12 @@ class _TeacherEvaluationScreenState
                                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                   children: [
                                     Text(
-                                      _fmtMs(_playback.position.inMilliseconds),
+                                      _fmtMs(
+                                        _activeAudioSource ==
+                                                _EvalAudioSource.student
+                                            ? _playback.position.inMilliseconds
+                                            : 0,
+                                      ),
                                       style: const TextStyle(
                                         fontSize: 11.5,
                                         color: AppColors.textSecondary,
@@ -760,7 +1108,11 @@ class _TeacherEvaluationScreenState
                                     ),
                                     Text(
                                       _fmtMs(
-                                        _playback.duration.inMilliseconds > 0
+                                        _activeAudioSource ==
+                                                    _EvalAudioSource.student &&
+                                                _playback
+                                                        .duration.inMilliseconds >
+                                                    0
                                             ? _playback.duration.inMilliseconds
                                             : (sub?.audioDurationSec ?? 0) * 1000,
                                       ),
@@ -821,9 +1173,12 @@ class _TeacherEvaluationScreenState
                             label: Text(_fmtMs(_notes[i].timestampMs)),
                             onPressed: _cachedAudioPath == null
                                 ? null
-                                : () => ref
-                                    .read(audioPlayerGatewayProvider)
-                                    .seek(_notes[i].position),
+                                : () async {
+                                    await _ensureStudentAudioActive();
+                                    await ref
+                                        .read(audioPlayerGatewayProvider)
+                                        .seek(_notes[i].position);
+                                  },
                           ),
                           title: Text(_notes[i].noteText),
                           subtitle: Text(_notes[i].category),
@@ -858,46 +1213,52 @@ class _TeacherEvaluationScreenState
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              crossAxisAlignment: CrossAxisAlignment.center,
                               children: [
-                                const Text(
-                                  'تقييم الدرجات (0 إلى 10)',
-                                  style: TextStyle(
-                                    fontFamily: 'Cairo',
-                                    fontSize: 13.5,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    if (liveAvg != null)
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 10,
-                                          vertical: 4,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: const Color(0xFFE8F3EE),
-                                          borderRadius:
-                                              BorderRadius.circular(20),
-                                        ),
-                                        child: Text(
-                                          '${liveAvg.toStringAsFixed(1)} / 10 (${GradeUtils.scoreToGrade(liveAvg)})',
-                                          style: const TextStyle(
-                                            fontFamily: 'Cairo',
-                                            fontSize: 11.5,
-                                            fontWeight: FontWeight.w700,
-                                            color: AppColors.primary,
-                                          ),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      const Text(
+                                        'تقييم الدرجات (0 إلى 10)',
+                                        style: TextStyle(
+                                          fontFamily: 'Cairo',
+                                          fontSize: 13.5,
+                                          fontWeight: FontWeight.w700,
                                         ),
                                       ),
-                                    Switch(
-                                      value: _includeScores,
-                                      onChanged: (v) =>
-                                          setState(() => _includeScores = v),
-                                    ),
-                                  ],
+                                      if (liveAvg != null) ...[
+                                        const SizedBox(height: 4),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 10,
+                                            vertical: 3,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFFE8F3EE),
+                                            borderRadius:
+                                                BorderRadius.circular(20),
+                                          ),
+                                          child: Text(
+                                            '${liveAvg.toStringAsFixed(1)} / 10 (${GradeUtils.scoreToGrade(liveAvg)})',
+                                            style: const TextStyle(
+                                              fontFamily: 'Cairo',
+                                              fontSize: 11.5,
+                                              fontWeight: FontWeight.w700,
+                                              color: AppColors.primary,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Switch(
+                                  value: _includeScores,
+                                  onChanged: (v) =>
+                                      setState(() => _includeScores = v),
                                 ),
                               ],
                             ),
@@ -955,6 +1316,31 @@ class _TeacherEvaluationScreenState
                         alignLabelWithHint: true,
                       ),
                     ),
+                    const SizedBox(height: 12),
+                    _TeacherVoiceFeedbackCard(
+                      isRecording: _isRecordingFeedback,
+                      recordingDuration: _feedbackRecDuration,
+                      localRecording: _localFeedbackRecording,
+                      hasExistingAvailable:
+                          _evaluation?.isFeedbackAudioAvailable == true &&
+                              !_removeExistingFeedbackAudio,
+                      hasExistingExpired:
+                          _evaluation?.isFeedbackAudioExpired == true &&
+                              !_removeExistingFeedbackAudio,
+                      existingDurationSec:
+                          _evaluation?.feedbackAudioDurationSec,
+                      isPlayingPreview:
+                          _activeAudioSource == _EvalAudioSource.feedback &&
+                              _playback.isPlaying,
+                      loadingPreview: _loadingExistingFeedback,
+                      disabled: _saving,
+                      onStartRecord: _startFeedbackRecording,
+                      onStopRecord: _stopFeedbackRecording,
+                      onCancelRecord: _cancelFeedbackRecording,
+                      onTogglePreview: _toggleFeedbackPreview,
+                      onRemove: _removeFeedbackRecording,
+                      formatMs: _fmtMs,
+                    ),
                     const SizedBox(height: 16),
                     Row(
                       children: [
@@ -977,9 +1363,11 @@ class _TeacherEvaluationScreenState
                             ),
                             onPressed: _saving ? null : _publishOrEdit,
                             child: Text(
-                              _evaluation?.isPublished == true
-                                  ? 'حفظ تعديل التقييم'
-                                  : 'نشر التقييم',
+                              _uploadingFeedback
+                                  ? 'جاري رفع الملاحظة الصوتية...'
+                                  : _evaluation?.isPublished == true
+                                      ? 'حفظ تعديل التقييم'
+                                      : 'نشر التقييم',
                             ),
                           ),
                         ),
@@ -1048,6 +1436,244 @@ class _EvalScoreSlider extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _TeacherVoiceFeedbackCard extends StatelessWidget {
+  const _TeacherVoiceFeedbackCard({
+    required this.isRecording,
+    required this.recordingDuration,
+    required this.localRecording,
+    required this.hasExistingAvailable,
+    required this.hasExistingExpired,
+    required this.existingDurationSec,
+    required this.isPlayingPreview,
+    required this.loadingPreview,
+    required this.disabled,
+    required this.onStartRecord,
+    required this.onStopRecord,
+    required this.onCancelRecord,
+    required this.onTogglePreview,
+    required this.onRemove,
+    required this.formatMs,
+  });
+
+  final bool isRecording;
+  final Duration recordingDuration;
+  final RecordingResult? localRecording;
+  final bool hasExistingAvailable;
+  final bool hasExistingExpired;
+  final int? existingDurationSec;
+  final bool isPlayingPreview;
+  final bool loadingPreview;
+  final bool disabled;
+  final VoidCallback onStartRecord;
+  final VoidCallback onStopRecord;
+  final VoidCallback onCancelRecord;
+  final VoidCallback onTogglePreview;
+  final VoidCallback onRemove;
+  final String Function(int ms) formatMs;
+
+  @override
+  Widget build(BuildContext context) {
+    final hasLocal = localRecording != null;
+    final hasPlayable = hasLocal || hasExistingAvailable;
+    final durSec = hasLocal
+        ? localRecording!.durationSec
+        : (existingDurationSec ?? 0);
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Row(
+              children: [
+                Icon(
+                  Icons.record_voice_over_outlined,
+                  color: AppColors.primary,
+                  size: 20,
+                ),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'ملاحظة صوتية للطالب (اختياري)',
+                        style: TextStyle(
+                          fontFamily: 'Cairo',
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                      Text(
+                        'صحّح النطق أو التشكيل بصوتك • حد أقصى 5 دقائق (تُحفظ 14 يوماً)',
+                        style: TextStyle(
+                          fontFamily: 'Cairo',
+                          fontSize: 11,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            if (isRecording) ...[
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(
+                  color: AppColors.error.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: AppColors.error.withValues(alpha: 0.3),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.fiber_manual_record,
+                        color: AppColors.error, size: 16),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'جاري التسجيل... ${formatMs(recordingDuration.inMilliseconds)} / 05:00',
+                        style: const TextStyle(
+                          fontFamily: 'Cairo',
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.error,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: onCancelRecord,
+                      icon: const Icon(Icons.close, size: 18),
+                      label: const Text('إلغاء'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.error,
+                        foregroundColor: Colors.white,
+                      ),
+                      onPressed: onStopRecord,
+                      icon: const Icon(Icons.stop, size: 18),
+                      label: const Text('إيقاف وحفظ'),
+                    ),
+                  ),
+                ],
+              ),
+            ] else if (hasPlayable) ...[
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE8F3EE),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Row(
+                  children: [
+                    if (loadingPreview)
+                      const Padding(
+                        padding: EdgeInsets.all(8),
+                        child: SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                      )
+                    else
+                      IconButton(
+                        iconSize: 34,
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(),
+                        icon: Icon(
+                          isPlayingPreview
+                              ? Icons.pause_circle
+                              : Icons.play_circle,
+                          color: AppColors.primary,
+                        ),
+                        onPressed: disabled ? null : onTogglePreview,
+                      ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            hasLocal
+                                ? 'ملاحظة صوتية جاهزة للنشر'
+                                : 'ملاحظة صوتية مرفقة بالتقييم',
+                            style: const TextStyle(
+                              fontFamily: 'Cairo',
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                          Text(
+                            'المدة: ${formatMs(durSec * 1000)}',
+                            style: const TextStyle(
+                              fontFamily: 'Cairo',
+                              fontSize: 11.5,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'إعادة التسجيل',
+                      icon: const Icon(Icons.mic_outlined,
+                          color: AppColors.primary),
+                      onPressed: disabled ? null : onStartRecord,
+                    ),
+                    IconButton(
+                      tooltip: 'حذف الملاحظة الصوتية',
+                      icon: const Icon(Icons.delete_outline,
+                          color: AppColors.error),
+                      onPressed: disabled ? null : onRemove,
+                    ),
+                  ],
+                ),
+              ),
+            ] else ...[
+              if (hasExistingExpired)
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 8),
+                  child: Text(
+                    'انتهت صلاحية الملاحظة الصوتية السابقة. يمكنك تسجيل ملاحظة جديدة.',
+                    style: TextStyle(
+                      fontFamily: 'Cairo',
+                      fontSize: 12,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ),
+              OutlinedButton.icon(
+                onPressed: disabled ? null : onStartRecord,
+                icon: const Icon(Icons.mic_none),
+                label: const Text('تسجيل ملاحظة صوتية'),
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }

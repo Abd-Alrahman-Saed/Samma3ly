@@ -5,8 +5,8 @@ const messages: Record<string, string> = {
   ACCESS_DENIED: "غير مسموح بالوصول لهذا التسجيل.",
   AUDIO_EXPIRED: "انتهت صلاحية التسجيل.",
   INVALID_PORTION: "راجع نطاق الآيات المحدد.",
-  INVALID_SIZE: "حجم التسجيل غير صالح أو يتجاوز ١٠ ميجابايت.",
-  INVALID_DURATION: "مدة التسجيل يجب أن تكون بين ثانيتين و١٥ دقيقة.",
+  INVALID_SIZE: "حجم التسجيل غير صالح أو يتجاوز الحد المسموح.",
+  INVALID_DURATION: "مدة التسجيل خارج النطاق المسموح.",
   INVALID_AUDIO_FORMAT: "صيغة التسجيل غير صالحة.",
   QUOTA_DAILY: "وصلت إلى الحد اليومي للتسميع.",
   QUOTA_MONTHLY: "وصلت إلى حد التسميع خلال آخر ٣٠ يومًا.",
@@ -19,6 +19,7 @@ const messages: Record<string, string> = {
   INTENT_CONFLICT: "بيانات الرفع لا تطابق الطلب السابق.",
   INVALID_ASSIGNMENT: "المهمة غير متاحة للتسميع.",
   INVALID_PARENT: "التسميع السابق غير متاح للإعادة.",
+  INVALID_STATE: "لا يمكن تنفيذ هذا الإجراء في الحالة الحالية للتسميع.",
   INVALID_REQUEST: "راجع بيانات الطلب.",
   UNAVAILABLE: "الخدمة غير متاحة مؤقتًا. حاول مرة أخرى.",
 };
@@ -40,6 +41,7 @@ export function databaseFailure(message: string, finalizing = false): never {
     OBJECT_NOT_FOUND: 404,
     OBJECT_CHANGED: 409,
     INTENT_CONFLICT: 409,
+    INVALID_STATE: 409,
     STORAGE_CIRCUIT_BREAKER: 503,
   };
   throw new Failure(status[message] ?? 422, message);

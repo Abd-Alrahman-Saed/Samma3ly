@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -19,6 +20,8 @@ import 'package:quran_mobile/domain/repositories/online/audio_recorder_gateway.d
 import 'package:quran_mobile/domain/repositories/online/cloud_auth_repository.dart';
 import 'package:quran_mobile/domain/repositories/online/evaluation_repository.dart';
 import 'package:quran_mobile/domain/repositories/online/submission_repository.dart';
+import 'package:quran_mobile/domain/services/online/feedback_audio_upload_service.dart';
+import 'package:quran_mobile/domain/services/online/submission_upload_orchestrator.dart';
 import 'package:quran_mobile/features/online/assignments/screens/student_assignments_screen.dart';
 import 'package:quran_mobile/features/online/evaluation/screens/teacher_evaluation_screen.dart';
 import 'package:quran_mobile/features/online/recording/screens/student_recorder_screen.dart';
@@ -26,6 +29,12 @@ import 'package:quran_mobile/features/online/submissions/screens/student_evaluat
 import 'package:quran_mobile/online_providers.dart';
 
 class _FakeRecorderGateway implements AudioRecorderGateway {
+  String? lastTargetPath;
+  int startCalls = 0;
+  int stopCalls = 0;
+  int nextDurationSec = 10;
+  int nextSizeBytes = 1024;
+
   @override
   Future<void> cancel() async {}
   @override
@@ -43,10 +52,19 @@ class _FakeRecorderGateway implements AudioRecorderGateway {
   @override
   Future<void> resume() async {}
   @override
-  Future<void> start({required String targetPath, int? bitrateBps}) async {}
+  Future<void> start({required String targetPath, int? bitrateBps}) async {
+    startCalls++;
+    lastTargetPath = targetPath;
+  }
   @override
-  Future<RecordingResult> stop() async =>
-      const RecordingResult(filePath: '', durationSec: 10, sizeBytes: 1024);
+  Future<RecordingResult> stop() async {
+    stopCalls++;
+    return RecordingResult(
+      filePath: lastTargetPath ?? '',
+      durationSec: nextDurationSec,
+      sizeBytes: nextSizeBytes,
+    );
+  }
   @override
   Stream<double> watchAmplitude() => const Stream.empty();
   @override
@@ -61,12 +79,17 @@ class _FakeRecorderGateway implements AudioRecorderGateway {
 
 class _FakePlayerGateway implements AudioPlayerGateway {
   final _ctrl = StreamController<AudioPlaybackState>.broadcast();
+  final loadedPaths = <String>[];
   String? lastLoadedPath;
   int pauseCalls = 0;
+  int playCalls = 0;
+  int stopCalls = 0;
+  int seekCalls = 0;
 
   @override
   Future<Duration?> loadFile(String localFilePath) async {
     lastLoadedPath = localFilePath;
+    loadedPaths.add(localFilePath);
     _ctrl.add(
       const AudioPlaybackState(
         duration: Duration(seconds: 56),
@@ -81,13 +104,19 @@ class _FakePlayerGateway implements AudioPlayerGateway {
     pauseCalls++;
   }
   @override
-  Future<void> play() async {}
+  Future<void> play() async {
+    playCalls++;
+  }
   @override
-  Future<void> seek(Duration position) async {}
+  Future<void> seek(Duration position) async {
+    seekCalls++;
+  }
   @override
   Future<void> setSpeed(double speed) async {}
   @override
-  Future<void> stop() async {}
+  Future<void> stop() async {
+    stopCalls++;
+  }
   @override
   Future<void> dispose() async => _ctrl.close();
   @override
@@ -226,12 +255,27 @@ class _FakeSingleSubmissionRepo implements SubmissionRepository {
 class _FakeEvalRepo implements EvaluationRepository {
   _FakeEvalRepo({this.existing});
   final RecitationEvaluation? existing;
+  int publishCalls = 0;
+  String? lastPublishedFeedbackIntentId;
 
   @override
   Future<RecitationEvaluation?> getEvaluationForSubmission(
     String submissionId,
   ) async =>
       existing;
+  @override
+  Future<FeedbackUploadInitiationResult> initiateFeedbackUpload({
+    required String submissionId,
+    required String clientFeedbackId,
+    required int expectedSizeBytes,
+    required int durationSec,
+  }) async =>
+      const FeedbackUploadInitiationResult(alreadyVerified: true);
+  @override
+  Future<void> finalizeFeedbackUpload({required String clientFeedbackId}) async {}
+  @override
+  Future<String> getFeedbackAudioUrl(String evaluationId) async =>
+      'https://example.test/feedback/$evaluationId.m4a';
   @override
   Future<RecitationEvaluation> editPublishedEvaluation({
     required String evaluationId,
@@ -243,6 +287,8 @@ class _FakeEvalRepo implements EvaluationRepository {
     double? accuracyScore,
     String? generalNotes,
     required List<TimestampNote> timestampNotes,
+    String? feedbackIntentId,
+    bool removeFeedbackAudio = false,
   }) =>
       throw UnimplementedError();
   @override
@@ -255,8 +301,23 @@ class _FakeEvalRepo implements EvaluationRepository {
     double? accuracyScore,
     String? generalNotes,
     required List<TimestampNote> timestampNotes,
-  }) =>
-      throw UnimplementedError();
+    String? feedbackIntentId,
+  }) async {
+    publishCalls++;
+    lastPublishedFeedbackIntentId = feedbackIntentId;
+    return RecitationEvaluation(
+      id: 'eval-pub-1',
+      submissionId: submissionId,
+      teacherId: 'teacher-1',
+      studentId: 'student-1',
+      status: EvaluationStatus.published,
+      recitationOutcome: recitationOutcome,
+      editVersion: 1,
+      feedbackAudioStatus: feedbackIntentId != null
+          ? FeedbackAudioStatus.available
+          : FeedbackAudioStatus.none,
+    );
+  }
   @override
   Future<RecitationEvaluation> saveDraftEvaluation({
     required String submissionId,
@@ -272,6 +333,28 @@ class _FakeEvalRepo implements EvaluationRepository {
       throw UnimplementedError();
   @override
   Future<void> startSubmissionReview(String submissionId) async {}
+}
+
+class _NoopUploader implements AudioTransferGateway {
+  @override
+  Future<void> uploadDirect({
+    required String signedUploadUrl,
+    required String localFilePath,
+    required UploadCancelToken cancelToken,
+    void Function(double progress)? onProgress,
+  }) async {}
+
+  @override
+  Future<void> uploadTus({
+    required String tusEndpointUrl,
+    required String storagePath,
+    required String signedToken,
+    required String localFilePath,
+    required UploadCancelToken cancelToken,
+    String? existingUploadUrl,
+    Future<void> Function(String? uploadUrl)? onUploadUrlChanged,
+    void Function(double progress)? onProgress,
+  }) async {}
 }
 
 void main() {
@@ -445,6 +528,16 @@ void main() {
     final generalNotesField = tester.widget<TextField>(generalNotesFinder);
     expect(generalNotesField.minLines, 3);
     expect(generalNotesField.maxLines, isNull);
+
+    // Optional teacher voice feedback card is visible below general notes
+    final voiceFeedbackFinder = find.text('ملاحظة صوتية للطالب (اختياري)');
+    await tester.scrollUntilVisible(
+      voiceFeedbackFinder,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(voiceFeedbackFinder, findsOneWidget);
+    expect(find.text('تسجيل ملاحظة صوتية'), findsOneWidget);
   });
 
   testWidgets(
@@ -514,5 +607,167 @@ void main() {
     expect(find.text('الطلاقة'), findsOneWidget);
     expect(find.text('الدقة'), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsNWidgets(4));
+  });
+
+  testWidgets(
+      'TeacherEvaluationScreen records, previews, re-records (reloading new file), switches back to student audio, and publishes with feedbackIntentId',
+      (tester) async {
+    final tmpDir = await tester.runAsync(
+      () => Directory.systemTemp.createTemp('samma3ly_fb_ux_test'),
+    );
+    addTearDown(() async {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+        const MethodChannel('plugins.flutter.io/path_provider'),
+        null,
+      );
+      if (tmpDir != null && tmpDir.existsSync()) {
+        await tmpDir.delete(recursive: true);
+      }
+    });
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/path_provider'),
+      (call) async {
+        if (call.method == 'getTemporaryDirectory') return tmpDir!.path;
+        return null;
+      },
+    );
+
+    final now = DateTime.now().toUtc();
+    final sub = RecitationSubmission(
+      id: 'sub-80',
+      clientSubmissionId: 'c-80',
+      linkId: 'l-1',
+      teacherId: 'teacher-1',
+      studentId: 'student-1',
+      studentDisplayName: 'عبدالرحمن',
+      portion: samplePortion,
+      status: SubmissionStatus.submitted,
+      audioStoragePath: 'teacher-1/student-1/sub-80.m4a',
+      audioSizeBytes: 342 * 1024,
+      audioDurationSec: 56,
+      audioStatus: AudioStatus.available,
+      audioExpiresAt: now.add(const Duration(days: 14)),
+      submittedAt: now,
+    );
+
+    final recorder = _FakeRecorderGateway();
+    final player = _FakePlayerGateway();
+    final evalRepo = _FakeEvalRepo();
+    final uploadSvc = FeedbackAudioUploadService(
+      evaluationRepo: evalRepo,
+      uploader: _NoopUploader(),
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          onlineProfileProvider.overrideWithValue(
+            const OnlineProfile(id: 'teacher-1', displayName: 'معلم', isTeacher: true),
+          ),
+          cloudAuthRepositoryProvider
+              .overrideWithValue(_FakeCloudAuthRepo('teacher-1')),
+          submissionRepositoryProvider
+              .overrideWithValue(_FakeSingleSubmissionRepo(sub)),
+          evaluationRepositoryProvider.overrideWithValue(evalRepo),
+          feedbackAudioUploadServiceProvider.overrideWithValue(uploadSvc),
+          audioCacheRepositoryProvider.overrideWithValue(_FakeAudioCacheRepo()),
+          audioRecorderGatewayProvider.overrideWithValue(recorder),
+          audioPlayerGatewayProvider.overrideWithValue(player),
+        ],
+        child: const MaterialApp(
+          home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: TeacherEvaluationScreen(submissionId: 'sub-80'),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(player.lastLoadedPath, '/tmp/sub-80.m4a');
+
+    // Scroll to voice feedback card and start recording #1
+    final recordBtn = find.text('تسجيل ملاحظة صوتية');
+    await tester.scrollUntilVisible(
+      recordBtn,
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(recordBtn);
+    await tester.pumpAndSettle();
+
+    expect(player.pauseCalls, greaterThanOrEqualTo(1));
+    expect(recorder.startCalls, 1);
+    final file1 = recorder.lastTargetPath!;
+    expect(find.text('إيقاف وحفظ'), findsOneWidget);
+
+    // Stop recording #1 and preview it
+    await tester.ensureVisible(find.text('إيقاف وحفظ'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('إيقاف وحفظ'));
+    await tester.pumpAndSettle();
+    expect(find.text('ملاحظة صوتية جاهزة للنشر'), findsOneWidget);
+
+    await tester.ensureVisible(find.byIcon(Icons.play_circle).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.play_circle).last);
+    await tester.pumpAndSettle();
+    expect(player.lastLoadedPath, file1);
+
+    // Re-record replacement #2 while feedback was active -> preview must load file2 (RF-3)
+    await tester.ensureVisible(find.byTooltip('إعادة التسجيل'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('إعادة التسجيل'));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+    expect(recorder.startCalls, 2);
+    final file2 = recorder.lastTargetPath!;
+    expect(file2, isNot(file1));
+
+    await tester.ensureVisible(find.text('إيقاف وحفظ'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('إيقاف وحفظ'));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.byIcon(Icons.play_circle).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.play_circle).last);
+    await tester.pumpAndSettle();
+    expect(player.lastLoadedPath, file2);
+
+    // Scroll back up to student player and tap forward_5 -> must switch back to student audio (RF-3)
+    final forwardBtn = find.byIcon(Icons.forward_5);
+    await tester.scrollUntilVisible(
+      forwardBtn,
+      -250,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(forwardBtn);
+    await tester.pumpAndSettle();
+    expect(player.lastLoadedPath, '/tmp/sub-80.m4a');
+
+    // Select outcome and publish -> uploads feedback and passes feedbackIntentId
+    final passBtn = find.text('اجتاز');
+    await tester.scrollUntilVisible(
+      passBtn,
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(passBtn);
+    await tester.pumpAndSettle();
+
+    final publishBtn = find.text('نشر التقييم');
+    await tester.scrollUntilVisible(
+      publishBtn,
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(publishBtn);
+    await tester.pumpAndSettle();
+
+    expect(evalRepo.publishCalls, 1);
+    expect(evalRepo.lastPublishedFeedbackIntentId, isNotNull);
+    expect(evalRepo.lastPublishedFeedbackIntentId, isNotEmpty);
   });
 }

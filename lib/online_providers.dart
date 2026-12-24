@@ -26,6 +26,7 @@ import 'domain/repositories/online/online_notification_repository.dart';
 import 'domain/repositories/online/recitation_draft_repository.dart';
 import 'domain/repositories/online/relationship_repository.dart';
 import 'domain/repositories/online/submission_repository.dart';
+import 'domain/services/online/feedback_audio_upload_service.dart';
 import 'domain/services/online/online_session_sync_service.dart';
 import 'domain/services/online/quran_portion_resolver.dart';
 import 'domain/services/online/submission_upload_orchestrator.dart';
@@ -145,8 +146,23 @@ final audioPlayerGatewayProvider = Provider<AudioPlayerGateway>((ref) {
 final audioCacheRepositoryProvider = Provider<AudioCacheRepository>(
   (ref) => LruAudioCacheRepositoryImpl(
     audioCacheDao: ref.watch(audioCacheDaoProvider),
-    fetchSignedUrl: (submissionId) =>
-        ref.read(submissionRepositoryProvider).getSignedAudioUrl(submissionId),
+    fetchSignedUrl: (cacheKey) {
+      final evalId =
+          FeedbackAudioUploadService.evaluationIdFromCacheKey(cacheKey);
+      if (evalId != null) {
+        return ref
+            .read(evaluationRepositoryProvider)
+            .getFeedbackAudioUrl(evalId);
+      }
+      return ref.read(submissionRepositoryProvider).getSignedAudioUrl(cacheKey);
+    },
+  ),
+);
+
+final feedbackAudioUploadServiceProvider = Provider<FeedbackAudioUploadService>(
+  (ref) => FeedbackAudioUploadService(
+    evaluationRepo: ref.watch(evaluationRepositoryProvider),
+    uploader: ref.watch(audioTransferGatewayProvider),
   ),
 );
 

@@ -11,6 +11,17 @@ enum EvaluationStatus {
   published,
 }
 
+enum FeedbackAudioStatus {
+  @JsonValue('none')
+  none,
+  @JsonValue('available')
+  available,
+  @JsonValue('expired')
+  expired,
+  @JsonValue('deleted')
+  deleted,
+}
+
 @freezed
 abstract class RecitationEvaluation with _$RecitationEvaluation {
   const factory RecitationEvaluation({
@@ -32,6 +43,10 @@ abstract class RecitationEvaluation with _$RecitationEvaluation {
     DateTime? createdAt,
     DateTime? updatedAt,
     @Default(<TimestampNote>[]) List<TimestampNote> timestampNotes,
+    @Default(FeedbackAudioStatus.none) FeedbackAudioStatus feedbackAudioStatus,
+    int? feedbackAudioDurationSec,
+    int? feedbackAudioSizeBytes,
+    DateTime? feedbackAudioExpiresAt,
   }) = _RecitationEvaluation;
 
   const RecitationEvaluation._();
@@ -44,6 +59,14 @@ abstract class RecitationEvaluation with _$RecitationEvaluation {
       accuracyScore != null;
   bool get isPassed => recitationOutcome == 'اجتاز';
   bool get needsRepeat => recitationOutcome == 'يُعاد';
+
+  bool get hasFeedbackAudio => feedbackAudioStatus != FeedbackAudioStatus.none;
+  bool get isFeedbackAudioAvailable =>
+      feedbackAudioStatus == FeedbackAudioStatus.available &&
+      (feedbackAudioExpiresAt == null ||
+          feedbackAudioExpiresAt!.isAfter(DateTime.now().toUtc()));
+  bool get isFeedbackAudioExpired =>
+      hasFeedbackAudio && !isFeedbackAudioAvailable;
 
   factory RecitationEvaluation.fromJson(Map<String, dynamic> json) =>
       _$RecitationEvaluationFromJson(json);

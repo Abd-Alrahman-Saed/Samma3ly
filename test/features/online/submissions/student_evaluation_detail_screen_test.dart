@@ -7,6 +7,7 @@ import 'package:quran_mobile/domain/entities/online/quota_status.dart';
 import 'package:quran_mobile/domain/entities/online/recitation_evaluation.dart';
 import 'package:quran_mobile/domain/entities/online/recitation_submission.dart';
 import 'package:quran_mobile/domain/entities/online/timestamp_note.dart';
+import 'package:quran_mobile/domain/repositories/online/audio_cache_repository.dart';
 import 'package:quran_mobile/domain/repositories/online/audio_player_gateway.dart';
 import 'package:quran_mobile/domain/repositories/online/evaluation_repository.dart';
 import 'package:quran_mobile/domain/repositories/online/submission_repository.dart';
@@ -15,20 +16,24 @@ import 'package:quran_mobile/online_providers.dart';
 
 class FakePlayerGateway implements AudioPlayerGateway {
   final sought = <Duration>[];
+  final loadedPaths = <String>[];
   bool stopped = false;
+  int playCalls = 0;
 
   @override
   Future<void> dispose() async {}
 
   @override
-  Future<Duration?> loadFile(String localFilePath) async =>
-      const Duration(seconds: 30);
+  Future<Duration?> loadFile(String localFilePath) async {
+    loadedPaths.add(localFilePath);
+    return const Duration(seconds: 30);
+  }
 
   @override
   Future<void> pause() async {}
 
   @override
-  Future<void> play() async {}
+  Future<void> play() async => playCalls++;
 
   @override
   Future<void> seek(Duration position) async => sought.add(position);
@@ -42,6 +47,44 @@ class FakePlayerGateway implements AudioPlayerGateway {
   @override
   Stream<AudioPlaybackState> watchState() =>
       Stream.value(const AudioPlaybackState());
+}
+
+class FakeAudioCacheRepo implements AudioCacheRepository {
+  final requestedKeys = <String>[];
+
+  @override
+  Future<String> getOrDownloadAudio({
+    required String ownerCloudUserId,
+    required String submissionId,
+    String? activePlaybackSubmissionId,
+    void Function(double progress)? onProgress,
+  }) async {
+    requestedKeys.add(submissionId);
+    return '/tmp/$submissionId.m4a';
+  }
+
+  @override
+  Future<void> clearForOwner(String ownerCloudUserId) async {}
+  @override
+  Future<String?> getCachedPath({
+    required String ownerCloudUserId,
+    required String submissionId,
+  }) async =>
+      null;
+  @override
+  Future<void> promoteLocalFile({
+    required String ownerCloudUserId,
+    required String submissionId,
+    required String sourceFilePath,
+    String? activePlaybackSubmissionId,
+  }) async {}
+  @override
+  Future<void> removeEntry({
+    required String ownerCloudUserId,
+    required String submissionId,
+  }) async {}
+  @override
+  Future<int> totalBytesForOwner(String ownerCloudUserId) async => 0;
 }
 
 class FakeSingleSubmissionRepo implements SubmissionRepository {
@@ -115,6 +158,22 @@ class FakeEvalRepo implements EvaluationRepository {
       eval;
 
   @override
+  Future<FeedbackUploadInitiationResult> initiateFeedbackUpload({
+    required String submissionId,
+    required String clientFeedbackId,
+    required int expectedSizeBytes,
+    required int durationSec,
+  }) async =>
+      const FeedbackUploadInitiationResult(alreadyVerified: true);
+
+  @override
+  Future<void> finalizeFeedbackUpload({required String clientFeedbackId}) async {}
+
+  @override
+  Future<String> getFeedbackAudioUrl(String evaluationId) async =>
+      'https://example.test/feedback/$evaluationId.m4a';
+
+  @override
   Future<RecitationEvaluation> editPublishedEvaluation({
     required String evaluationId,
     required int expectedVersion,
@@ -125,6 +184,8 @@ class FakeEvalRepo implements EvaluationRepository {
     double? accuracyScore,
     String? generalNotes,
     required List<TimestampNote> timestampNotes,
+    String? feedbackIntentId,
+    bool removeFeedbackAudio = false,
   }) async =>
       eval!;
 
@@ -138,6 +199,7 @@ class FakeEvalRepo implements EvaluationRepository {
     double? accuracyScore,
     String? generalNotes,
     required List<TimestampNote> timestampNotes,
+    String? feedbackIntentId,
   }) async =>
       eval!;
 
@@ -291,5 +353,192 @@ void main() {
 
     expect(find.text('SECRET DRAFT NOTE'), findsNothing);
     expect(find.text('التسميع بانتظار تقييم المعلم.'), findsOneWidget);
+  });
+
+  testWidgets(
+      'displays teacher voice feedback player card when available and expired notice when expired',
+      (tester) async {
+    final now = DateTime.now().toUtc();
+    final sub = RecitationSubmission(
+      id: 'sub-fb',
+      clientSubmissionId: 'c-fb',
+      linkId: 'l-1',
+      teacherId: 't-1',
+      studentId: 's-1',
+      portion: samplePortion,
+      status: SubmissionStatus.evaluated,
+      audioStoragePath: 's-1/fb.m4a',
+      audioSizeBytes: 1024,
+      audioDurationSec: 45,
+      audioStatus: AudioStatus.expired,
+      audioExpiresAt: now.subtract(const Duration(days: 1)),
+      submittedAt: now,
+    );
+    final evalWithFeedback = RecitationEvaluation(
+      id: 'eval-fb-1',
+      submissionId: 'sub-fb',
+      teacherId: 't-1',
+      studentId: 's-1',
+      status: EvaluationStatus.published,
+      recitationOutcome: 'اجتاز',
+      finalScore: 9.0,
+      feedbackAudioStatus: FeedbackAudioStatus.available,
+      feedbackAudioDurationSec: 48,
+      feedbackAudioSizeBytes: 64000,
+      feedbackAudioExpiresAt: now.add(const Duration(days: 10)),
+      publishedAt: now,
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          onlineProfileProvider.overrideWithValue(
+            const OnlineProfile(id: 's-1', displayName: 'طالب', isStudent: true),
+          ),
+          submissionRepositoryProvider
+              .overrideWithValue(FakeSingleSubmissionRepo(sub)),
+          evaluationRepositoryProvider
+              .overrideWithValue(FakeEvalRepo(evalWithFeedback)),
+          audioPlayerGatewayProvider.overrideWithValue(FakePlayerGateway()),
+        ],
+        child: const MaterialApp(
+          home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: StudentEvaluationDetailScreen(submissionId: 'sub-fb'),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('ملاحظة صوتية من المعلم'), findsOneWidget);
+    expect(find.text('00:48'), findsOneWidget);
+
+    // Expired teacher voice feedback renders warm notice instead of player
+    final expiredEval = evalWithFeedback.copyWith(
+      feedbackAudioStatus: FeedbackAudioStatus.expired,
+      feedbackAudioExpiresAt: now.subtract(const Duration(days: 1)),
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          onlineProfileProvider.overrideWithValue(
+            const OnlineProfile(id: 's-1', displayName: 'طالب', isStudent: true),
+          ),
+          submissionRepositoryProvider
+              .overrideWithValue(FakeSingleSubmissionRepo(sub)),
+          evaluationRepositoryProvider
+              .overrideWithValue(FakeEvalRepo(expiredEval)),
+          audioPlayerGatewayProvider.overrideWithValue(FakePlayerGateway()),
+        ],
+        child: const MaterialApp(
+          home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: StudentEvaluationDetailScreen(
+              key: ValueKey('expired-fb'),
+              submissionId: 'sub-fb',
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('انتهت صلاحية ملاحظة المعلم الصوتية.'), findsOneWidget);
+  });
+
+  testWidgets(
+      'student plays teacher voice feedback using versioned cache key and switches back on timestamp note tap',
+      (tester) async {
+    final now = DateTime.now().toUtc();
+    final sub = RecitationSubmission(
+      id: 'sub-both',
+      clientSubmissionId: 'c-both',
+      linkId: 'l-1',
+      teacherId: 't-1',
+      studentId: 's-1',
+      portion: samplePortion,
+      status: SubmissionStatus.evaluated,
+      audioStoragePath: 's-1/both.m4a',
+      audioSizeBytes: 1024,
+      audioDurationSec: 45,
+      audioStatus: AudioStatus.available,
+      audioExpiresAt: now.add(const Duration(days: 10)),
+      submittedAt: now,
+    );
+    final eval = RecitationEvaluation(
+      id: 'eval-fb-2',
+      submissionId: 'sub-both',
+      teacherId: 't-1',
+      studentId: 's-1',
+      status: EvaluationStatus.published,
+      recitationOutcome: 'اجتاز',
+      editVersion: 2,
+      feedbackAudioStatus: FeedbackAudioStatus.available,
+      feedbackAudioDurationSec: 32,
+      feedbackAudioSizeBytes: 50000,
+      feedbackAudioExpiresAt: now.add(const Duration(days: 10)),
+      timestampNotes: const [
+        TimestampNote(
+          id: 'tn-1',
+          evaluationId: 'eval-fb-2',
+          timestampMs: 15000,
+          category: 'تجويد',
+          noteText: 'انتبه للغنة',
+        ),
+      ],
+      publishedAt: now,
+    );
+
+    final player = FakePlayerGateway();
+    final cache = FakeAudioCacheRepo();
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          onlineProfileProvider.overrideWithValue(
+            const OnlineProfile(id: 's-1', displayName: 'طالب', isStudent: true),
+          ),
+          submissionRepositoryProvider
+              .overrideWithValue(FakeSingleSubmissionRepo(sub)),
+          evaluationRepositoryProvider.overrideWithValue(FakeEvalRepo(eval)),
+          audioCacheRepositoryProvider.overrideWithValue(cache),
+          audioPlayerGatewayProvider.overrideWithValue(player),
+        ],
+        child: const MaterialApp(
+          home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: StudentEvaluationDetailScreen(submissionId: 'sub-both'),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Submission audio loaded first
+    expect(cache.requestedKeys, ['sub-both']);
+    expect(player.loadedPaths.last, '/tmp/sub-both.m4a');
+
+    // Tap play on teacher voice feedback card -> downloads with versioned cache key (RF-2) and switches source
+    await tester.tap(find.byIcon(Icons.play_circle).last);
+    await tester.pumpAndSettle();
+
+    expect(cache.requestedKeys, ['sub-both', 'feedback_eval-fb-2_v2']);
+    expect(player.stopped, isTrue);
+    expect(player.loadedPaths.last, '/tmp/feedback_eval-fb-2_v2.m4a');
+    expect(player.playCalls, 1);
+
+    // Tap timestamp note -> switches back to submission audio and seeks to 15s (AC-4 mutual exclusion)
+    final noteChip = find.text('00:15');
+    await tester.scrollUntilVisible(
+      noteChip,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(noteChip);
+    await tester.pumpAndSettle();
+
+    expect(player.loadedPaths.last, '/tmp/sub-both.m4a');
+    expect(player.sought, [const Duration(seconds: 15)]);
   });
 }

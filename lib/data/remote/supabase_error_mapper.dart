@@ -133,6 +133,11 @@ abstract final class SupabaseErrorMapper {
         message: 'الملاحظات العامة تتجاوز الحد الأقصى (2000 حرف).',
       );
     }
+    if (code.contains('INVALID_FEEDBACK_AUDIO')) {
+      return const AppError.validation(
+        message: 'تعذر إرفاق الملاحظة الصوتية. أعد التسجيل وحاول مرة أخرى.',
+      );
+    }
     if (code.contains('INVALID_PORTION') ||
         code.contains('INVALID_AUDIO_FORMAT') ||
         code.contains('INVALID_REQUEST') ||

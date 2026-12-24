@@ -32,6 +32,10 @@ mixin _$RecitationEvaluation {
   DateTime? get createdAt;
   DateTime? get updatedAt;
   List<TimestampNote> get timestampNotes;
+  FeedbackAudioStatus get feedbackAudioStatus;
+  int? get feedbackAudioDurationSec;
+  int? get feedbackAudioSizeBytes;
+  DateTime? get feedbackAudioExpiresAt;
 
   /// Create a copy of RecitationEvaluation
   /// with the given fields replaced by the non-null parameter values.
@@ -82,35 +86,49 @@ mixin _$RecitationEvaluation {
             (identical(other.updatedAt, updatedAt) ||
                 other.updatedAt == updatedAt) &&
             const DeepCollectionEquality()
-                .equals(other.timestampNotes, timestampNotes));
+                .equals(other.timestampNotes, timestampNotes) &&
+            (identical(other.feedbackAudioStatus, feedbackAudioStatus) ||
+                other.feedbackAudioStatus == feedbackAudioStatus) &&
+            (identical(
+                    other.feedbackAudioDurationSec, feedbackAudioDurationSec) ||
+                other.feedbackAudioDurationSec == feedbackAudioDurationSec) &&
+            (identical(other.feedbackAudioSizeBytes, feedbackAudioSizeBytes) ||
+                other.feedbackAudioSizeBytes == feedbackAudioSizeBytes) &&
+            (identical(other.feedbackAudioExpiresAt, feedbackAudioExpiresAt) ||
+                other.feedbackAudioExpiresAt == feedbackAudioExpiresAt));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode => Object.hash(
-      runtimeType,
-      id,
-      submissionId,
-      teacherId,
-      studentId,
-      status,
-      recitationOutcome,
-      memorizationScore,
-      tajweedScore,
-      fluencyScore,
-      accuracyScore,
-      finalScore,
-      generalNotes,
-      editVersion,
-      publishedAt,
-      editedAt,
-      createdAt,
-      updatedAt,
-      const DeepCollectionEquality().hash(timestampNotes));
+  int get hashCode => Object.hashAll([
+        runtimeType,
+        id,
+        submissionId,
+        teacherId,
+        studentId,
+        status,
+        recitationOutcome,
+        memorizationScore,
+        tajweedScore,
+        fluencyScore,
+        accuracyScore,
+        finalScore,
+        generalNotes,
+        editVersion,
+        publishedAt,
+        editedAt,
+        createdAt,
+        updatedAt,
+        const DeepCollectionEquality().hash(timestampNotes),
+        feedbackAudioStatus,
+        feedbackAudioDurationSec,
+        feedbackAudioSizeBytes,
+        feedbackAudioExpiresAt
+      ]);
 
   @override
   String toString() {
-    return 'RecitationEvaluation(id: $id, submissionId: $submissionId, teacherId: $teacherId, studentId: $studentId, status: $status, recitationOutcome: $recitationOutcome, memorizationScore: $memorizationScore, tajweedScore: $tajweedScore, fluencyScore: $fluencyScore, accuracyScore: $accuracyScore, finalScore: $finalScore, generalNotes: $generalNotes, editVersion: $editVersion, publishedAt: $publishedAt, editedAt: $editedAt, createdAt: $createdAt, updatedAt: $updatedAt, timestampNotes: $timestampNotes)';
+    return 'RecitationEvaluation(id: $id, submissionId: $submissionId, teacherId: $teacherId, studentId: $studentId, status: $status, recitationOutcome: $recitationOutcome, memorizationScore: $memorizationScore, tajweedScore: $tajweedScore, fluencyScore: $fluencyScore, accuracyScore: $accuracyScore, finalScore: $finalScore, generalNotes: $generalNotes, editVersion: $editVersion, publishedAt: $publishedAt, editedAt: $editedAt, createdAt: $createdAt, updatedAt: $updatedAt, timestampNotes: $timestampNotes, feedbackAudioStatus: $feedbackAudioStatus, feedbackAudioDurationSec: $feedbackAudioDurationSec, feedbackAudioSizeBytes: $feedbackAudioSizeBytes, feedbackAudioExpiresAt: $feedbackAudioExpiresAt)';
   }
 }
 
@@ -138,7 +156,11 @@ abstract mixin class $RecitationEvaluationCopyWith<$Res> {
       DateTime? editedAt,
       DateTime? createdAt,
       DateTime? updatedAt,
-      List<TimestampNote> timestampNotes});
+      List<TimestampNote> timestampNotes,
+      FeedbackAudioStatus feedbackAudioStatus,
+      int? feedbackAudioDurationSec,
+      int? feedbackAudioSizeBytes,
+      DateTime? feedbackAudioExpiresAt});
 }
 
 /// @nodoc
@@ -172,6 +194,10 @@ class _$RecitationEvaluationCopyWithImpl<$Res>
     Object? createdAt = freezed,
     Object? updatedAt = freezed,
     Object? timestampNotes = null,
+    Object? feedbackAudioStatus = null,
+    Object? feedbackAudioDurationSec = freezed,
+    Object? feedbackAudioSizeBytes = freezed,
+    Object? feedbackAudioExpiresAt = freezed,
   }) {
     return _then(_self.copyWith(
       id: null == id
@@ -246,6 +272,22 @@ class _$RecitationEvaluationCopyWithImpl<$Res>
           ? _self.timestampNotes
           : timestampNotes // ignore: cast_nullable_to_non_nullable
               as List<TimestampNote>,
+      feedbackAudioStatus: null == feedbackAudioStatus
+          ? _self.feedbackAudioStatus
+          : feedbackAudioStatus // ignore: cast_nullable_to_non_nullable
+              as FeedbackAudioStatus,
+      feedbackAudioDurationSec: freezed == feedbackAudioDurationSec
+          ? _self.feedbackAudioDurationSec
+          : feedbackAudioDurationSec // ignore: cast_nullable_to_non_nullable
+              as int?,
+      feedbackAudioSizeBytes: freezed == feedbackAudioSizeBytes
+          ? _self.feedbackAudioSizeBytes
+          : feedbackAudioSizeBytes // ignore: cast_nullable_to_non_nullable
+              as int?,
+      feedbackAudioExpiresAt: freezed == feedbackAudioExpiresAt
+          ? _self.feedbackAudioExpiresAt
+          : feedbackAudioExpiresAt // ignore: cast_nullable_to_non_nullable
+              as DateTime?,
     ));
   }
 }
@@ -361,7 +403,11 @@ extension RecitationEvaluationPatterns on RecitationEvaluation {
             DateTime? editedAt,
             DateTime? createdAt,
             DateTime? updatedAt,
-            List<TimestampNote> timestampNotes)?
+            List<TimestampNote> timestampNotes,
+            FeedbackAudioStatus feedbackAudioStatus,
+            int? feedbackAudioDurationSec,
+            int? feedbackAudioSizeBytes,
+            DateTime? feedbackAudioExpiresAt)?
         $default, {
     required TResult orElse(),
   }) {
@@ -386,7 +432,11 @@ extension RecitationEvaluationPatterns on RecitationEvaluation {
             _that.editedAt,
             _that.createdAt,
             _that.updatedAt,
-            _that.timestampNotes);
+            _that.timestampNotes,
+            _that.feedbackAudioStatus,
+            _that.feedbackAudioDurationSec,
+            _that.feedbackAudioSizeBytes,
+            _that.feedbackAudioExpiresAt);
       case _:
         return orElse();
     }
@@ -425,7 +475,11 @@ extension RecitationEvaluationPatterns on RecitationEvaluation {
             DateTime? editedAt,
             DateTime? createdAt,
             DateTime? updatedAt,
-            List<TimestampNote> timestampNotes)
+            List<TimestampNote> timestampNotes,
+            FeedbackAudioStatus feedbackAudioStatus,
+            int? feedbackAudioDurationSec,
+            int? feedbackAudioSizeBytes,
+            DateTime? feedbackAudioExpiresAt)
         $default,
   ) {
     final _that = this;
@@ -449,7 +503,11 @@ extension RecitationEvaluationPatterns on RecitationEvaluation {
             _that.editedAt,
             _that.createdAt,
             _that.updatedAt,
-            _that.timestampNotes);
+            _that.timestampNotes,
+            _that.feedbackAudioStatus,
+            _that.feedbackAudioDurationSec,
+            _that.feedbackAudioSizeBytes,
+            _that.feedbackAudioExpiresAt);
       case _:
         throw StateError('Unexpected subclass');
     }
@@ -487,7 +545,11 @@ extension RecitationEvaluationPatterns on RecitationEvaluation {
             DateTime? editedAt,
             DateTime? createdAt,
             DateTime? updatedAt,
-            List<TimestampNote> timestampNotes)?
+            List<TimestampNote> timestampNotes,
+            FeedbackAudioStatus feedbackAudioStatus,
+            int? feedbackAudioDurationSec,
+            int? feedbackAudioSizeBytes,
+            DateTime? feedbackAudioExpiresAt)?
         $default,
   ) {
     final _that = this;
@@ -511,7 +573,11 @@ extension RecitationEvaluationPatterns on RecitationEvaluation {
             _that.editedAt,
             _that.createdAt,
             _that.updatedAt,
-            _that.timestampNotes);
+            _that.timestampNotes,
+            _that.feedbackAudioStatus,
+            _that.feedbackAudioDurationSec,
+            _that.feedbackAudioSizeBytes,
+            _that.feedbackAudioExpiresAt);
       case _:
         return null;
     }
@@ -539,7 +605,11 @@ class _RecitationEvaluation extends RecitationEvaluation {
       this.editedAt,
       this.createdAt,
       this.updatedAt,
-      final List<TimestampNote> timestampNotes = const <TimestampNote>[]})
+      final List<TimestampNote> timestampNotes = const <TimestampNote>[],
+      this.feedbackAudioStatus = FeedbackAudioStatus.none,
+      this.feedbackAudioDurationSec,
+      this.feedbackAudioSizeBytes,
+      this.feedbackAudioExpiresAt})
       : _timestampNotes = timestampNotes,
         super._();
   factory _RecitationEvaluation.fromJson(Map<String, dynamic> json) =>
@@ -588,6 +658,16 @@ class _RecitationEvaluation extends RecitationEvaluation {
     // ignore: implicit_dynamic_type
     return EqualUnmodifiableListView(_timestampNotes);
   }
+
+  @override
+  @JsonKey()
+  final FeedbackAudioStatus feedbackAudioStatus;
+  @override
+  final int? feedbackAudioDurationSec;
+  @override
+  final int? feedbackAudioSizeBytes;
+  @override
+  final DateTime? feedbackAudioExpiresAt;
 
   /// Create a copy of RecitationEvaluation
   /// with the given fields replaced by the non-null parameter values.
@@ -643,35 +723,49 @@ class _RecitationEvaluation extends RecitationEvaluation {
             (identical(other.updatedAt, updatedAt) ||
                 other.updatedAt == updatedAt) &&
             const DeepCollectionEquality()
-                .equals(other._timestampNotes, _timestampNotes));
+                .equals(other._timestampNotes, _timestampNotes) &&
+            (identical(other.feedbackAudioStatus, feedbackAudioStatus) ||
+                other.feedbackAudioStatus == feedbackAudioStatus) &&
+            (identical(
+                    other.feedbackAudioDurationSec, feedbackAudioDurationSec) ||
+                other.feedbackAudioDurationSec == feedbackAudioDurationSec) &&
+            (identical(other.feedbackAudioSizeBytes, feedbackAudioSizeBytes) ||
+                other.feedbackAudioSizeBytes == feedbackAudioSizeBytes) &&
+            (identical(other.feedbackAudioExpiresAt, feedbackAudioExpiresAt) ||
+                other.feedbackAudioExpiresAt == feedbackAudioExpiresAt));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode => Object.hash(
-      runtimeType,
-      id,
-      submissionId,
-      teacherId,
-      studentId,
-      status,
-      recitationOutcome,
-      memorizationScore,
-      tajweedScore,
-      fluencyScore,
-      accuracyScore,
-      finalScore,
-      generalNotes,
-      editVersion,
-      publishedAt,
-      editedAt,
-      createdAt,
-      updatedAt,
-      const DeepCollectionEquality().hash(_timestampNotes));
+  int get hashCode => Object.hashAll([
+        runtimeType,
+        id,
+        submissionId,
+        teacherId,
+        studentId,
+        status,
+        recitationOutcome,
+        memorizationScore,
+        tajweedScore,
+        fluencyScore,
+        accuracyScore,
+        finalScore,
+        generalNotes,
+        editVersion,
+        publishedAt,
+        editedAt,
+        createdAt,
+        updatedAt,
+        const DeepCollectionEquality().hash(_timestampNotes),
+        feedbackAudioStatus,
+        feedbackAudioDurationSec,
+        feedbackAudioSizeBytes,
+        feedbackAudioExpiresAt
+      ]);
 
   @override
   String toString() {
-    return 'RecitationEvaluation(id: $id, submissionId: $submissionId, teacherId: $teacherId, studentId: $studentId, status: $status, recitationOutcome: $recitationOutcome, memorizationScore: $memorizationScore, tajweedScore: $tajweedScore, fluencyScore: $fluencyScore, accuracyScore: $accuracyScore, finalScore: $finalScore, generalNotes: $generalNotes, editVersion: $editVersion, publishedAt: $publishedAt, editedAt: $editedAt, createdAt: $createdAt, updatedAt: $updatedAt, timestampNotes: $timestampNotes)';
+    return 'RecitationEvaluation(id: $id, submissionId: $submissionId, teacherId: $teacherId, studentId: $studentId, status: $status, recitationOutcome: $recitationOutcome, memorizationScore: $memorizationScore, tajweedScore: $tajweedScore, fluencyScore: $fluencyScore, accuracyScore: $accuracyScore, finalScore: $finalScore, generalNotes: $generalNotes, editVersion: $editVersion, publishedAt: $publishedAt, editedAt: $editedAt, createdAt: $createdAt, updatedAt: $updatedAt, timestampNotes: $timestampNotes, feedbackAudioStatus: $feedbackAudioStatus, feedbackAudioDurationSec: $feedbackAudioDurationSec, feedbackAudioSizeBytes: $feedbackAudioSizeBytes, feedbackAudioExpiresAt: $feedbackAudioExpiresAt)';
   }
 }
 
@@ -701,7 +795,11 @@ abstract mixin class _$RecitationEvaluationCopyWith<$Res>
       DateTime? editedAt,
       DateTime? createdAt,
       DateTime? updatedAt,
-      List<TimestampNote> timestampNotes});
+      List<TimestampNote> timestampNotes,
+      FeedbackAudioStatus feedbackAudioStatus,
+      int? feedbackAudioDurationSec,
+      int? feedbackAudioSizeBytes,
+      DateTime? feedbackAudioExpiresAt});
 }
 
 /// @nodoc
@@ -735,6 +833,10 @@ class __$RecitationEvaluationCopyWithImpl<$Res>
     Object? createdAt = freezed,
     Object? updatedAt = freezed,
     Object? timestampNotes = null,
+    Object? feedbackAudioStatus = null,
+    Object? feedbackAudioDurationSec = freezed,
+    Object? feedbackAudioSizeBytes = freezed,
+    Object? feedbackAudioExpiresAt = freezed,
   }) {
     return _then(_RecitationEvaluation(
       id: null == id
@@ -809,6 +911,22 @@ class __$RecitationEvaluationCopyWithImpl<$Res>
           ? _self._timestampNotes
           : timestampNotes // ignore: cast_nullable_to_non_nullable
               as List<TimestampNote>,
+      feedbackAudioStatus: null == feedbackAudioStatus
+          ? _self.feedbackAudioStatus
+          : feedbackAudioStatus // ignore: cast_nullable_to_non_nullable
+              as FeedbackAudioStatus,
+      feedbackAudioDurationSec: freezed == feedbackAudioDurationSec
+          ? _self.feedbackAudioDurationSec
+          : feedbackAudioDurationSec // ignore: cast_nullable_to_non_nullable
+              as int?,
+      feedbackAudioSizeBytes: freezed == feedbackAudioSizeBytes
+          ? _self.feedbackAudioSizeBytes
+          : feedbackAudioSizeBytes // ignore: cast_nullable_to_non_nullable
+              as int?,
+      feedbackAudioExpiresAt: freezed == feedbackAudioExpiresAt
+          ? _self.feedbackAudioExpiresAt
+          : feedbackAudioExpiresAt // ignore: cast_nullable_to_non_nullable
+              as DateTime?,
     ));
   }
 }
