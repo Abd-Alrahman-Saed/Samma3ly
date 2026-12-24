@@ -129,7 +129,7 @@ void main() {
       expect(lb.entries.single.badgeCount, 4);
     });
 
-    test('NotificationDeepLink maps badge_earned to /student/profile', () {
+    test('NotificationDeepLink maps badge_earned to /student/portfolio', () {
       expect(
         NotificationDeepLink.parseType('badge_earned'),
         NotificationEventType.badgeEarned,
@@ -139,7 +139,7 @@ void main() {
           type: NotificationEventType.badgeEarned,
           entityId: '11111111-1111-1111-1111-111111111111',
         ),
-        '/student/profile',
+        '/student/portfolio',
       );
     });
   });

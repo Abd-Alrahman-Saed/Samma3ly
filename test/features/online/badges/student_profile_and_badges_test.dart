@@ -9,11 +9,11 @@ import 'package:quran_mobile/domain/repositories/online/badges_repository.dart';
 import 'package:quran_mobile/domain/repositories/online/leaderboard_repository.dart';
 import 'package:quran_mobile/features/goals/providers/goal_provider.dart';
 import 'package:quran_mobile/features/memorization/providers/juz_quarter_progress_provider.dart';
+import 'package:quran_mobile/features/online/assignments/screens/student_assignments_screen.dart';
 import 'package:quran_mobile/features/online/auth/screens/student_shell_screens.dart';
 import 'package:quran_mobile/features/online/badges/providers/badges_provider.dart';
+import 'package:quran_mobile/features/online/badges/screens/student_portfolio_screen.dart';
 import 'package:quran_mobile/features/online/relationships/providers/relationship_provider.dart';
-import 'package:quran_mobile/features/schedules/providers/schedule_provider.dart';
-import 'package:quran_mobile/features/sessions/providers/session_provider.dart';
 import 'package:quran_mobile/features/students/providers/student_provider.dart';
 import 'package:quran_mobile/features/students/screens/student_details_screen.dart';
 import 'package:quran_mobile/online_providers.dart';
@@ -179,11 +179,89 @@ void main() {
       // Student view is strictly read-only (no teacher award button).
       expect(find.byKey(const Key('award_badge_action_btn')), findsNothing);
       expect(find.byKey(const Key('profile_edit_juz_tile')), findsNothing);
+      expect(find.byKey(const Key('profile_open_portfolio_btn')), findsOneWidget);
     },
   );
 
   testWidgets(
-    'StudentDetailsScreen (teacher view) displays shared profile, awards badge and edits memorized juz',
+    'StudentPortfolioScreen renders dedicated read-only portfolio with rank, streak and badges',
+    (tester) async {
+      final summary = _sampleSummary();
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            studentProfileSummaryProvider(null)
+                .overrideWith((ref) async => summary),
+          ],
+          child: const MaterialApp(
+            home: Directionality(
+              textDirection: TextDirection.rtl,
+              child: StudentPortfolioScreen(),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('بورتفوليو الإنجازات'), findsOneWidget);
+      expect(find.byKey(const Key('student_portfolio_header')), findsOneWidget);
+      expect(find.text('ترتيبك #1 من 5'), findsOneWidget);
+      expect(find.text('إتقان التجويد'), findsOneWidget);
+      expect(find.text('بداية موفقة'), findsOneWidget);
+      expect(find.byKey(const Key('award_badge_action_btn')), findsNothing);
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('portfolio_open_leaderboard_btn')),
+        200,
+      );
+      expect(
+        find.byKey(const Key('portfolio_open_leaderboard_btn')),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets(
+    'StudentHomePlaceholderScreen shows motivating top streak banner and portfolio shortcut',
+    (tester) async {
+      final summary = _sampleSummary();
+      const activeLink = TeacherStudentLink(
+        id: 'l-1',
+        teacherId: 't-1',
+        studentId: 's-1',
+        status: LinkStatus.active,
+        teacherDisplayName: 'الشيخ أحمد',
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            studentActiveLinkProvider.overrideWith((ref) async => activeLink),
+            studentProfileSummaryProvider(null)
+                .overrideWith((ref) async => summary),
+            studentAssignmentsProvider.overrideWith((ref) async => const []),
+            studentHomeRecentSubmissionsProvider
+                .overrideWith((ref) async => const []),
+          ],
+          child: const MaterialApp(
+            home: Directionality(
+              textDirection: TextDirection.rtl,
+              child: StudentHomePlaceholderScreen(),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('student_home_streak_banner')), findsOneWidget);
+      expect(find.text('سلسلة مواظبتك: 5 يوم'), findsOneWidget);
+      expect(find.textContaining('متبقي 2 يوم'), findsOneWidget);
+      expect(find.byKey(const Key('student_home_portfolio_btn')), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'StudentDetailsScreen (teacher view) displays shared profile, awards badge, edits juz, and hides legacy sessions/schedules',
     (tester) async {
       final fakeBadgesRepo = _FakeBadgesRepo();
       final fakeLbRepo = _FakeLeaderboardRepo();
@@ -200,8 +278,6 @@ void main() {
                 .overrideWith((ref) async => summary),
             juzQuarterProgressProvider(42)
                 .overrideWith((ref) async => const <(int, int)>{}),
-            schedulesByStudentProvider(42).overrideWith((ref) async => const []),
-            sessionsByStudentProvider(42).overrideWith((ref) async => const []),
             goalsByStudentProvider(42).overrideWith((ref) async => const []),
             badgesRepositoryProvider.overrideWithValue(fakeBadgesRepo),
             teacherAwardDefinitionsProvider.overrideWith(
@@ -222,6 +298,14 @@ void main() {
       expect(find.text('الترتيب #1 من 5'), findsOneWidget);
       expect(find.byKey(const Key('award_badge_action_btn')), findsOneWidget);
       expect(find.byKey(const Key('profile_edit_juz_tile')), findsOneWidget);
+
+      // Legacy offline sessions & schedules UI removed; Goals & Memorization kept.
+      expect(find.text('جلسة جديدة'), findsNothing);
+      expect(find.text('جدولة'), findsNothing);
+      expect(find.text('الجلسات القادمة'), findsNothing);
+      expect(find.text('الجلسات السابقة'), findsNothing);
+      expect(find.text('هدف جديد'), findsOneWidget);
+      expect(find.text('الأهداف'), findsOneWidget);
 
       // Edit memorized juz right from StudentDetailsScreen.
       await tester.tap(find.byKey(const Key('profile_edit_juz_tile')));
