@@ -146,6 +146,13 @@ class RelationshipApprovalService {
       cloudLinkId: approved.id,
     );
 
+    // Best-effort initial sync of existing local memorized juz count to cloud.
+    if (targetLocalId != null) {
+      await ref
+          .read(memorizedJuzSyncServiceProvider)
+          .syncForLocalStudent(localId);
+    }
+
     return approved;
   }
 }

@@ -9,6 +9,7 @@ import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../../domain/entities/online/teacher_student_link.dart';
 import '../../../../online_providers.dart';
 import '../../../../providers.dart';
+import '../../leaderboard/providers/leaderboard_provider.dart';
 import '../providers/relationship_provider.dart';
 
 class TeacherOnlineStudentsScreen extends ConsumerStatefulWidget {
@@ -173,6 +174,98 @@ class _TeacherOnlineStudentsScreenState
           .respondConnectionRequest(linkId: link.id, approve: false);
       ref.invalidate(teacherRelationshipsProvider);
       if (mounted) AppSnackbar.success(context, 'تم رفض طلب الانضمام.');
+    } catch (e) {
+      if (mounted) AppSnackbar.error(context, e);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _editMemorizedJuz(TeacherStudentLink link) async {
+    var selected = link.memorizedJuzCount.clamp(0, 30);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialog) => AlertDialog(
+          title: Text(
+            'الأجزاء المحفوظة — ${link.studentDisplayName ?? "طالب"}',
+            style: const TextStyle(
+              fontFamily: 'Cairo',
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'حدّد إجمالي عدد الأجزاء المحفوظة (0 إلى 30):',
+                style: TextStyle(fontFamily: 'Cairo', fontSize: 13),
+              ),
+              const SizedBox(height: 14),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  IconButton.outlined(
+                    key: const Key('juz_decrement_btn'),
+                    onPressed: selected > 0
+                        ? () => setDialog(() => selected--)
+                        : null,
+                    icon: const Icon(Icons.remove),
+                  ),
+                  const SizedBox(width: 18),
+                  Text(
+                    '$selected / 30',
+                    key: const Key('juz_count_label'),
+                    style: const TextStyle(
+                      fontFamily: 'Cairo',
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                  const SizedBox(width: 18),
+                  IconButton.outlined(
+                    key: const Key('juz_increment_btn'),
+                    onPressed: selected < 30
+                        ? () => setDialog(() => selected++)
+                        : null,
+                    icon: const Icon(Icons.add),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('إلغاء'),
+            ),
+            ElevatedButton(
+              key: const Key('juz_save_btn'),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('حفظ'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _busy = true);
+    try {
+      await ref.read(leaderboardRepositoryProvider).setStudentMemorizedJuz(
+            studentId: link.studentId,
+            juzCount: selected,
+          );
+      ref.invalidate(teacherRelationshipsProvider);
+      ref.invalidate(teacherLeaderboardProvider);
+      if (mounted) {
+        AppSnackbar.success(
+          context,
+          'تم تحديث عدد الأجزاء المحفوظة إلى $selected جزء.',
+        );
+      }
     } catch (e) {
       if (mounted) AppSnackbar.error(context, e);
     } finally {
@@ -360,13 +453,31 @@ class _TeacherOnlineStudentsScreenState
                         }
                       },
                       title: Text(link.studentDisplayName ?? 'طالب'),
-                      subtitle: const Text('ارتباط نشط — اضغط لعرض ملف الطالب'),
-                      trailing: TextButton(
-                        onPressed: _busy ? null : () => _terminateLink(link),
-                        style: TextButton.styleFrom(
-                          foregroundColor: AppColors.error,
-                        ),
-                        child: const Text('إنهاء'),
+                      subtitle: Text(
+                        'ارتباط نشط • محفوظ: ${link.memorizedJuzCount} جزء',
+                      ),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            key: Key('edit_juz_${link.studentId}'),
+                            tooltip: 'تعديل الأجزاء المحفوظة',
+                            onPressed:
+                                _busy ? null : () => _editMemorizedJuz(link),
+                            icon: const Icon(
+                              Icons.menu_book_outlined,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                          TextButton(
+                            onPressed:
+                                _busy ? null : () => _terminateLink(link),
+                            style: TextButton.styleFrom(
+                              foregroundColor: AppColors.error,
+                            ),
+                            child: const Text('إنهاء'),
+                          ),
+                        ],
                       ),
                     ),
                   ),

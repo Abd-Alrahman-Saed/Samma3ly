@@ -9,6 +9,7 @@ import 'package:quran_mobile/features/online/auth/screens/online_onboarding_scre
 import 'package:quran_mobile/features/online/auth/screens/student_shell_screens.dart';
 import 'package:quran_mobile/features/online/evaluation/screens/teacher_evaluation_screen.dart';
 import 'package:quran_mobile/features/online/evaluation/screens/teacher_live_evaluation_screen.dart';
+import 'package:quran_mobile/features/online/leaderboard/screens/leaderboard_screen.dart';
 import 'package:quran_mobile/features/online/notifications/screens/notifications_screen.dart';
 import 'package:quran_mobile/features/online/recording/screens/student_recorder_screen.dart';
 import 'package:quran_mobile/features/online/relationships/screens/teacher_online_students_screen.dart';
@@ -78,7 +79,8 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       }
 
       if (location == '/online/onboarding' ||
-          location == '/online/notifications') {
+          location == '/online/notifications' ||
+          location == '/online/leaderboard') {
         return null;
       }
 
@@ -159,6 +161,11 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         path: '/online/notifications',
         name: 'onlineNotifications',
         builder: (_, __) => const NotificationsScreen(),
+      ),
+      GoRoute(
+        path: '/online/leaderboard',
+        name: 'onlineLeaderboard',
+        builder: (_, __) => const LeaderboardScreen(),
       ),
       GoRoute(
         path: '/online/operator-health',

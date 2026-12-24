@@ -137,6 +137,11 @@ abstract final class SupabaseErrorMapper {
         message: 'الملاحظات العامة تتجاوز الحد الأقصى (2000 حرف).',
       );
     }
+    if (code.contains('INVALID_JUZ_COUNT')) {
+      return const AppError.validation(
+        message: 'عدد الأجزاء المحفوظة يجب أن يكون بين 0 و 30 جزءاً.',
+      );
+    }
     if (code.contains('INVALID_FEEDBACK_AUDIO')) {
       return const AppError.validation(
         message: 'تعذر إرفاق الملاحظة الصوتية. أعد التسجيل وحاول مرة أخرى.',

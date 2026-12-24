@@ -31,6 +31,7 @@ _TeacherStudentLink _$TeacherStudentLinkFromJson(Map<String, dynamic> json) =>
       studentDisplayName: json['studentDisplayName'] as String?,
       rejectionReason: json['rejectionReason'] as String?,
       endedBy: json['endedBy'] as String?,
+      memorizedJuzCount: (json['memorizedJuzCount'] as num?)?.toInt() ?? 0,
       createdAt: json['createdAt'] == null
           ? null
           : DateTime.parse(json['createdAt'] as String),
@@ -52,6 +53,7 @@ Map<String, dynamic> _$TeacherStudentLinkToJson(_TeacherStudentLink instance) =>
       'studentDisplayName': instance.studentDisplayName,
       'rejectionReason': instance.rejectionReason,
       'endedBy': instance.endedBy,
+      'memorizedJuzCount': instance.memorizedJuzCount,
       'createdAt': instance.createdAt?.toIso8601String(),
       'approvedAt': instance.approvedAt?.toIso8601String(),
       'endedAt': instance.endedAt?.toIso8601String(),

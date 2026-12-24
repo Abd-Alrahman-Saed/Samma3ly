@@ -8,6 +8,7 @@ import 'package:quran_mobile/core/widgets/error_banner.dart';
 import 'package:quran_mobile/core/widgets/loading_overlay.dart';
 import 'package:quran_mobile/domain/services/juz_quarter_progress_service.dart';
 import 'package:quran_mobile/features/memorization/providers/juz_quarter_progress_provider.dart';
+import 'package:quran_mobile/online_providers.dart';
 import 'package:quran_mobile/providers.dart';
 
 /// أرباع جزء واحد (تقسيم "ربع الحزب" المطبوع في المصحف — 8 أرباع لكل جزء).
@@ -22,6 +23,7 @@ class JuzQuartersScreen extends ConsumerWidget {
     await ref.read(juzQuarterProgressServiceProvider).setQuarterCompleted(studentId, juzNumber, quarterIndex, completed);
     ref.read(juzQuarterProgressRefreshProvider(studentId).notifier).state++;
     HapticFeedback.selectionClick();
+    await ref.read(memorizedJuzSyncServiceProvider).syncForLocalStudent(studentId);
   }
 
   @override
