@@ -39,7 +39,7 @@ SELECT is((SELECT count(*) FROM pg_proc WHERE pronamespace = 'public'::regnamesp
   AND left(proname,4) = 'rpc_' AND prosecdef AND 'search_path=public, pg_temp' = ANY(proconfig)
   AND has_function_privilege('authenticated',oid,'EXECUTE')
   AND NOT has_function_privilege('anon',oid,'EXECUTE')
-  AND NOT has_function_privilege('service_role',oid,'EXECUTE')),12::bigint,'12 authenticated RPCs only');
+  AND NOT has_function_privilege('service_role',oid,'EXECUTE')),14::bigint,'14 authenticated RPCs only');
 SELECT is((SELECT count(*) FROM pg_proc WHERE pronamespace = 'public'::regnamespace
   AND left(proname,9) = 'internal_' AND prosecdef AND 'search_path=public, pg_temp' = ANY(proconfig)
   AND has_function_privilege('service_role',oid,'EXECUTE')
