@@ -17,6 +17,12 @@ const titles: Record<string, string> = {
   audio_expiry_warning: "تنبيه: اقترب انتهاء صلاحية تسجيل صوتي",
   storage_quota_warning: "تنبيه سعة التخزين السحابي (75%+)",
   badge_earned: "مبارك! حصلت على شارة جديدة",
+  memorization_reminder: "ورد الحفظ مستنيك يا نجم ⭐",
+  revision_reminder: "مراجعة سريعة يا حافظ!",
+  streak_warning: "إلحق الستريك بتاعك قبل ما يخلص!",
+  teacher_evaluation_reminder: "يا أستاذنا! عندك تسميعات مستنية تقييمك",
+  teacher_pending_reminder: "فيه تسميعات مستنية تقييمك يا أستاذ",
+  teacher_achievement: "عاش يا أستاذ! خلصت كل التقييمات",
 };
 
 const DEFAULT_PUSH_BODY = "افتح التطبيق لعرض التفاصيل";

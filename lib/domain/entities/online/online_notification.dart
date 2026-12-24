@@ -30,6 +30,18 @@ enum NotificationEventType {
   storageQuotaWarning,
   @JsonValue('badge_earned')
   badgeEarned,
+  @JsonValue('memorization_reminder')
+  memorizationReminder,
+  @JsonValue('revision_reminder')
+  revisionReminder,
+  @JsonValue('streak_warning')
+  streakWarning,
+  @JsonValue('teacher_evaluation_reminder')
+  teacherEvaluationReminder,
+  @JsonValue('teacher_pending_reminder')
+  teacherPendingReminder,
+  @JsonValue('teacher_achievement')
+  teacherAchievement,
 }
 
 @freezed

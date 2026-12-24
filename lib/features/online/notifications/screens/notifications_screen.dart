@@ -91,6 +91,11 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       appBar: AppBar(
         title: const Text('الإشعارات السحابية'),
         actions: [
+          IconButton(
+            tooltip: 'إعدادات الإشعارات الذكية',
+            icon: const Icon(Icons.tune_rounded),
+            onPressed: () => context.push('/online/notification-settings'),
+          ),
           if (state.unreadCount > 0)
             TextButton(
               onPressed: () async {
@@ -288,6 +293,41 @@ class _NotificationVisualStyle {
           icon: Icons.cloud_outlined,
           accentColor: AppColors.error,
           categoryLabelAr: 'سعة التخزين',
+        ),
+      NotificationEventType.memorizationReminder =>
+        const _NotificationVisualStyle(
+          icon: Icons.menu_book_rounded,
+          accentColor: AppColors.primary,
+          categoryLabelAr: 'تذكير الحفظ',
+        ),
+      NotificationEventType.revisionReminder =>
+        const _NotificationVisualStyle(
+          icon: Icons.auto_stories_rounded,
+          accentColor: Color(0xFF0F766E),
+          categoryLabelAr: 'تذكير المراجعة',
+        ),
+      NotificationEventType.streakWarning => const _NotificationVisualStyle(
+          icon: Icons.local_fire_department_rounded,
+          accentColor: Color(0xFFEA580C),
+          categoryLabelAr: 'حماية الستريك',
+        ),
+      NotificationEventType.teacherEvaluationReminder =>
+        const _NotificationVisualStyle(
+          icon: Icons.fact_check_outlined,
+          accentColor: Color(0xFF1D4ED8),
+          categoryLabelAr: 'تذكير التقييم',
+        ),
+      NotificationEventType.teacherPendingReminder =>
+        const _NotificationVisualStyle(
+          icon: Icons.pending_actions_rounded,
+          accentColor: Color(0xFFD97706),
+          categoryLabelAr: 'تسميعات معلقة',
+        ),
+      NotificationEventType.teacherAchievement =>
+        const _NotificationVisualStyle(
+          icon: Icons.workspace_premium_rounded,
+          accentColor: Color(0xFF15803D),
+          categoryLabelAr: 'إنجاز المعلم',
         ),
     };
   }
