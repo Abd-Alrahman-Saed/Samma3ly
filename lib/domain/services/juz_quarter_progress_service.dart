@@ -26,4 +26,15 @@ class JuzQuarterProgressService {
   /// نسبة جزء واحد (0..100)، بناءً على كام ربع من الثمانية محفوظ.
   static double juzPercentage(Set<(int, int)> completed, int juzNumber) =>
       completedQuartersInJuz(completed, juzNumber) / quartersPerJuz * 100;
+
+  /// عدد الأجزاء المكتملة بالكامل (كل جزء فيه 8 أرباع محفوظة، من 0 إلى 30).
+  static int completedJuzCount(Set<(int, int)> completed) {
+    var count = 0;
+    for (var juz = 1; juz <= juzCount; juz++) {
+      if (completedQuartersInJuz(completed, juz) >= quartersPerJuz) {
+        count++;
+      }
+    }
+    return count;
+  }
 }

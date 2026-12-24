@@ -6,6 +6,7 @@ import '../../entities/online/quran_portion.dart';
 import '../../entities/online/recitation_evaluation.dart';
 import '../../entities/online/recitation_submission.dart';
 import '../progress_service.dart';
+import 'memorized_juz_sync_service.dart';
 import 'quran_portion_resolver.dart';
 
 class OnlineSyncResult {
@@ -37,17 +38,20 @@ class OnlineSessionSyncService {
     required SessionDao sessionDao,
     required ProgressService progressService,
     QuranPortionResolver portionResolver = const QuranPortionResolver(),
+    MemorizedJuzSyncService? memorizedJuzSyncService,
   })  : _db = db,
         _studentDao = studentDao,
         _sessionDao = sessionDao,
         _progressService = progressService,
-        _portionResolver = portionResolver;
+        _portionResolver = portionResolver,
+        _memorizedJuzSyncService = memorizedJuzSyncService;
 
   final AppDatabase _db;
   final StudentDao _studentDao;
   final SessionDao _sessionDao;
   final ProgressService _progressService;
   final QuranPortionResolver _portionResolver;
+  final MemorizedJuzSyncService? _memorizedJuzSyncService;
 
   Future<OnlineSyncResult> syncPublishedEvaluation({
     required RecitationSubmission submission,
@@ -194,6 +198,7 @@ class OnlineSessionSyncService {
     if (submission.portion.recitationType == RecitationType.newMemorization) {
       await _progressService.syncStudentProgress(localStudent.id);
       await _progressService.syncGoalProgress(localStudent.id);
+      await _memorizedJuzSyncService?.syncForLocalStudent(localStudent.id);
       if (evaluation.isPassed) {
         suggestions = _portionResolver
             .findIntersectingQuarters(submission.portion.segments);

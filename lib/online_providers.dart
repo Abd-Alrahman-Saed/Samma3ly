@@ -29,10 +29,12 @@ import 'domain/repositories/online/recitation_draft_repository.dart';
 import 'domain/repositories/online/relationship_repository.dart';
 import 'domain/repositories/online/submission_repository.dart';
 import 'domain/services/online/feedback_audio_upload_service.dart';
+import 'domain/services/online/memorized_juz_sync_service.dart';
 import 'domain/services/online/online_session_sync_service.dart';
 import 'domain/services/online/quran_portion_resolver.dart';
 import 'domain/services/online/submission_upload_orchestrator.dart';
 import 'features/online/auth/data/cached_online_session_store.dart';
+import 'features/online/auth/providers/online_auth_provider.dart';
 import 'features/online/evaluation/data/live_evaluation_draft_store.dart';
 import 'providers.dart';
 
@@ -129,6 +131,18 @@ final leaderboardRepositoryProvider = Provider<LeaderboardRepository>(
   (ref) => SupabaseLeaderboardRepo(),
 );
 
+final memorizedJuzSyncServiceProvider = Provider<MemorizedJuzSyncService>(
+  (ref) => MemorizedJuzSyncService(
+    studentDao: ref.watch(studentDaoProvider),
+    juzQuarterProgressService: ref.watch(juzQuarterProgressServiceProvider),
+    leaderboardRepo: ref.watch(leaderboardRepositoryProvider),
+    isTeacherAuthenticated: () {
+      final profile = ref.read(onlineProfileProvider);
+      return profile != null && profile.isTeacher;
+    },
+  ),
+);
+
 final onlineSessionSyncServiceProvider = Provider<OnlineSessionSyncService>(
   (ref) => OnlineSessionSyncService(
     db: ref.watch(appDatabaseProvider),
@@ -136,6 +150,7 @@ final onlineSessionSyncServiceProvider = Provider<OnlineSessionSyncService>(
     sessionDao: ref.watch(sessionDaoProvider),
     progressService: ref.watch(progressServiceProvider),
     portionResolver: ref.watch(quranPortionResolverProvider),
+    memorizedJuzSyncService: ref.watch(memorizedJuzSyncServiceProvider),
   ),
 );
 
