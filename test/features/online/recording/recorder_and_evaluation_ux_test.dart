@@ -233,6 +233,19 @@ class _FakeEvalRepo implements EvaluationRepository {
   ) async =>
       existing;
   @override
+  Future<FeedbackUploadInitiationResult> initiateFeedbackUpload({
+    required String submissionId,
+    required String clientFeedbackId,
+    required int expectedSizeBytes,
+    required int durationSec,
+  }) async =>
+      const FeedbackUploadInitiationResult(alreadyVerified: true);
+  @override
+  Future<void> finalizeFeedbackUpload({required String clientFeedbackId}) async {}
+  @override
+  Future<String> getFeedbackAudioUrl(String evaluationId) async =>
+      'https://example.test/feedback/$evaluationId.m4a';
+  @override
   Future<RecitationEvaluation> editPublishedEvaluation({
     required String evaluationId,
     required int expectedVersion,
@@ -243,6 +256,8 @@ class _FakeEvalRepo implements EvaluationRepository {
     double? accuracyScore,
     String? generalNotes,
     required List<TimestampNote> timestampNotes,
+    String? feedbackIntentId,
+    bool removeFeedbackAudio = false,
   }) =>
       throw UnimplementedError();
   @override
@@ -255,6 +270,7 @@ class _FakeEvalRepo implements EvaluationRepository {
     double? accuracyScore,
     String? generalNotes,
     required List<TimestampNote> timestampNotes,
+    String? feedbackIntentId,
   }) =>
       throw UnimplementedError();
   @override

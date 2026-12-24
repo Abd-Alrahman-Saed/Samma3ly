@@ -121,8 +121,85 @@ class SupabaseEvaluationRepo implements EvaluationRepository {
       }
 
       final full = await getEvaluationForSubmission(submissionId);
-      if (full == null) throw const AppError.unknown(message: 'تعذر حفظ المسودة.');
+      if (full == null) {
+        throw const AppError.unknown(message: 'تعذر حفظ المسودة.');
+      }
       return full;
+    } catch (e) {
+      throw SupabaseErrorMapper.map(e);
+    }
+  }
+
+  @override
+  Future<FeedbackUploadInitiationResult> initiateFeedbackUpload({
+    required String submissionId,
+    required String clientFeedbackId,
+    required int expectedSizeBytes,
+    required int durationSec,
+  }) async {
+    final client = _requireClient();
+    _requireUid(client);
+    try {
+      final res = await client.functions.invoke(
+        'initiate-feedback-upload',
+        body: {
+          'submission_id': submissionId,
+          'client_feedback_id': clientFeedbackId,
+          'size_bytes': expectedSizeBytes,
+          'duration_sec': durationSec,
+        },
+      );
+      if (res.status != 200) {
+        throw FunctionException(status: res.status, details: res.data);
+      }
+      final data = res.data as Map<String, dynamic>;
+      return FeedbackUploadInitiationResult(
+        alreadyVerified: (data['already_verified'] as bool?) ?? false,
+        signedUploadUrl: data['signed_upload_url'] as String?,
+        storagePath: data['storage_path'] as String?,
+        objectPresent: (data['object_present'] as bool?) ?? false,
+      );
+    } catch (e) {
+      throw SupabaseErrorMapper.map(e);
+    }
+  }
+
+  @override
+  Future<void> finalizeFeedbackUpload({
+    required String clientFeedbackId,
+  }) async {
+    final client = _requireClient();
+    _requireUid(client);
+    try {
+      final res = await client.functions.invoke(
+        'finalize-feedback-upload',
+        body: {'client_feedback_id': clientFeedbackId},
+      );
+      if (res.status != 200 && res.status != 201) {
+        throw FunctionException(status: res.status, details: res.data);
+      }
+    } catch (e) {
+      throw SupabaseErrorMapper.map(e);
+    }
+  }
+
+  @override
+  Future<String> getFeedbackAudioUrl(String evaluationId) async {
+    final client = _requireClient();
+    _requireUid(client);
+    try {
+      final res = await client.functions.invoke(
+        'get-audio-url',
+        body: {
+          'kind': 'feedback',
+          'evaluation_id': evaluationId,
+        },
+      );
+      if (res.status != 200) {
+        throw FunctionException(status: res.status, details: res.data);
+      }
+      final data = res.data as Map<String, dynamic>;
+      return data['signed_url'] as String;
     } catch (e) {
       throw SupabaseErrorMapper.map(e);
     }
@@ -138,6 +215,7 @@ class SupabaseEvaluationRepo implements EvaluationRepository {
     double? accuracyScore,
     String? generalNotes,
     required List<TimestampNote> timestampNotes,
+    String? feedbackIntentId,
   }) async {
     final client = _requireClient();
     _requireUid(client);
@@ -155,6 +233,8 @@ class SupabaseEvaluationRepo implements EvaluationRepository {
               ? null
               : generalNotes?.trim(),
           'p_timestamp_notes': _encodeNotes(timestampNotes),
+          if (feedbackIntentId != null)
+            'p_feedback_intent_id': feedbackIntentId,
         },
       );
       final full = await getEvaluationForSubmission(submissionId);
@@ -178,6 +258,8 @@ class SupabaseEvaluationRepo implements EvaluationRepository {
     double? accuracyScore,
     String? generalNotes,
     required List<TimestampNote> timestampNotes,
+    String? feedbackIntentId,
+    bool removeFeedbackAudio = false,
   }) async {
     final client = _requireClient();
     _requireUid(client);
@@ -196,6 +278,9 @@ class SupabaseEvaluationRepo implements EvaluationRepository {
               ? null
               : generalNotes?.trim(),
           'p_timestamp_notes': _encodeNotes(timestampNotes),
+          if (feedbackIntentId != null)
+            'p_feedback_intent_id': feedbackIntentId,
+          if (removeFeedbackAudio) 'p_remove_feedback_audio': true,
         },
       );
       final row = await client
@@ -219,6 +304,13 @@ class SupabaseEvaluationRepo implements EvaluationRepository {
             'category': n.category,
           },
       ];
+
+  static FeedbackAudioStatus _parseFeedbackStatus(String? raw) => switch (raw) {
+        'available' => FeedbackAudioStatus.available,
+        'expired' => FeedbackAudioStatus.expired,
+        'deleted' => FeedbackAudioStatus.deleted,
+        _ => FeedbackAudioStatus.none,
+      };
 
   RecitationEvaluation _fromRow(Map<String, dynamic> row) {
     final rawNotes = (row['notes'] as List<dynamic>? ?? [])
@@ -270,6 +362,13 @@ class SupabaseEvaluationRepo implements EvaluationRepository {
                 : null,
           ),
       ],
+      feedbackAudioStatus:
+          _parseFeedbackStatus(row['feedback_audio_status'] as String?),
+      feedbackAudioDurationSec: row['feedback_audio_duration_sec'] as int?,
+      feedbackAudioSizeBytes: row['feedback_audio_size_bytes'] as int?,
+      feedbackAudioExpiresAt: row['feedback_audio_expires_at'] != null
+          ? DateTime.tryParse(row['feedback_audio_expires_at'] as String)
+          : null,
     );
   }
 }

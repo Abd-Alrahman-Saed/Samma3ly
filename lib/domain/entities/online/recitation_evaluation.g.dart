@@ -38,6 +38,15 @@ _RecitationEvaluation _$RecitationEvaluationFromJson(
               ?.map((e) => TimestampNote.fromJson(e as Map<String, dynamic>))
               .toList() ??
           const <TimestampNote>[],
+      feedbackAudioStatus: $enumDecodeNullable(
+              _$FeedbackAudioStatusEnumMap, json['feedbackAudioStatus']) ??
+          FeedbackAudioStatus.none,
+      feedbackAudioDurationSec:
+          (json['feedbackAudioDurationSec'] as num?)?.toInt(),
+      feedbackAudioSizeBytes: (json['feedbackAudioSizeBytes'] as num?)?.toInt(),
+      feedbackAudioExpiresAt: json['feedbackAudioExpiresAt'] == null
+          ? null
+          : DateTime.parse(json['feedbackAudioExpiresAt'] as String),
     );
 
 Map<String, dynamic> _$RecitationEvaluationToJson(
@@ -61,9 +70,22 @@ Map<String, dynamic> _$RecitationEvaluationToJson(
       'createdAt': instance.createdAt?.toIso8601String(),
       'updatedAt': instance.updatedAt?.toIso8601String(),
       'timestampNotes': instance.timestampNotes,
+      'feedbackAudioStatus':
+          _$FeedbackAudioStatusEnumMap[instance.feedbackAudioStatus]!,
+      'feedbackAudioDurationSec': instance.feedbackAudioDurationSec,
+      'feedbackAudioSizeBytes': instance.feedbackAudioSizeBytes,
+      'feedbackAudioExpiresAt':
+          instance.feedbackAudioExpiresAt?.toIso8601String(),
     };
 
 const _$EvaluationStatusEnumMap = {
   EvaluationStatus.draft: 'draft',
   EvaluationStatus.published: 'published',
+};
+
+const _$FeedbackAudioStatusEnumMap = {
+  FeedbackAudioStatus.none: 'none',
+  FeedbackAudioStatus.available: 'available',
+  FeedbackAudioStatus.expired: 'expired',
+  FeedbackAudioStatus.deleted: 'deleted',
 };
