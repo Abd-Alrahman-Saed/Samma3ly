@@ -10,7 +10,7 @@ _TimestampNote _$TimestampNoteFromJson(Map<String, dynamic> json) =>
     _TimestampNote(
       id: json['id'] as String,
       evaluationId: json['evaluationId'] as String,
-      timestampMs: (json['timestampMs'] as num).toInt(),
+      timestampMs: (json['timestampMs'] as num?)?.toInt(),
       surahId: (json['surahId'] as num?)?.toInt(),
       ayahNumber: (json['ayahNumber'] as num?)?.toInt(),
       category: json['category'] as String? ?? 'عام',

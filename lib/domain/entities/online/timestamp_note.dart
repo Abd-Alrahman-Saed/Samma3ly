@@ -8,7 +8,7 @@ abstract class TimestampNote with _$TimestampNote {
   const factory TimestampNote({
     required String id,
     required String evaluationId,
-    required int timestampMs,
+    int? timestampMs,
     int? surahId,
     int? ayahNumber,
     @Default('عام') String category,
@@ -18,7 +18,10 @@ abstract class TimestampNote with _$TimestampNote {
 
   const TimestampNote._();
 
-  Duration get position => Duration(milliseconds: timestampMs);
+  bool get hasTimestamp => timestampMs != null;
+
+  Duration? get position =>
+      timestampMs == null ? null : Duration(milliseconds: timestampMs!);
 
   factory TimestampNote.fromJson(Map<String, dynamic> json) =>
       _$TimestampNoteFromJson(json);

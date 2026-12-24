@@ -8,6 +8,7 @@ import 'package:quran_mobile/features/online/assignments/screens/teacher_assignm
 import 'package:quran_mobile/features/online/auth/screens/online_onboarding_screen.dart';
 import 'package:quran_mobile/features/online/auth/screens/student_shell_screens.dart';
 import 'package:quran_mobile/features/online/evaluation/screens/teacher_evaluation_screen.dart';
+import 'package:quran_mobile/features/online/evaluation/screens/teacher_live_evaluation_screen.dart';
 import 'package:quran_mobile/features/online/notifications/screens/notifications_screen.dart';
 import 'package:quran_mobile/features/online/recording/screens/student_recorder_screen.dart';
 import 'package:quran_mobile/features/online/relationships/screens/teacher_online_students_screen.dart';
@@ -134,6 +135,15 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         path: '/online/teacher/assignments',
         name: 'onlineTeacherAssignments',
         builder: (_, __) => const TeacherAssignmentsScreen(),
+      ),
+      GoRoute(
+        path: '/online/teacher/live-evaluation',
+        name: 'onlineTeacherLiveEvaluation',
+        builder: (_, __) => TeacherLiveEvaluationScreen(
+          onPublished: (sub, eval) => ref
+              .read(onlineSessionSyncServiceProvider)
+              .syncPublishedEvaluation(submission: sub, evaluation: eval),
+        ),
       ),
       GoRoute(
         path: '/online/teacher/submissions/:id',

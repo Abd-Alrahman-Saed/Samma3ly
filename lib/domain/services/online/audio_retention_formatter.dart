@@ -4,9 +4,12 @@ import '../../entities/online/recitation_submission.dart';
 abstract final class AudioRetentionFormatter {
   static String formatExpiryCountdown({
     required AudioStatus audioStatus,
-    required DateTime audioExpiresAt,
+    DateTime? audioExpiresAt,
     DateTime? now,
   }) {
+    if (audioStatus == AudioStatus.none || audioExpiresAt == null) {
+      return 'بدون تسجيل صوتي';
+    }
     if (audioStatus == AudioStatus.deleted) {
       return 'تم حذف التسجيل الصوتي';
     }

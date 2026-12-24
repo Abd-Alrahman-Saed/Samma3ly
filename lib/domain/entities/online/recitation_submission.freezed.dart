@@ -24,15 +24,16 @@ mixin _$RecitationSubmission {
   String? get assignmentId;
   String? get parentSubmissionId;
   int get attemptNumber;
+  SubmissionMode get submissionMode;
   QuranPortion get portion;
   String? get studentNotes;
   SubmissionStatus get status;
-  String get audioStoragePath;
-  int get audioSizeBytes;
-  int get audioDurationSec;
+  String? get audioStoragePath;
+  int? get audioSizeBytes;
+  int? get audioDurationSec;
   String get audioMimeType;
   AudioStatus get audioStatus;
-  DateTime get audioExpiresAt;
+  DateTime? get audioExpiresAt;
   int get reminderStage;
   DateTime get submittedAt;
   DateTime? get reviewStartedAt;
@@ -74,6 +75,8 @@ mixin _$RecitationSubmission {
                 other.parentSubmissionId == parentSubmissionId) &&
             (identical(other.attemptNumber, attemptNumber) ||
                 other.attemptNumber == attemptNumber) &&
+            (identical(other.submissionMode, submissionMode) ||
+                other.submissionMode == submissionMode) &&
             (identical(other.portion, portion) || other.portion == portion) &&
             (identical(other.studentNotes, studentNotes) ||
                 other.studentNotes == studentNotes) &&
@@ -118,6 +121,7 @@ mixin _$RecitationSubmission {
         assignmentId,
         parentSubmissionId,
         attemptNumber,
+        submissionMode,
         portion,
         studentNotes,
         status,
@@ -137,7 +141,7 @@ mixin _$RecitationSubmission {
 
   @override
   String toString() {
-    return 'RecitationSubmission(id: $id, clientSubmissionId: $clientSubmissionId, linkId: $linkId, teacherId: $teacherId, studentId: $studentId, studentDisplayName: $studentDisplayName, teacherDisplayName: $teacherDisplayName, assignmentId: $assignmentId, parentSubmissionId: $parentSubmissionId, attemptNumber: $attemptNumber, portion: $portion, studentNotes: $studentNotes, status: $status, audioStoragePath: $audioStoragePath, audioSizeBytes: $audioSizeBytes, audioDurationSec: $audioDurationSec, audioMimeType: $audioMimeType, audioStatus: $audioStatus, audioExpiresAt: $audioExpiresAt, reminderStage: $reminderStage, submittedAt: $submittedAt, reviewStartedAt: $reviewStartedAt, evaluatedAt: $evaluatedAt, updatedAt: $updatedAt, publishedOutcome: $publishedOutcome)';
+    return 'RecitationSubmission(id: $id, clientSubmissionId: $clientSubmissionId, linkId: $linkId, teacherId: $teacherId, studentId: $studentId, studentDisplayName: $studentDisplayName, teacherDisplayName: $teacherDisplayName, assignmentId: $assignmentId, parentSubmissionId: $parentSubmissionId, attemptNumber: $attemptNumber, submissionMode: $submissionMode, portion: $portion, studentNotes: $studentNotes, status: $status, audioStoragePath: $audioStoragePath, audioSizeBytes: $audioSizeBytes, audioDurationSec: $audioDurationSec, audioMimeType: $audioMimeType, audioStatus: $audioStatus, audioExpiresAt: $audioExpiresAt, reminderStage: $reminderStage, submittedAt: $submittedAt, reviewStartedAt: $reviewStartedAt, evaluatedAt: $evaluatedAt, updatedAt: $updatedAt, publishedOutcome: $publishedOutcome)';
   }
 }
 
@@ -158,15 +162,16 @@ abstract mixin class $RecitationSubmissionCopyWith<$Res> {
       String? assignmentId,
       String? parentSubmissionId,
       int attemptNumber,
+      SubmissionMode submissionMode,
       QuranPortion portion,
       String? studentNotes,
       SubmissionStatus status,
-      String audioStoragePath,
-      int audioSizeBytes,
-      int audioDurationSec,
+      String? audioStoragePath,
+      int? audioSizeBytes,
+      int? audioDurationSec,
       String audioMimeType,
       AudioStatus audioStatus,
-      DateTime audioExpiresAt,
+      DateTime? audioExpiresAt,
       int reminderStage,
       DateTime submittedAt,
       DateTime? reviewStartedAt,
@@ -200,15 +205,16 @@ class _$RecitationSubmissionCopyWithImpl<$Res>
     Object? assignmentId = freezed,
     Object? parentSubmissionId = freezed,
     Object? attemptNumber = null,
+    Object? submissionMode = null,
     Object? portion = null,
     Object? studentNotes = freezed,
     Object? status = null,
-    Object? audioStoragePath = null,
-    Object? audioSizeBytes = null,
-    Object? audioDurationSec = null,
+    Object? audioStoragePath = freezed,
+    Object? audioSizeBytes = freezed,
+    Object? audioDurationSec = freezed,
     Object? audioMimeType = null,
     Object? audioStatus = null,
-    Object? audioExpiresAt = null,
+    Object? audioExpiresAt = freezed,
     Object? reminderStage = null,
     Object? submittedAt = null,
     Object? reviewStartedAt = freezed,
@@ -257,6 +263,10 @@ class _$RecitationSubmissionCopyWithImpl<$Res>
           ? _self.attemptNumber
           : attemptNumber // ignore: cast_nullable_to_non_nullable
               as int,
+      submissionMode: null == submissionMode
+          ? _self.submissionMode
+          : submissionMode // ignore: cast_nullable_to_non_nullable
+              as SubmissionMode,
       portion: null == portion
           ? _self.portion
           : portion // ignore: cast_nullable_to_non_nullable
@@ -269,18 +279,18 @@ class _$RecitationSubmissionCopyWithImpl<$Res>
           ? _self.status
           : status // ignore: cast_nullable_to_non_nullable
               as SubmissionStatus,
-      audioStoragePath: null == audioStoragePath
+      audioStoragePath: freezed == audioStoragePath
           ? _self.audioStoragePath
           : audioStoragePath // ignore: cast_nullable_to_non_nullable
-              as String,
-      audioSizeBytes: null == audioSizeBytes
+              as String?,
+      audioSizeBytes: freezed == audioSizeBytes
           ? _self.audioSizeBytes
           : audioSizeBytes // ignore: cast_nullable_to_non_nullable
-              as int,
-      audioDurationSec: null == audioDurationSec
+              as int?,
+      audioDurationSec: freezed == audioDurationSec
           ? _self.audioDurationSec
           : audioDurationSec // ignore: cast_nullable_to_non_nullable
-              as int,
+              as int?,
       audioMimeType: null == audioMimeType
           ? _self.audioMimeType
           : audioMimeType // ignore: cast_nullable_to_non_nullable
@@ -289,10 +299,10 @@ class _$RecitationSubmissionCopyWithImpl<$Res>
           ? _self.audioStatus
           : audioStatus // ignore: cast_nullable_to_non_nullable
               as AudioStatus,
-      audioExpiresAt: null == audioExpiresAt
+      audioExpiresAt: freezed == audioExpiresAt
           ? _self.audioExpiresAt
           : audioExpiresAt // ignore: cast_nullable_to_non_nullable
-              as DateTime,
+              as DateTime?,
       reminderStage: null == reminderStage
           ? _self.reminderStage
           : reminderStage // ignore: cast_nullable_to_non_nullable
@@ -435,15 +445,16 @@ extension RecitationSubmissionPatterns on RecitationSubmission {
             String? assignmentId,
             String? parentSubmissionId,
             int attemptNumber,
+            SubmissionMode submissionMode,
             QuranPortion portion,
             String? studentNotes,
             SubmissionStatus status,
-            String audioStoragePath,
-            int audioSizeBytes,
-            int audioDurationSec,
+            String? audioStoragePath,
+            int? audioSizeBytes,
+            int? audioDurationSec,
             String audioMimeType,
             AudioStatus audioStatus,
-            DateTime audioExpiresAt,
+            DateTime? audioExpiresAt,
             int reminderStage,
             DateTime submittedAt,
             DateTime? reviewStartedAt,
@@ -467,6 +478,7 @@ extension RecitationSubmissionPatterns on RecitationSubmission {
             _that.assignmentId,
             _that.parentSubmissionId,
             _that.attemptNumber,
+            _that.submissionMode,
             _that.portion,
             _that.studentNotes,
             _that.status,
@@ -513,15 +525,16 @@ extension RecitationSubmissionPatterns on RecitationSubmission {
             String? assignmentId,
             String? parentSubmissionId,
             int attemptNumber,
+            SubmissionMode submissionMode,
             QuranPortion portion,
             String? studentNotes,
             SubmissionStatus status,
-            String audioStoragePath,
-            int audioSizeBytes,
-            int audioDurationSec,
+            String? audioStoragePath,
+            int? audioSizeBytes,
+            int? audioDurationSec,
             String audioMimeType,
             AudioStatus audioStatus,
-            DateTime audioExpiresAt,
+            DateTime? audioExpiresAt,
             int reminderStage,
             DateTime submittedAt,
             DateTime? reviewStartedAt,
@@ -544,6 +557,7 @@ extension RecitationSubmissionPatterns on RecitationSubmission {
             _that.assignmentId,
             _that.parentSubmissionId,
             _that.attemptNumber,
+            _that.submissionMode,
             _that.portion,
             _that.studentNotes,
             _that.status,
@@ -589,15 +603,16 @@ extension RecitationSubmissionPatterns on RecitationSubmission {
             String? assignmentId,
             String? parentSubmissionId,
             int attemptNumber,
+            SubmissionMode submissionMode,
             QuranPortion portion,
             String? studentNotes,
             SubmissionStatus status,
-            String audioStoragePath,
-            int audioSizeBytes,
-            int audioDurationSec,
+            String? audioStoragePath,
+            int? audioSizeBytes,
+            int? audioDurationSec,
             String audioMimeType,
             AudioStatus audioStatus,
-            DateTime audioExpiresAt,
+            DateTime? audioExpiresAt,
             int reminderStage,
             DateTime submittedAt,
             DateTime? reviewStartedAt,
@@ -620,6 +635,7 @@ extension RecitationSubmissionPatterns on RecitationSubmission {
             _that.assignmentId,
             _that.parentSubmissionId,
             _that.attemptNumber,
+            _that.submissionMode,
             _that.portion,
             _that.studentNotes,
             _that.status,
@@ -655,15 +671,16 @@ class _RecitationSubmission extends RecitationSubmission {
       this.assignmentId,
       this.parentSubmissionId,
       this.attemptNumber = 1,
+      this.submissionMode = SubmissionMode.audioRecording,
       required this.portion,
       this.studentNotes,
       required this.status,
-      required this.audioStoragePath,
-      required this.audioSizeBytes,
-      required this.audioDurationSec,
+      this.audioStoragePath,
+      this.audioSizeBytes,
+      this.audioDurationSec,
       this.audioMimeType = 'audio/mp4',
       required this.audioStatus,
-      required this.audioExpiresAt,
+      this.audioExpiresAt,
       this.reminderStage = 0,
       required this.submittedAt,
       this.reviewStartedAt,
@@ -696,24 +713,27 @@ class _RecitationSubmission extends RecitationSubmission {
   @JsonKey()
   final int attemptNumber;
   @override
+  @JsonKey()
+  final SubmissionMode submissionMode;
+  @override
   final QuranPortion portion;
   @override
   final String? studentNotes;
   @override
   final SubmissionStatus status;
   @override
-  final String audioStoragePath;
+  final String? audioStoragePath;
   @override
-  final int audioSizeBytes;
+  final int? audioSizeBytes;
   @override
-  final int audioDurationSec;
+  final int? audioDurationSec;
   @override
   @JsonKey()
   final String audioMimeType;
   @override
   final AudioStatus audioStatus;
   @override
-  final DateTime audioExpiresAt;
+  final DateTime? audioExpiresAt;
   @override
   @JsonKey()
   final int reminderStage;
@@ -767,6 +787,8 @@ class _RecitationSubmission extends RecitationSubmission {
                 other.parentSubmissionId == parentSubmissionId) &&
             (identical(other.attemptNumber, attemptNumber) ||
                 other.attemptNumber == attemptNumber) &&
+            (identical(other.submissionMode, submissionMode) ||
+                other.submissionMode == submissionMode) &&
             (identical(other.portion, portion) || other.portion == portion) &&
             (identical(other.studentNotes, studentNotes) ||
                 other.studentNotes == studentNotes) &&
@@ -811,6 +833,7 @@ class _RecitationSubmission extends RecitationSubmission {
         assignmentId,
         parentSubmissionId,
         attemptNumber,
+        submissionMode,
         portion,
         studentNotes,
         status,
@@ -830,7 +853,7 @@ class _RecitationSubmission extends RecitationSubmission {
 
   @override
   String toString() {
-    return 'RecitationSubmission(id: $id, clientSubmissionId: $clientSubmissionId, linkId: $linkId, teacherId: $teacherId, studentId: $studentId, studentDisplayName: $studentDisplayName, teacherDisplayName: $teacherDisplayName, assignmentId: $assignmentId, parentSubmissionId: $parentSubmissionId, attemptNumber: $attemptNumber, portion: $portion, studentNotes: $studentNotes, status: $status, audioStoragePath: $audioStoragePath, audioSizeBytes: $audioSizeBytes, audioDurationSec: $audioDurationSec, audioMimeType: $audioMimeType, audioStatus: $audioStatus, audioExpiresAt: $audioExpiresAt, reminderStage: $reminderStage, submittedAt: $submittedAt, reviewStartedAt: $reviewStartedAt, evaluatedAt: $evaluatedAt, updatedAt: $updatedAt, publishedOutcome: $publishedOutcome)';
+    return 'RecitationSubmission(id: $id, clientSubmissionId: $clientSubmissionId, linkId: $linkId, teacherId: $teacherId, studentId: $studentId, studentDisplayName: $studentDisplayName, teacherDisplayName: $teacherDisplayName, assignmentId: $assignmentId, parentSubmissionId: $parentSubmissionId, attemptNumber: $attemptNumber, submissionMode: $submissionMode, portion: $portion, studentNotes: $studentNotes, status: $status, audioStoragePath: $audioStoragePath, audioSizeBytes: $audioSizeBytes, audioDurationSec: $audioDurationSec, audioMimeType: $audioMimeType, audioStatus: $audioStatus, audioExpiresAt: $audioExpiresAt, reminderStage: $reminderStage, submittedAt: $submittedAt, reviewStartedAt: $reviewStartedAt, evaluatedAt: $evaluatedAt, updatedAt: $updatedAt, publishedOutcome: $publishedOutcome)';
   }
 }
 
@@ -853,15 +876,16 @@ abstract mixin class _$RecitationSubmissionCopyWith<$Res>
       String? assignmentId,
       String? parentSubmissionId,
       int attemptNumber,
+      SubmissionMode submissionMode,
       QuranPortion portion,
       String? studentNotes,
       SubmissionStatus status,
-      String audioStoragePath,
-      int audioSizeBytes,
-      int audioDurationSec,
+      String? audioStoragePath,
+      int? audioSizeBytes,
+      int? audioDurationSec,
       String audioMimeType,
       AudioStatus audioStatus,
-      DateTime audioExpiresAt,
+      DateTime? audioExpiresAt,
       int reminderStage,
       DateTime submittedAt,
       DateTime? reviewStartedAt,
@@ -896,15 +920,16 @@ class __$RecitationSubmissionCopyWithImpl<$Res>
     Object? assignmentId = freezed,
     Object? parentSubmissionId = freezed,
     Object? attemptNumber = null,
+    Object? submissionMode = null,
     Object? portion = null,
     Object? studentNotes = freezed,
     Object? status = null,
-    Object? audioStoragePath = null,
-    Object? audioSizeBytes = null,
-    Object? audioDurationSec = null,
+    Object? audioStoragePath = freezed,
+    Object? audioSizeBytes = freezed,
+    Object? audioDurationSec = freezed,
     Object? audioMimeType = null,
     Object? audioStatus = null,
-    Object? audioExpiresAt = null,
+    Object? audioExpiresAt = freezed,
     Object? reminderStage = null,
     Object? submittedAt = null,
     Object? reviewStartedAt = freezed,
@@ -953,6 +978,10 @@ class __$RecitationSubmissionCopyWithImpl<$Res>
           ? _self.attemptNumber
           : attemptNumber // ignore: cast_nullable_to_non_nullable
               as int,
+      submissionMode: null == submissionMode
+          ? _self.submissionMode
+          : submissionMode // ignore: cast_nullable_to_non_nullable
+              as SubmissionMode,
       portion: null == portion
           ? _self.portion
           : portion // ignore: cast_nullable_to_non_nullable
@@ -965,18 +994,18 @@ class __$RecitationSubmissionCopyWithImpl<$Res>
           ? _self.status
           : status // ignore: cast_nullable_to_non_nullable
               as SubmissionStatus,
-      audioStoragePath: null == audioStoragePath
+      audioStoragePath: freezed == audioStoragePath
           ? _self.audioStoragePath
           : audioStoragePath // ignore: cast_nullable_to_non_nullable
-              as String,
-      audioSizeBytes: null == audioSizeBytes
+              as String?,
+      audioSizeBytes: freezed == audioSizeBytes
           ? _self.audioSizeBytes
           : audioSizeBytes // ignore: cast_nullable_to_non_nullable
-              as int,
-      audioDurationSec: null == audioDurationSec
+              as int?,
+      audioDurationSec: freezed == audioDurationSec
           ? _self.audioDurationSec
           : audioDurationSec // ignore: cast_nullable_to_non_nullable
-              as int,
+              as int?,
       audioMimeType: null == audioMimeType
           ? _self.audioMimeType
           : audioMimeType // ignore: cast_nullable_to_non_nullable
@@ -985,10 +1014,10 @@ class __$RecitationSubmissionCopyWithImpl<$Res>
           ? _self.audioStatus
           : audioStatus // ignore: cast_nullable_to_non_nullable
               as AudioStatus,
-      audioExpiresAt: null == audioExpiresAt
+      audioExpiresAt: freezed == audioExpiresAt
           ? _self.audioExpiresAt
           : audioExpiresAt // ignore: cast_nullable_to_non_nullable
-              as DateTime,
+              as DateTime?,
       reminderStage: null == reminderStage
           ? _self.reminderStage
           : reminderStage // ignore: cast_nullable_to_non_nullable

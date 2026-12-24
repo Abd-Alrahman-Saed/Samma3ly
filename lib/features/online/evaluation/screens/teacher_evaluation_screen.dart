@@ -565,7 +565,42 @@ class _TeacherEvaluationScreenState
           category: category,
           noteText: text,
         ),
-      ]..sort((a, b) => a.timestampMs.compareTo(b.timestampMs));
+      ]..sort((a, b) => (a.timestampMs ?? 0).compareTo(b.timestampMs ?? 0));
+    });
+  }
+
+  Future<void> _addOrEditLiveNote({int? editIndex}) async {
+    final existing = editIndex != null ? _notes[editIndex] : null;
+    final result = await showDialog<({String text, String category})>(
+      context: context,
+      builder: (_) => _EvalLiveNoteDialog(
+        existingText: existing?.noteText,
+        existingCategory: existing?.category ?? 'تجويد',
+        categories: _categories,
+      ),
+    );
+    if (result == null || !mounted) return;
+
+    final nextNote = TimestampNote(
+      id: existing?.id ?? _uuid.v4(),
+      evaluationId: _evaluation?.id ?? '',
+      timestampMs: null,
+      surahId: existing?.surahId,
+      ayahNumber: existing?.ayahNumber,
+      category: result.category,
+      noteText: result.text,
+      createdAt: existing?.createdAt ?? DateTime.now().toUtc(),
+    );
+
+    setState(() {
+      if (editIndex != null) {
+        _notes = [
+          for (var i = 0; i < _notes.length; i++)
+            if (i == editIndex) nextNote else _notes[i],
+        ];
+      } else {
+        _notes = [..._notes, nextNote];
+      }
     });
   }
 
@@ -876,8 +911,21 @@ class _TeacherEvaluationScreenState
                             style: const TextStyle(fontWeight: FontWeight.w700),
                           ),
                           subtitle: Text(
-                            '${sub.portion.recitationType.arabicLabel} • ${AudioRetentionFormatter.formatExpiryCountdown(audioStatus: sub.audioStatus, audioExpiresAt: sub.audioExpiresAt)}',
+                            sub.isLiveCall
+                                ? '${sub.portion.recitationType.arabicLabel} • مكالمة / لايف'
+                                : '${sub.portion.recitationType.arabicLabel} • ${AudioRetentionFormatter.formatExpiryCountdown(audioStatus: sub.audioStatus, audioExpiresAt: sub.audioExpiresAt)}',
                           ),
+                          trailing: sub.isLiveCall
+                              ? const Chip(
+                                  avatar: Icon(
+                                    Icons.phone_in_talk_rounded,
+                                    size: 16,
+                                    color: AppColors.primary,
+                                  ),
+                                  label: Text('مكالمة / لايف'),
+                                  backgroundColor: Color(0xFFE8F3EE),
+                                )
+                              : null,
                         ),
                       ),
                     if (_parentEvaluation != null) ...[
@@ -933,7 +981,9 @@ class _TeacherEvaluationScreenState
                                   Padding(
                                     padding: const EdgeInsets.only(bottom: 3),
                                     child: Text(
-                                      '• [${_fmtMs(pn.timestampMs)}] (${pn.category}): ${pn.noteText}',
+                                      pn.timestampMs != null
+                                          ? '• [${_fmtMs(pn.timestampMs!)}] (${pn.category}): ${pn.noteText}'
+                                          : '• (${pn.category}): ${pn.noteText}',
                                       style: const TextStyle(
                                         fontFamily: 'Cairo',
                                         fontSize: 12,
@@ -973,7 +1023,9 @@ class _TeacherEvaluationScreenState
                       ),
                     ],
                     const SizedBox(height: 12),
-                    if (sub != null && !sub.isAudioAvailable)
+                    if (sub != null && sub.isLiveCall)
+                      const SizedBox.shrink()
+                    else if (sub != null && !sub.isAudioAvailable)
                       Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
@@ -1161,27 +1213,59 @@ class _TeacherEvaluationScreenState
                           ),
                         ),
                       ),
-                    if (_notes.isNotEmpty) ...[
+                    if (sub?.isLiveCall == true || _notes.isNotEmpty) ...[
                       const SizedBox(height: 12),
-                      const Text(
-                        'ملاحظات زمنية',
-                        style: TextStyle(fontWeight: FontWeight.w700),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              sub?.isLiveCall == true
+                                  ? 'ملاحظات المكالمة'
+                                  : 'ملاحظات زمنية',
+                              style: const TextStyle(fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                          if (sub?.isLiveCall == true) ...[
+                            const SizedBox(width: 8),
+                            OutlinedButton.icon(
+                              style: OutlinedButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 8,
+                                ),
+                                visualDensity: VisualDensity.compact,
+                              ),
+                              onPressed: () => _addOrEditLiveNote(),
+                              icon: const Icon(Icons.add, size: 18),
+                              label: const Text('إضافة ملاحظة'),
+                            ),
+                          ],
+                        ],
                       ),
                       for (var i = 0; i < _notes.length; i++)
                         ListTile(
-                          leading: ActionChip(
-                            label: Text(_fmtMs(_notes[i].timestampMs)),
-                            onPressed: _cachedAudioPath == null
-                                ? null
-                                : () async {
-                                    await _ensureStudentAudioActive();
-                                    await ref
-                                        .read(audioPlayerGatewayProvider)
-                                        .seek(_notes[i].position);
-                                  },
-                          ),
+                          leading: _notes[i].timestampMs != null
+                              ? ActionChip(
+                                  label: Text(_fmtMs(_notes[i].timestampMs!)),
+                                  onPressed: _cachedAudioPath == null
+                                      ? null
+                                      : () async {
+                                          await _ensureStudentAudioActive();
+                                          await ref
+                                              .read(audioPlayerGatewayProvider)
+                                              .seek(_notes[i].position!);
+                                        },
+                                )
+                              : Chip(label: Text(_notes[i].category)),
                           title: Text(_notes[i].noteText),
-                          subtitle: Text(_notes[i].category),
+                          subtitle: _notes[i].timestampMs != null
+                              ? Text(_notes[i].category)
+                              : (_notes[i].ayahNumber != null
+                                  ? Text('آية ${_notes[i].ayahNumber}')
+                                  : null),
+                          onTap: sub?.isLiveCall == true
+                              ? () => _addOrEditLiveNote(editIndex: i)
+                              : null,
                           trailing: IconButton(
                             icon: const Icon(Icons.delete_outline),
                             onPressed: () =>
@@ -1316,31 +1400,33 @@ class _TeacherEvaluationScreenState
                         alignLabelWithHint: true,
                       ),
                     ),
-                    const SizedBox(height: 12),
-                    _TeacherVoiceFeedbackCard(
-                      isRecording: _isRecordingFeedback,
-                      recordingDuration: _feedbackRecDuration,
-                      localRecording: _localFeedbackRecording,
-                      hasExistingAvailable:
-                          _evaluation?.isFeedbackAudioAvailable == true &&
-                              !_removeExistingFeedbackAudio,
-                      hasExistingExpired:
-                          _evaluation?.isFeedbackAudioExpired == true &&
-                              !_removeExistingFeedbackAudio,
-                      existingDurationSec:
-                          _evaluation?.feedbackAudioDurationSec,
-                      isPlayingPreview:
-                          _activeAudioSource == _EvalAudioSource.feedback &&
-                              _playback.isPlaying,
-                      loadingPreview: _loadingExistingFeedback,
-                      disabled: _saving,
-                      onStartRecord: _startFeedbackRecording,
-                      onStopRecord: _stopFeedbackRecording,
-                      onCancelRecord: _cancelFeedbackRecording,
-                      onTogglePreview: _toggleFeedbackPreview,
-                      onRemove: _removeFeedbackRecording,
-                      formatMs: _fmtMs,
-                    ),
+                    if (sub == null || !sub.isLiveCall) ...[
+                      const SizedBox(height: 12),
+                      _TeacherVoiceFeedbackCard(
+                        isRecording: _isRecordingFeedback,
+                        recordingDuration: _feedbackRecDuration,
+                        localRecording: _localFeedbackRecording,
+                        hasExistingAvailable:
+                            _evaluation?.isFeedbackAudioAvailable == true &&
+                                !_removeExistingFeedbackAudio,
+                        hasExistingExpired:
+                            _evaluation?.isFeedbackAudioExpired == true &&
+                                !_removeExistingFeedbackAudio,
+                        existingDurationSec:
+                            _evaluation?.feedbackAudioDurationSec,
+                        isPlayingPreview:
+                            _activeAudioSource == _EvalAudioSource.feedback &&
+                                _playback.isPlaying,
+                        loadingPreview: _loadingExistingFeedback,
+                        disabled: _saving,
+                        onStartRecord: _startFeedbackRecording,
+                        onStopRecord: _stopFeedbackRecording,
+                        onCancelRecord: _cancelFeedbackRecording,
+                        onTogglePreview: _toggleFeedbackPreview,
+                        onRemove: _removeFeedbackRecording,
+                        formatMs: _fmtMs,
+                      ),
+                    ],
                     const SizedBox(height: 16),
                     Row(
                       children: [
@@ -1674,6 +1760,94 @@ class _TeacherVoiceFeedbackCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _EvalLiveNoteDialog extends StatefulWidget {
+  const _EvalLiveNoteDialog({
+    required this.existingText,
+    required this.existingCategory,
+    required this.categories,
+  });
+
+  final String? existingText;
+  final String existingCategory;
+  final List<String> categories;
+
+  @override
+  State<_EvalLiveNoteDialog> createState() => _EvalLiveNoteDialogState();
+}
+
+class _EvalLiveNoteDialogState extends State<_EvalLiveNoteDialog> {
+  late final TextEditingController _textCtrl;
+  late String _category;
+
+  @override
+  void initState() {
+    super.initState();
+    _textCtrl = TextEditingController(text: widget.existingText ?? '');
+    _category = widget.existingCategory;
+  }
+
+  @override
+  void dispose() {
+    _textCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(
+        widget.existingText == null ? 'إضافة ملاحظة لايف' : 'تعديل الملاحظة',
+      ),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              children: [
+                for (final c in widget.categories)
+                  ChoiceChip(
+                    label: Text(c),
+                    selected: _category == c,
+                    onSelected: (_) => setState(() => _category = c),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _textCtrl,
+              minLines: 2,
+              maxLines: null,
+              keyboardType: TextInputType.multiline,
+              maxLength: 500,
+              decoration: const InputDecoration(
+                labelText: 'نص الملاحظة',
+                alignLabelWithHint: true,
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('إلغاء'),
+        ),
+        ElevatedButton(
+          onPressed: () {
+            final text = _textCtrl.text.trim();
+            if (text.isEmpty) return;
+            Navigator.pop(context, (text: text, category: _category));
+          },
+          child: Text(widget.existingText == null ? 'إضافة' : 'حفظ'),
+        ),
+      ],
     );
   }
 }

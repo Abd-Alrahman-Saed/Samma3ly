@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/errors/app_error.dart';
 import '../../domain/entities/online/quran_portion.dart';
@@ -234,6 +235,7 @@ class SupabaseSubmissionRepo implements SubmissionRepository {
           .from('recitation_submissions')
           .select('submitted_at')
           .eq('student_id', uid)
+          .eq('submission_mode', 'audio_recording')
           .not('status', 'in', '(withdrawn,cancelled)')
           .gte('submitted_at', monthAgo);
 
@@ -241,6 +243,7 @@ class SupabaseSubmissionRepo implements SubmissionRepository {
           .from('recitation_submissions')
           .select('id')
           .eq('student_id', uid)
+          .eq('submission_mode', 'audio_recording')
           .inFilter('status', ['submitted', 'in_review']);
 
       var today = 0;
@@ -283,10 +286,20 @@ class SupabaseSubmissionRepo implements SubmissionRepository {
   static AudioStatus _audioStatusFromDb(String s) => switch (s) {
         'expired' => AudioStatus.expired,
         'deleted' => AudioStatus.deleted,
+        'none' => AudioStatus.none,
         _ => AudioStatus.available,
       };
 
-  RecitationSubmission _fromRow(Map<String, dynamic> row) {
+  static SubmissionMode _submissionModeFromDb(String? s) => switch (s) {
+        'live_call' => SubmissionMode.liveCall,
+        _ => SubmissionMode.audioRecording,
+      };
+
+  RecitationSubmission _fromRow(Map<String, dynamic> row) =>
+      parseSubmissionRow(row);
+
+  @visibleForTesting
+  static RecitationSubmission parseSubmissionRow(Map<String, dynamic> row) {
     final rawSegs = (row['segments'] as List<dynamic>? ?? [])
         .cast<Map<String, dynamic>>()
       ..sort(
@@ -326,6 +339,8 @@ class SupabaseSubmissionRepo implements SubmissionRepository {
       assignmentId: row['assignment_id'] as String?,
       parentSubmissionId: row['parent_submission_id'] as String?,
       attemptNumber: (row['attempt_number'] as int?) ?? 1,
+      submissionMode:
+          _submissionModeFromDb(row['submission_mode'] as String?),
       portion: QuranPortion(
         recitationType: recType,
         selectionMode: selMode,
@@ -339,12 +354,15 @@ class SupabaseSubmissionRepo implements SubmissionRepository {
       ),
       studentNotes: row['student_notes'] as String?,
       status: _statusFromDb((row['status'] as String?) ?? 'submitted'),
-      audioStoragePath: row['audio_storage_path'] as String,
-      audioSizeBytes: row['audio_size_bytes'] as int,
-      audioDurationSec: row['audio_duration_sec'] as int,
+      audioStoragePath: row['audio_storage_path'] as String?,
+      audioSizeBytes: row['audio_size_bytes'] as int?,
+      audioDurationSec: row['audio_duration_sec'] as int?,
       audioMimeType: (row['audio_mime_type'] as String?) ?? 'audio/mp4',
-      audioStatus: _audioStatusFromDb((row['audio_status'] as String?) ?? 'available'),
-      audioExpiresAt: DateTime.parse(row['audio_expires_at'] as String),
+      audioStatus:
+          _audioStatusFromDb((row['audio_status'] as String?) ?? 'available'),
+      audioExpiresAt: row['audio_expires_at'] != null
+          ? DateTime.parse(row['audio_expires_at'] as String)
+          : null,
       reminderStage: (row['reminder_stage'] as int?) ?? 0,
       submittedAt: DateTime.parse(row['submitted_at'] as String),
       reviewStartedAt: row['review_started_at'] != null

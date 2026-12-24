@@ -30,6 +30,25 @@ extension SubmissionStatusX on SubmissionStatus {
       };
 }
 
+enum SubmissionMode {
+  @JsonValue('audio_recording')
+  audioRecording,
+  @JsonValue('live_call')
+  liveCall,
+}
+
+extension SubmissionModeX on SubmissionMode {
+  String get dbValue => switch (this) {
+        SubmissionMode.audioRecording => 'audio_recording',
+        SubmissionMode.liveCall => 'live_call',
+      };
+
+  String get arabicLabel => switch (this) {
+        SubmissionMode.audioRecording => 'تسجيل صوتي',
+        SubmissionMode.liveCall => 'مكالمة / لايف',
+      };
+}
+
 enum AudioStatus {
   @JsonValue('available')
   available,
@@ -37,6 +56,8 @@ enum AudioStatus {
   expired,
   @JsonValue('deleted')
   deleted,
+  @JsonValue('none')
+  none,
 }
 
 @freezed
@@ -52,15 +73,16 @@ abstract class RecitationSubmission with _$RecitationSubmission {
     String? assignmentId,
     String? parentSubmissionId,
     @Default(1) int attemptNumber,
+    @Default(SubmissionMode.audioRecording) SubmissionMode submissionMode,
     required QuranPortion portion,
     String? studentNotes,
     required SubmissionStatus status,
-    required String audioStoragePath,
-    required int audioSizeBytes,
-    required int audioDurationSec,
+    String? audioStoragePath,
+    int? audioSizeBytes,
+    int? audioDurationSec,
     @Default('audio/mp4') String audioMimeType,
     required AudioStatus audioStatus,
-    required DateTime audioExpiresAt,
+    DateTime? audioExpiresAt,
     @Default(0) int reminderStage,
     required DateTime submittedAt,
     DateTime? reviewStartedAt,
@@ -71,8 +93,9 @@ abstract class RecitationSubmission with _$RecitationSubmission {
 
   const RecitationSubmission._();
 
-  bool get canWithdraw => status == SubmissionStatus.submitted;
-  bool get isAudioAvailable => audioStatus == AudioStatus.available;
+  bool get isLiveCall => submissionMode == SubmissionMode.liveCall;
+  bool get canWithdraw => !isLiveCall && status == SubmissionStatus.submitted;
+  bool get isAudioAvailable => !isLiveCall && audioStatus == AudioStatus.available;
   bool get isPending =>
       status == SubmissionStatus.submitted ||
       status == SubmissionStatus.inReview;

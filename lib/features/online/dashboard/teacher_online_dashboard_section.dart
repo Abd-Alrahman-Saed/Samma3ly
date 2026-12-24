@@ -165,10 +165,12 @@ class TeacherOnlineDashboardSection extends ConsumerWidget {
                     Card(
                       margin: const EdgeInsets.only(bottom: 8),
                       child: ListTile(
-                        leading: const CircleAvatar(
-                          backgroundColor: Color(0xFFE8F3EE),
+                        leading: CircleAvatar(
+                          backgroundColor: const Color(0xFFE8F3EE),
                           child: Icon(
-                            Icons.mic,
+                            sub.isLiveCall
+                                ? Icons.phone_in_talk_rounded
+                                : Icons.mic,
                             color: AppColors.primary,
                             size: 20,
                           ),
@@ -182,7 +184,9 @@ class TeacherOnlineDashboardSection extends ConsumerWidget {
                           ),
                         ),
                         subtitle: Text(
-                          '${sub.portion.recitationType.arabicLabel} • ${AudioRetentionFormatter.formatExpiryCountdown(audioStatus: sub.audioStatus, audioExpiresAt: sub.audioExpiresAt)}',
+                          sub.isLiveCall
+                              ? '${sub.portion.recitationType.arabicLabel} • مكالمة / لايف'
+                              : '${sub.portion.recitationType.arabicLabel} • ${AudioRetentionFormatter.formatExpiryCountdown(audioStatus: sub.audioStatus, audioExpiresAt: sub.audioExpiresAt)}',
                           style: const TextStyle(
                             fontFamily: 'Cairo',
                             fontSize: 11.5,

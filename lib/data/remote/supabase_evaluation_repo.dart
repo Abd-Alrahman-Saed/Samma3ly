@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/errors/app_error.dart';
+import '../../domain/entities/online/quran_portion.dart';
 import '../../domain/entities/online/recitation_evaluation.dart';
 import '../../domain/entities/online/timestamp_note.dart';
 import '../../domain/repositories/online/evaluation_repository.dart';
@@ -294,6 +296,103 @@ class SupabaseEvaluationRepo implements EvaluationRepository {
     }
   }
 
+  @override
+  Future<LiveEvaluationPublishResult> publishLiveEvaluation({
+    required String clientSubmissionId,
+    required String studentId,
+    required QuranPortion portion,
+    required String recitationOutcome,
+    double? memorizationScore,
+    double? tajweedScore,
+    double? fluencyScore,
+    double? accuracyScore,
+    String? generalNotes,
+    required List<TimestampNote> notes,
+  }) async {
+    final client = _requireClient();
+    _requireUid(client);
+    try {
+      final raw = await client.rpc(
+        'rpc_publish_live_evaluation',
+        params: buildLiveEvaluationParams(
+          clientSubmissionId: clientSubmissionId,
+          studentId: studentId,
+          portion: portion,
+          recitationOutcome: recitationOutcome,
+          memorizationScore: memorizationScore,
+          tajweedScore: tajweedScore,
+          fluencyScore: fluencyScore,
+          accuracyScore: accuracyScore,
+          generalNotes: generalNotes,
+          notes: notes,
+        ),
+      );
+      return parseLivePublishResult(raw as Map<String, dynamic>);
+    } catch (e) {
+      throw SupabaseErrorMapper.map(e);
+    }
+  }
+
+  @visibleForTesting
+  static Map<String, dynamic> buildLiveEvaluationParams({
+    required String clientSubmissionId,
+    required String studentId,
+    required QuranPortion portion,
+    required String recitationOutcome,
+    double? memorizationScore,
+    double? tajweedScore,
+    double? fluencyScore,
+    double? accuracyScore,
+    String? generalNotes,
+    required List<TimestampNote> notes,
+  }) {
+    return {
+      'p_client_submission_id': clientSubmissionId,
+      'p_student_id': studentId,
+      'p_recitation_type': portion.recitationType.dbValue,
+      'p_selection_mode': portion.selectionMode.dbValue,
+      'p_selection_meta': portion.toSelectionMeta(),
+      'p_segments': [
+        for (final s in portion.segments)
+          {
+            'surah_id': s.surahId,
+            'from_ayah': s.fromAyah,
+            'to_ayah': s.toAyah,
+            'is_full_surah': s.isFullSurah,
+          },
+      ],
+      'p_outcome': recitationOutcome,
+      'p_mem_score': memorizationScore,
+      'p_tajweed_score': tajweedScore,
+      'p_fluency_score': fluencyScore,
+      'p_accuracy_score': accuracyScore,
+      'p_general_notes':
+          generalNotes?.trim().isEmpty == true ? null : generalNotes?.trim(),
+      'p_notes': [
+        for (final n in notes)
+          {
+            'timestamp_ms': null,
+            'note_text': n.noteText.trim(),
+            'surah_id': n.surahId,
+            'ayah_number': n.ayahNumber,
+            'category': n.category,
+          },
+      ],
+    };
+  }
+
+  @visibleForTesting
+  static LiveEvaluationPublishResult parseLivePublishResult(
+    Map<String, dynamic> data,
+  ) {
+    return LiveEvaluationPublishResult(
+      submissionId: data['submission_id'] as String,
+      evaluationId: data['evaluation_id'] as String,
+      editVersion: (data['edit_version'] as int?) ?? 1,
+      publishedAt: DateTime.parse(data['published_at'] as String),
+    );
+  }
+
   static List<Map<String, dynamic>> _encodeNotes(List<TimestampNote> notes) => [
         for (final n in notes)
           {
@@ -312,12 +411,23 @@ class SupabaseEvaluationRepo implements EvaluationRepository {
         _ => FeedbackAudioStatus.none,
       };
 
-  RecitationEvaluation _fromRow(Map<String, dynamic> row) {
+  RecitationEvaluation _fromRow(Map<String, dynamic> row) =>
+      parseEvaluationRow(row);
+
+  @visibleForTesting
+  static RecitationEvaluation parseEvaluationRow(Map<String, dynamic> row) {
     final rawNotes = (row['notes'] as List<dynamic>? ?? [])
         .cast<Map<String, dynamic>>()
-      ..sort(
-        (a, b) => (a['timestamp_ms'] as int).compareTo(b['timestamp_ms'] as int),
-      );
+      ..sort((a, b) {
+        final at = a['timestamp_ms'] as int?;
+        final bt = b['timestamp_ms'] as int?;
+        if (at != null && bt != null) return at.compareTo(bt);
+        if (at != null) return -1;
+        if (bt != null) return 1;
+        final ac = (a['created_at'] as String?) ?? '';
+        final bc = (b['created_at'] as String?) ?? '';
+        return ac.compareTo(bc);
+      });
 
     return RecitationEvaluation(
       id: row['id'] as String,
@@ -352,7 +462,7 @@ class SupabaseEvaluationRepo implements EvaluationRepository {
           TimestampNote(
             id: n['id'] as String,
             evaluationId: n['evaluation_id'] as String,
-            timestampMs: n['timestamp_ms'] as int,
+            timestampMs: n['timestamp_ms'] as int?,
             surahId: n['surah_id'] as int?,
             ayahNumber: n['ayah_number'] as int?,
             category: (n['category'] as String?) ?? 'عام',
