@@ -62,6 +62,12 @@ const events = [
   "audio_expiry_warning",
   "storage_quota_warning",
   "badge_earned",
+  "memorization_reminder",
+  "revision_reminder",
+  "streak_warning",
+  "teacher_evaluation_reminder",
+  "teacher_pending_reminder",
+  "teacher_achievement",
 ];
 
 Deno.test("verified RS256 assertions, private metadata, recipient scoping, pruning and partial outages", async () => {
@@ -257,5 +263,5 @@ Deno.test("verified RS256 assertions, private metadata, recipient scoping, pruni
       );
     }
   }
-  assert(eventsSeen.size === 13 && titles.size === 13);
+  assert(eventsSeen.size === 19 && titles.size === 19);
 });
