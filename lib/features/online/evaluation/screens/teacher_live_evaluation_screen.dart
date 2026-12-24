@@ -602,7 +602,8 @@ class _TeacherLiveEvaluationScreenState
                             ),
                             const SizedBox(height: 8),
                             DropdownButtonFormField<String>(
-                              value: effectiveStudentId,
+                              key: ValueKey('student-$effectiveStudentId'),
+                              initialValue: effectiveStudentId,
                               hint: const Text('اختر طالباً من المرتبطين'),
                               items: [
                                 for (final link in activeLinks)
@@ -610,7 +611,7 @@ class _TeacherLiveEvaluationScreenState
                                     value: link.studentId,
                                     child: Text(
                                       link.studentDisplayName ??
-                                          'طالب ${link.studentId.substring(0, 6)}',
+                                          'طالب ${link.studentId.length <= 6 ? link.studentId : link.studentId.substring(0, 6)}',
                                     ),
                                   ),
                               ],
@@ -990,7 +991,8 @@ class _LiveNoteDialogState extends State<_LiveNoteDialog> {
               if (_attachAyah && activeSeg != null) ...[
                 if (segments.length > 1)
                   DropdownButtonFormField<int>(
-                    value: activeSeg.surahId,
+                    key: ValueKey('surah-${activeSeg.surahId}'),
+                    initialValue: activeSeg.surahId,
                     decoration: const InputDecoration(labelText: 'السورة'),
                     items: [
                       for (final seg in segments)
