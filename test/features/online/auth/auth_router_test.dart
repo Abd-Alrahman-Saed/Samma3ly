@@ -246,4 +246,103 @@ void main() {
       container.dispose();
     },
   );
+
+  testWidgets(
+    'AC-5c: teacher-only user lands on / and is blocked from /student/* routes',
+    (tester) async {
+      final db = openTestDatabase();
+      addTearDown(db.close);
+
+      final teacherRepo = _RouterFakeCloudAuthRepo(
+        profile: const OnlineProfile(
+          id: 'u-teacher-only',
+          displayName: 'الشيخ كريم',
+          isTeacher: true,
+        ),
+      );
+
+      final container = ProviderContainer(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          cloudAuthRepositoryProvider.overrideWithValue(teacherRepo),
+        ],
+      );
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const QuranApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final router = container.read(goRouterProvider);
+      expect(router.routerDelegate.currentConfiguration.uri.path, '/');
+
+      router.go('/student');
+      await tester.pumpAndSettle();
+      expect(router.routerDelegate.currentConfiguration.uri.path, '/');
+
+      router.go('/student/record');
+      await tester.pumpAndSettle();
+      expect(router.routerDelegate.currentConfiguration.uri.path, '/');
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      container.dispose();
+    },
+  );
+
+  testWidgets(
+    'AC-5d: dual-role user lands on /student or / according to persisted AppMode',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({
+        'samma3ly_active_app_mode_v1': 'online_student',
+      });
+
+      final db = openTestDatabase();
+      addTearDown(db.close);
+
+      final dualRepo = _RouterFakeCloudAuthRepo(
+        profile: const OnlineProfile(
+          id: 'u-dual',
+          displayName: 'معلم وطالب',
+          isTeacher: true,
+          isStudent: true,
+        ),
+      );
+
+      final container = ProviderContainer(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          cloudAuthRepositoryProvider.overrideWithValue(dualRepo),
+        ],
+      );
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const QuranApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        container.read(goRouterProvider).routerDelegate.currentConfiguration.uri.path,
+        '/student',
+      );
+
+      await container
+          .read(appModeProvider.notifier)
+          .switchMode(AppMode.onlineTeacher, profile: dualRepo.profile);
+      await tester.pumpAndSettle();
+
+      expect(
+        container.read(goRouterProvider).routerDelegate.currentConfiguration.uri.path,
+        '/',
+      );
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      container.dispose();
+    },
+  );
 }

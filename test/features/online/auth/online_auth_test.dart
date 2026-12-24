@@ -10,15 +10,19 @@ import 'package:quran_mobile/data/local/database/daos/audio_cache_dao.dart';
 import 'package:quran_mobile/data/local/database/daos/recitation_draft_dao.dart';
 import 'package:quran_mobile/data/local/database/daos/student_dao.dart';
 import 'package:quran_mobile/data/local/database/daos/user_dao.dart';
+import 'package:quran_mobile/data/remote/google_oauth_adapter.dart';
+import 'package:quran_mobile/data/remote/supabase_cloud_auth_repo.dart';
 import 'package:quran_mobile/data/remote/supabase_error_mapper.dart';
 import 'package:quran_mobile/domain/entities/online/online_profile.dart';
 import 'package:quran_mobile/domain/entities/online/teacher_student_link.dart';
 import 'package:quran_mobile/domain/repositories/online/cloud_auth_repository.dart';
 import 'package:quran_mobile/domain/repositories/online/relationship_repository.dart';
+import 'package:quran_mobile/features/auth/providers/auth_provider.dart';
 import 'package:quran_mobile/features/online/auth/data/cached_online_session_store.dart';
 import 'package:quran_mobile/features/online/auth/screens/online_onboarding_screen.dart';
 import 'package:quran_mobile/features/online/relationships/providers/relationship_provider.dart';
 import 'package:quran_mobile/online_providers.dart';
+import 'package:quran_mobile/providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -59,6 +63,22 @@ class FakeCloudAuthRepository implements CloudAuthRepository {
   @override
   Future<OnlineProfile> signInWithGoogle() async {
     profile ??= const OnlineProfile(id: 'cloud-u1', displayName: 'معلم تجريبي');
+    if (profile!.isTeacher && userDao != null) {
+      final existing = await userDao!.getAll();
+      if (existing.isEmpty) {
+        await userDao!.insert(
+          UsersCompanion.insert(
+            username: 'teacher',
+            passwordHash: 'cloud_google',
+            fullName: profile!.displayName,
+            role: const Value('teacher'),
+            cloudUserId: Value(profile!.id),
+          ),
+        );
+      } else {
+        await userDao!.setCloudUserId(existing.first.id, profile!.id);
+      }
+    }
     return profile!;
   }
 
@@ -420,6 +440,84 @@ void main() {
     expect(profile!.id, 'teacher-offline-jwt');
     expect(await store.loadProfile(), isNotNull);
   });
+
+  test('AC-6: returning teacher sign-in links local Drift teacher row, caches profile, and refreshes authStateProvider', () async {
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+
+    final userDao = UserDao(db);
+    final repo = SupabaseCloudAuthRepo(
+      googleOAuth: _NoOpGoogleOAuthGateway(),
+      userDao: userDao,
+      studentDao: StudentDao(db),
+      draftDao: RecitationDraftDao(db),
+      audioCacheDao: AudioCacheDao(db),
+    );
+
+    // 1. Fresh DB: ensureLocalTeacherLinked inserts a linked local teacher row.
+    expect(await userDao.getAll(), isEmpty);
+    await repo.ensureLocalTeacherLinked(
+      uid: 'teacher-fresh-1',
+      displayName: 'الشيخ عبد الله',
+    );
+    final inserted = await userDao.getAll();
+    expect(inserted, hasLength(1));
+    expect(inserted.first.fullName, 'الشيخ عبد الله');
+    expect(inserted.first.cloudUserId, 'teacher-fresh-1');
+
+    // 2. Existing local teacher row: ensureLocalTeacherLinked updates cloudUserId without duplicating.
+    await repo.ensureLocalTeacherLinked(
+      uid: 'teacher-fresh-2',
+      displayName: 'الشيخ عبد الله',
+    );
+    final updated = await userDao.getAll();
+    expect(updated, hasLength(1));
+    expect(updated.first.cloudUserId, 'teacher-fresh-2');
+
+    // 3. OnlineAuthNotifier.signInWithGoogle caches profile, refreshes authStateProvider, and sets AppMode.
+    final freshDb = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(freshDb.close);
+    final fakeRepo = FakeCloudAuthRepository(
+      profile: const OnlineProfile(
+        id: 'teacher-return-1',
+        displayName: 'الشيخ مصطفى',
+        isTeacher: true,
+      ),
+      userDao: UserDao(freshDb),
+    );
+
+    final container = ProviderContainer(
+      overrides: [
+        appDatabaseProvider.overrideWithValue(freshDb),
+        cloudAuthRepositoryProvider.overrideWithValue(fakeRepo),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    // Prime authStateProvider on the empty DB so we prove signInWithGoogle's
+    // invalidation refreshes currentUserProvider automatically.
+    container.read(authStateProvider);
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(container.read(currentUserProvider), isNull);
+
+    await container.read(onlineAuthProvider.notifier).signInWithGoogle();
+    container.read(authStateProvider);
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+
+    final cached = await const CachedOnlineSessionStore().loadProfile();
+    expect(cached?.id, 'teacher-return-1');
+    expect(container.read(currentUserProvider)?.fullName, 'الشيخ مصطفى');
+    expect(container.read(appModeProvider), AppMode.onlineTeacher);
+  });
+}
+
+class _NoOpGoogleOAuthGateway implements GoogleOAuthGateway {
+  @override
+  Future<GoogleAuthTokens> signIn() async =>
+      const GoogleAuthTokens(idToken: 'id', accessToken: 'access');
+
+  @override
+  Future<void> signOut() async {}
 }
 
 class _OfflineRelationshipRepository implements RelationshipRepository {
