@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../../../core/errors/app_error.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/quran_utils.dart';
@@ -31,8 +32,11 @@ class _QuranPortionPickerState extends State<QuranPortionPicker> {
   int _fromAyah = 1;
   int _toAyah = 7;
 
-  int _fromPage = 1;
-  int _toPage = 1;
+  int _fromPage = 0;
+  int _toPage = 0;
+  late final TextEditingController _fromPageCtrl;
+  late final TextEditingController _toPageCtrl;
+  bool _toPageManuallyEdited = false;
 
   int _juzNumber = 1;
   int _fromQuarter = 1;
@@ -52,8 +56,16 @@ class _QuranPortionPickerState extends State<QuranPortionPicker> {
       _fromAyah = init.segments.first.fromAyah;
       _toAyah = init.segments.first.toAyah;
     }
-    _fromPage = init?.fromPage ?? 1;
-    _toPage = init?.toPage ?? 1;
+    _fromPage = init?.fromPage ?? 0;
+    _toPage = init?.toPage ?? 0;
+    _fromPageCtrl = TextEditingController(
+      text: _fromPage > 0 ? '$_fromPage' : '',
+    );
+    _toPageCtrl = TextEditingController(
+      text: _toPage > 0 ? '$_toPage' : '',
+    );
+    _toPageManuallyEdited =
+        init?.fromPage != null && init?.toPage != null && init!.toPage != init.fromPage;
     _juzNumber = init?.juzNumber ?? 1;
     _fromQuarter = init?.fromQuarter ?? 1;
     _toQuarter = init?.toQuarter ?? 1;
@@ -61,6 +73,13 @@ class _QuranPortionPickerState extends State<QuranPortionPicker> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) widget.onChanged(_resolved);
     });
+  }
+
+  @override
+  void dispose() {
+    _fromPageCtrl.dispose();
+    _toPageCtrl.dispose();
+    super.dispose();
   }
 
   String _surahLabel(int id) {
@@ -72,6 +91,14 @@ class _QuranPortionPickerState extends State<QuranPortionPicker> {
   }
 
   void _recompute({bool notify = true}) {
+    if (_mode == SelectionMode.pageRange &&
+        _fromPageCtrl.text.trim().isEmpty &&
+        _toPageCtrl.text.trim().isEmpty) {
+      _resolved = null;
+      _validationError = null;
+      if (notify) widget.onChanged(null);
+      return;
+    }
     try {
       final portion = switch (_mode) {
         SelectionMode.surahAyah => _resolver.resolveSurahAyah(
@@ -215,11 +242,29 @@ class _QuranPortionPickerState extends State<QuranPortionPicker> {
             children: [
               Expanded(
                 child: TextFormField(
-                  initialValue: '$_fromPage',
+                  controller: _fromPageCtrl,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'من صفحة (1–604)'),
+                  textDirection: TextDirection.ltr,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  decoration: const InputDecoration(
+                    labelText: 'من صفحة',
+                    hintText: '1–604',
+                  ),
+                  onTap: () {
+                    if (_fromPageCtrl.text.isNotEmpty) {
+                      _fromPageCtrl.selection = TextSelection(
+                        baseOffset: 0,
+                        extentOffset: _fromPageCtrl.text.length,
+                      );
+                    }
+                  },
                   onChanged: (v) => setState(() {
-                    _fromPage = int.tryParse(v) ?? 0;
+                    final parsed = int.tryParse(v) ?? 0;
+                    _fromPage = parsed;
+                    if (!_toPageManuallyEdited) {
+                      _toPage = parsed;
+                      _toPageCtrl.text = v;
+                    }
                     _recompute();
                   }),
                 ),
@@ -227,11 +272,26 @@ class _QuranPortionPickerState extends State<QuranPortionPicker> {
               const SizedBox(width: 10),
               Expanded(
                 child: TextFormField(
-                  initialValue: '$_toPage',
+                  controller: _toPageCtrl,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'إلى صفحة (1–604)'),
+                  textDirection: TextDirection.ltr,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  decoration: const InputDecoration(
+                    labelText: 'إلى صفحة',
+                    hintText: '1–604',
+                  ),
+                  onTap: () {
+                    if (_toPageCtrl.text.isNotEmpty) {
+                      _toPageCtrl.selection = TextSelection(
+                        baseOffset: 0,
+                        extentOffset: _toPageCtrl.text.length,
+                      );
+                    }
+                  },
                   onChanged: (v) => setState(() {
-                    _toPage = int.tryParse(v) ?? 0;
+                    final parsed = int.tryParse(v) ?? 0;
+                    _toPage = parsed;
+                    _toPageManuallyEdited = v.isNotEmpty && parsed != _fromPage;
                     _recompute();
                   }),
                 ),
