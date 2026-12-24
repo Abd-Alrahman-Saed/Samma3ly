@@ -54,7 +54,7 @@ abstract final class NotificationDeepLink {
       NotificationEventType.pendingReviewReminder => '/online/teacher/inbox',
       NotificationEventType.audioExpiryWarning => '/online/notifications',
       NotificationEventType.storageQuotaWarning => '/online/operator-health',
-      NotificationEventType.badgeEarned => '/student/profile',
+      NotificationEventType.badgeEarned => '/student/portfolio',
     };
   }
 

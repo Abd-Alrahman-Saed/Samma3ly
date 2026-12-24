@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/errors/app_error.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../domain/entities/online/student_badge.dart';
@@ -126,12 +127,29 @@ class _AwardBadgeBottomSheetState extends ConsumerState<AwardBadgeBottomSheet> {
                 ),
                 error: (e, _) => Padding(
                   padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: Text(
-                    'تعذر تحميل قائمة الشارات: $e',
-                    style: const TextStyle(
-                      fontFamily: 'Cairo',
-                      color: AppColors.error,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        e is AppError
+                            ? e.message
+                            : 'تعذر تحميل قائمة الشارات حالياً.',
+                        style: const TextStyle(
+                          fontFamily: 'Cairo',
+                          color: AppColors.error,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: TextButton.icon(
+                          onPressed: () =>
+                              ref.invalidate(teacherAwardDefinitionsProvider),
+                          icon: const Icon(Icons.refresh, size: 16),
+                          label: const Text('إعادة المحاولة'),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 data: (defs) {
