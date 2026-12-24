@@ -41,10 +41,10 @@ VALUES
 SELECT pg_temp.keep('link_1', (SELECT id::text FROM public.teacher_student_links WHERE student_id = pg_temp.uid('student_1')));
 SELECT pg_temp.keep('link_2', (SELECT id::text FROM public.teacher_student_links WHERE student_id = pg_temp.uid('student_2')));
 
--- 1-3. Catalog seeding & constraints.
-SELECT is((SELECT count(*) FROM public.badge_definitions), 12::bigint, '12 badge definitions seeded');
+-- 1-3. Catalog seeding & constraints (6 streak + 12 teacher awards = 18).
+SELECT is((SELECT count(*) FROM public.badge_definitions), 18::bigint, '18 badge definitions seeded');
 SELECT is((SELECT count(*) FROM public.badge_definitions WHERE kind = 'streak'), 6::bigint, '6 streak milestones seeded');
-SELECT is((SELECT count(*) FROM public.badge_definitions WHERE kind = 'teacher_award'), 6::bigint, '6 teacher awards seeded');
+SELECT is((SELECT count(*) FROM public.badge_definitions WHERE kind = 'teacher_award'), 12::bigint, '12 teacher awards seeded');
 
 -- 4-6. Anon access denied on new tables and RPCs.
 SET LOCAL ROLE anon;

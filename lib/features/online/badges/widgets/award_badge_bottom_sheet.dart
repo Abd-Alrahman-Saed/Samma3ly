@@ -87,14 +87,18 @@ class _AwardBadgeBottomSheetState extends ConsumerState<AwardBadgeBottomSheet> {
     final defsAsync = ref.watch(teacherAwardDefinitionsProvider);
 
     return SafeArea(
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          20,
-          16,
-          20,
-          MediaQuery.of(context).viewInsets.bottom + 20,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(context).size.height * 0.86,
         ),
-        child: SingleChildScrollView(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            20,
+            16,
+            20,
+            MediaQuery.of(context).viewInsets.bottom + 20,
+          ),
+          child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -209,6 +213,7 @@ class _AwardBadgeBottomSheetState extends ConsumerState<AwardBadgeBottomSheet> {
           ),
         ),
       ),
+      ),
     );
   }
 }
@@ -226,7 +231,10 @@ class _BadgeOptionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = BadgeVisuals.forIconKey(definition.iconKey);
+    final style = BadgeVisuals.resolve(
+      badgeCode: definition.code,
+      iconKey: definition.iconKey,
+    );
     return InkWell(
       key: Key('badge_option_${definition.code}'),
       onTap: onTap,
@@ -243,29 +251,52 @@ class _BadgeOptionTile extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Container(
-              width: 38,
-              height: 38,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: style.background,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(style.icon, color: style.foreground, size: 20),
+            BadgeMedallion(
+              badgeCode: definition.code,
+              iconKey: definition.iconKey,
+              size: 44,
             ),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    definition.titleAr,
-                    style: const TextStyle(
-                      fontFamily: 'Cairo',
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
-                    ),
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          definition.titleAr,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontFamily: 'Cairo',
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 1.5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: style.palette.pillBg,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          style.tier.arabicLabel,
+                          style: TextStyle(
+                            fontFamily: 'Cairo',
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w700,
+                            color: style.palette.pillFg,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                   Text(
                     definition.descriptionAr,

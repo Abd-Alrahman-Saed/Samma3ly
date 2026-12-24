@@ -131,26 +131,28 @@ class _EarnedBadgeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = BadgeVisuals.forIconKey(badge.iconKey);
+    final style = BadgeVisuals.resolve(
+      badgeCode: badge.badgeCode,
+      iconKey: badge.iconKey,
+    );
     return Container(
       padding: const EdgeInsets.all(11),
       decoration: BoxDecoration(
         color: AppColors.appBackground,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(
+          color: style.tier == BadgeTier.legendary
+              ? style.palette.borderColor.withValues(alpha: 0.55)
+              : AppColors.cardBorder,
+        ),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 40,
-            height: 40,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: style.background,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(style.icon, color: style.foreground, size: 22),
+          BadgeMedallion(
+            badgeCode: badge.badgeCode,
+            iconKey: badge.iconKey,
+            size: 46,
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -160,16 +162,45 @@ class _EarnedBadgeCard extends StatelessWidget {
                 Row(
                   children: [
                     Expanded(
-                      child: Text(
-                        badge.titleAr,
-                        style: const TextStyle(
-                          fontFamily: 'Cairo',
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
-                        ),
+                      child: Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              badge.titleAr,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontFamily: 'Cairo',
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.textPrimary,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 1.5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: style.palette.pillBg,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              style.tier.arabicLabel,
+                              style: TextStyle(
+                                fontFamily: 'Cairo',
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w700,
+                                color: style.palette.pillFg,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
+                    const SizedBox(width: 6),
                     Text(
                       dateLabel,
                       style: const TextStyle(
@@ -233,7 +264,7 @@ class _LockedBadgeChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
       decoration: BoxDecoration(
         color: AppColors.appBackground,
         borderRadius: BorderRadius.circular(10),
@@ -242,12 +273,13 @@ class _LockedBadgeChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(
-            Icons.lock_outline_rounded,
-            size: 14,
-            color: AppColors.textMuted,
+          BadgeMedallion(
+            badgeCode: badge.code,
+            iconKey: badge.iconKey,
+            size: 24,
+            locked: true,
           ),
-          const SizedBox(width: 5),
+          const SizedBox(width: 6),
           Text(
             '${badge.titleAr} (${badge.streakThreshold ?? 0} يوم)',
             style: const TextStyle(

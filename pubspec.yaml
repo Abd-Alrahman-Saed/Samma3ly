@@ -97,6 +97,9 @@ flutter_launcher_icons:
 flutter:
   uses-material-design: true
 
+  assets:
+    - assets/badges/
+
   # Sprint 1, item 1.5: this file is a variable font (its own `wght` axis
   # covers 400–700). Registering it four times under different `weight:`
   # values — the previous state here — tricks Flutter into treating it as
