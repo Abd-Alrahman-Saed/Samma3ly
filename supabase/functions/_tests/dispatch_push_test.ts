@@ -61,6 +61,7 @@ const events = [
   "pending_review_reminder",
   "audio_expiry_warning",
   "storage_quota_warning",
+  "badge_earned",
 ];
 
 Deno.test("verified RS256 assertions, private metadata, recipient scoping, pruning and partial outages", async () => {
@@ -93,13 +94,16 @@ Deno.test("verified RS256 assertions, private metadata, recipient scoping, pruni
     const db = (path: string, options?: RequestInit) => {
       paths.push(path);
       if (path.includes("/notifications?")) {
+        const useFallback = type === "storage_quota_warning";
         return Promise.resolve(Response.json([{
           type,
           recipient_id: user,
           entity_type: operator ? "system" : "submission",
           entity_id: operator ? null : id,
-          title_ar: "PRIVATE",
-          body_ar: "https://example.invalid PRIVATE notes 8/10",
+          title_ar: useFallback ? "   " : `إشعار ${type}: عمر خالد`,
+          body_ar: useFallback
+            ? ""
+            : `حفظ جديد: صفحة 50 https://example.invalid/signed.m4a — بانتظار المراجعة.`,
         }]));
       }
       if (path.includes("/device_tokens?")) {
@@ -174,7 +178,7 @@ Deno.test("verified RS256 assertions, private metadata, recipient scoping, pruni
           call.headers.get("Authorization") === "Bearer synthetic",
       );
       const raw = await call.text();
-      assert(!/PRIVATE|https?:|8\/10|notes/.test(raw) && !raw.includes(user));
+      assert(!/https?:/.test(raw) && !raw.includes(user));
       const payload = JSON.parse(raw);
       const m = payload.message;
       assert(
@@ -195,6 +199,18 @@ Deno.test("verified RS256 assertions, private metadata, recipient scoping, pruni
           /[ء-ي]/.test(m.notification.title) &&
           /[ء-ي]/.test(m.notification.body),
       );
+      if (type === "storage_quota_warning") {
+        assert(
+          m.notification.title === "تنبيه سعة التخزين السحابي (75%+)" &&
+            m.notification.body === "افتح التطبيق لعرض التفاصيل",
+        );
+      } else {
+        assert(
+          m.notification.title.includes("عمر خالد") &&
+            m.notification.body.includes("صفحة 50") &&
+            !m.notification.body.includes("example.invalid"),
+        );
+      }
       titles.add(m.notification.title);
       eventsSeen.add(m.data.type);
     }
@@ -241,5 +257,5 @@ Deno.test("verified RS256 assertions, private metadata, recipient scoping, pruni
       );
     }
   }
-  assert(eventsSeen.size === 12 && titles.size === 12);
+  assert(eventsSeen.size === 13 && titles.size === 13);
 });
