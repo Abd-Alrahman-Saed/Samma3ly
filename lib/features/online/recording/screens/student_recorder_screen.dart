@@ -16,6 +16,7 @@ import '../../../../domain/entities/online/quran_portion.dart';
 import '../../../../domain/entities/online/recitation_draft.dart';
 import '../../../../domain/repositories/online/audio_player_gateway.dart';
 import '../../../../domain/repositories/online/audio_recorder_gateway.dart';
+import '../../../../domain/services/online/quran_portion_resolver.dart';
 import '../../../../online_providers.dart';
 import '../../assignments/screens/student_assignments_screen.dart';
 import '../../portion_picker/quran_portion_picker.dart';
@@ -35,10 +36,10 @@ class _StudentRecorderScreenState extends ConsumerState<StudentRecorderScreen>
     with WidgetsBindingObserver {
   static const _privacyPrefKey = 'samma3ly_recording_privacy_accepted_v1';
   static const _uuid = Uuid();
+  static const _resolver = QuranPortionResolver();
 
   final _notesCtrl = TextEditingController();
   bool _privacyAccepted = false;
-  bool _editingPortion = false;
   QuranPortion? _portion;
   RecorderState _recorderState = RecorderState.idle;
   Duration _elapsed = Duration.zero;
@@ -55,7 +56,14 @@ class _StudentRecorderScreenState extends ConsumerState<StudentRecorderScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     final initialDraft = widget.args?.draft;
-    _portion = initialDraft?.portion ?? widget.args?.portion;
+    _portion = initialDraft?.portion ??
+        widget.args?.portion ??
+        _resolver.resolveSurahAyah(
+          recitationType: RecitationType.newMemorization,
+          surahId: 1,
+          fromAyah: 1,
+          toAyah: 7,
+        );
     if (initialDraft != null) {
       _currentDraftId = initialDraft.clientSubmissionId;
       _notesCtrl.text = initialDraft.studentNotes ?? '';
@@ -282,6 +290,71 @@ class _StudentRecorderScreenState extends ConsumerState<StudentRecorderScreen>
     return '$mins:$secs';
   }
 
+  Future<void> _openPortionSheet() async {
+    QuranPortion? pending = _portion;
+    final picked = await showModalBottomSheet<QuranPortion>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.cardBg,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) => Padding(
+          padding: EdgeInsets.fromLTRB(
+            20,
+            16,
+            20,
+            MediaQuery.of(ctx).viewInsets.bottom + 24,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: AppColors.dividerLight,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                const Text(
+                  'تحديد مقطع التسميع',
+                  style: TextStyle(
+                    fontFamily: 'Cairo',
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                QuranPortionPicker(
+                  initialPortion: pending,
+                  onChanged: (p) => setSheetState(() => pending = p),
+                ),
+                const SizedBox(height: 16),
+                ElevatedButton.icon(
+                  onPressed:
+                      pending == null ? null : () => Navigator.pop(ctx, pending),
+                  icon: const Icon(Icons.check_rounded, size: 18),
+                  label: const Text('اعتماد المقطع'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    if (picked != null && mounted) {
+      setState(() => _portion = picked);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -333,47 +406,11 @@ class _StudentRecorderScreenState extends ConsumerState<StudentRecorderScreen>
                 portion: widget.args!.portion!,
                 canEdit: false,
               )
-            else if (_portion != null && !_editingPortion)
+            else if (_portion != null)
               _PortionSummaryCard(
                 portion: _portion!,
                 canEdit: true,
-                onEdit: () => setState(() => _editingPortion = true),
-              )
-            else
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.cardBorder),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    QuranPortionPicker(
-                      initialPortion: _portion,
-                      onChanged: (p) => setState(() => _portion = p),
-                    ),
-                    if (_portion != null) ...[
-                      const SizedBox(height: 10),
-                      Align(
-                        alignment: AlignmentDirectional.centerEnd,
-                        child: TextButton.icon(
-                          onPressed: () =>
-                              setState(() => _editingPortion = false),
-                          icon: const Icon(Icons.check_rounded, size: 17),
-                          label: const Text(
-                            'اعتماد المقطع',
-                            style: TextStyle(
-                              fontFamily: 'Cairo',
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
+                onEdit: _openPortionSheet,
               ),
             const SizedBox(height: 16),
             if (_durationWarning)
@@ -479,35 +516,45 @@ class _StudentRecorderScreenState extends ConsumerState<StudentRecorderScreen>
                         const SizedBox(height: 24),
                         if (_recorderState == RecorderState.idle) ...[
                           // Tactile circular emerald mic button with ripple rings
-                          GestureDetector(
-                            onTap: _privacyAccepted ? _startRecording : null,
-                            child: Opacity(
-                              opacity: _privacyAccepted ? 1.0 : 0.45,
-                              child: Container(
-                                width: 96,
-                                height: 96,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: AppColors.primarySoft,
-                                  border: Border.all(
-                                    color: AppColors.primary
-                                        .withValues(alpha: 0.18),
-                                    width: 6,
-                                  ),
-                                ),
-                                alignment: Alignment.center,
-                                child: Container(
-                                  width: 72,
-                                  height: 72,
-                                  decoration: const BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: AppColors.primary,
-                                  ),
-                                  alignment: Alignment.center,
-                                  child: const Icon(
-                                    Icons.mic_rounded,
-                                    size: 32,
-                                    color: AppColors.onPrimary,
+                          Semantics(
+                            button: true,
+                            enabled: _privacyAccepted,
+                            label: 'بدء التسجيل',
+                            child: Material(
+                              color: Colors.transparent,
+                              shape: const CircleBorder(),
+                              child: InkWell(
+                                customBorder: const CircleBorder(),
+                                onTap: _privacyAccepted ? _startRecording : null,
+                                child: Opacity(
+                                  opacity: _privacyAccepted ? 1.0 : 0.45,
+                                  child: Container(
+                                    width: 96,
+                                    height: 96,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: AppColors.primarySoft,
+                                      border: Border.all(
+                                        color: AppColors.primary
+                                            .withValues(alpha: 0.18),
+                                        width: 6,
+                                      ),
+                                    ),
+                                    alignment: Alignment.center,
+                                    child: Container(
+                                      width: 72,
+                                      height: 72,
+                                      decoration: const BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color: AppColors.primary,
+                                      ),
+                                      alignment: Alignment.center,
+                                      child: const Icon(
+                                        Icons.mic_rounded,
+                                        size: 32,
+                                        color: AppColors.onPrimary,
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
@@ -528,43 +575,55 @@ class _StudentRecorderScreenState extends ConsumerState<StudentRecorderScreen>
                           ),
                         ] else ...[
                           // Active recording circular pause/resume trigger
-                          GestureDetector(
-                            onTap: () {
-                              final gw =
-                                  ref.read(audioRecorderGatewayProvider);
-                              if (_recorderState == RecorderState.recording) {
-                                gw.pause();
-                              } else {
-                                gw.resume();
-                              }
-                            },
-                            child: Container(
-                              width: 96,
-                              height: 96,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: AppColors.primarySoft,
-                                border: Border.all(
-                                  color: AppColors.primary
-                                      .withValues(alpha: 0.25),
-                                  width: 6,
-                                ),
-                              ),
-                              alignment: Alignment.center,
-                              child: Container(
-                                width: 72,
-                                height: 72,
-                                decoration: const BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: AppColors.primary,
-                                ),
-                                alignment: Alignment.center,
-                                child: Icon(
-                                  _recorderState == RecorderState.recording
-                                      ? Icons.pause_rounded
-                                      : Icons.play_arrow_rounded,
-                                  size: 34,
-                                  color: AppColors.onPrimary,
+                          Semantics(
+                            button: true,
+                            label: _recorderState == RecorderState.recording
+                                ? 'إيقاف مؤقت'
+                                : 'استئناف التسجيل',
+                            child: Material(
+                              color: Colors.transparent,
+                              shape: const CircleBorder(),
+                              child: InkWell(
+                                customBorder: const CircleBorder(),
+                                onTap: () {
+                                  final gw =
+                                      ref.read(audioRecorderGatewayProvider);
+                                  if (_recorderState ==
+                                      RecorderState.recording) {
+                                    gw.pause();
+                                  } else {
+                                    gw.resume();
+                                  }
+                                },
+                                child: Container(
+                                  width: 96,
+                                  height: 96,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: AppColors.primarySoft,
+                                    border: Border.all(
+                                      color: AppColors.primary
+                                          .withValues(alpha: 0.25),
+                                      width: 6,
+                                    ),
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: Container(
+                                    width: 72,
+                                    height: 72,
+                                    decoration: const BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: AppColors.primary,
+                                    ),
+                                    alignment: Alignment.center,
+                                    child: Icon(
+                                      _recorderState == RecorderState.recording
+                                          ? Icons.pause_rounded
+                                          : Icons.play_arrow_rounded,
+                                      size: 34,
+                                      color: AppColors.onPrimary,
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),

@@ -171,36 +171,48 @@ class _TeacherInboxScreenState extends ConsumerState<TeacherInboxScreen> {
                     SubmissionStatus.evaluated,
                   ])
                     Expanded(
-                      child: GestureDetector(
-                        onTap: () {
-                          if (_statusFilter == st) return;
-                          setState(() => _statusFilter = st);
-                          _loadInitial();
-                        },
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 160),
-                          padding: const EdgeInsets.symmetric(
-                            vertical: 9,
-                            horizontal: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: _statusFilter == st
-                                ? AppColors.primary
-                                : Colors.transparent,
+                      child: Semantics(
+                        button: true,
+                        selected: _statusFilter == st,
+                        label: st.arabicLabel,
+                        child: Material(
+                          color: Colors.transparent,
+                          borderRadius: BorderRadius.circular(10),
+                          child: InkWell(
                             borderRadius: BorderRadius.circular(10),
-                          ),
-                          alignment: Alignment.center,
-                          child: Text(
-                            st.arabicLabel,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontFamily: 'Cairo',
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w700,
-                              color: _statusFilter == st
-                                  ? AppColors.onPrimary
-                                  : AppColors.textSecondary,
+                            onTap: () {
+                              if (_statusFilter == st) return;
+                              setState(() => _statusFilter = st);
+                              _loadInitial();
+                            },
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 160),
+                              padding: const EdgeInsets.symmetric(
+                                vertical: 9,
+                                horizontal: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: _statusFilter == st
+                                    ? AppColors.primary
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              alignment: Alignment.center,
+                              child: ExcludeSemantics(
+                                child: Text(
+                                  st.arabicLabel,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontFamily: 'Cairo',
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: _statusFilter == st
+                                        ? AppColors.onPrimary
+                                        : AppColors.textSecondary,
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
                         ),
@@ -536,27 +548,38 @@ class _TypeFilterPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-        decoration: BoxDecoration(
-          color: selected ? AppColors.primarySoft : Colors.white,
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: Material(
+        color: selected ? AppColors.primarySoft : Colors.white,
+        borderRadius: BorderRadius.circular(999),
+        child: InkWell(
+          onTap: onTap,
           borderRadius: BorderRadius.circular(999),
-          border: Border.all(
-            color: selected
-                ? AppColors.primary.withValues(alpha: 0.35)
-                : AppColors.inputBorder,
-          ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontFamily: 'Cairo',
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
-            color: selected ? AppColors.primary : AppColors.textSecondary,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 150),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(
+                color: selected
+                    ? AppColors.primary.withValues(alpha: 0.35)
+                    : AppColors.inputBorder,
+              ),
+            ),
+            child: ExcludeSemantics(
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontFamily: 'Cairo',
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: selected ? AppColors.primary : AppColors.textSecondary,
+                ),
+              ),
+            ),
           ),
         ),
       ),

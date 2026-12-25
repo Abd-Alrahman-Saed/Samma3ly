@@ -290,22 +290,41 @@ class _StudentSubmissionsScreenState
                     ),
                   ),
                   const SizedBox(height: 10),
-                  if (_submissions.isEmpty && _cloudErrorAr == null)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 24),
-                      child: Center(
-                        child: Text('لا توجد تسميعات مرسلة بعد.'),
-                      ),
-                    ),
-                  for (final sub in _submissions.where((s) {
-                    if (_statusFilter == null) return true;
-                    if (_statusFilter == SubmissionStatus.submitted) {
-                      return s.status == SubmissionStatus.submitted ||
-                          s.status == SubmissionStatus.inReview;
-                    }
-                    return s.status == _statusFilter;
-                  }))
-                    Card(
+                  Builder(
+                    builder: (context) {
+                      final filteredSubmissions = _submissions.where((s) {
+                        if (_statusFilter == null) return true;
+                        if (_statusFilter == SubmissionStatus.submitted) {
+                          return s.status == SubmissionStatus.submitted ||
+                              s.status == SubmissionStatus.inReview;
+                        }
+                        return s.status == _statusFilter;
+                      }).toList();
+
+                      if (filteredSubmissions.isEmpty &&
+                          _cloudErrorAr == null) {
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 24),
+                          child: Center(
+                            child: Text(
+                              _submissions.isEmpty
+                                  ? 'لا توجد تسميعات مرسلة بعد.'
+                                  : 'لا توجد تسميعات في هذا القسم.',
+                              style: const TextStyle(
+                                fontFamily: 'Cairo',
+                                fontSize: 13,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                          ),
+                        );
+                      }
+
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (final sub in filteredSubmissions)
+                            Card(
                       margin: const EdgeInsets.only(bottom: 10),
                       clipBehavior: Clip.antiAlias,
                       child: InkWell(
@@ -499,6 +518,10 @@ class _StudentSubmissionsScreenState
                         ),
                       ),
                     ),
+                        ],
+                      );
+                    },
+                  ),
                   if (_hasMore) ...[
                     const SizedBox(height: 12),
                     OutlinedButton(
@@ -532,25 +555,37 @@ class _SubmissionFilterPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-        decoration: BoxDecoration(
-          color: selected ? AppColors.primary : Colors.white,
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: Material(
+        color: selected ? AppColors.primary : Colors.white,
+        borderRadius: BorderRadius.circular(999),
+        child: InkWell(
+          onTap: onTap,
           borderRadius: BorderRadius.circular(999),
-          border: Border.all(
-            color: selected ? AppColors.primary : AppColors.inputBorder,
-          ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontFamily: 'Cairo',
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
-            color: selected ? AppColors.onPrimary : AppColors.textSecondary,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 150),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(
+                color: selected ? AppColors.primary : AppColors.inputBorder,
+              ),
+            ),
+            child: ExcludeSemantics(
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontFamily: 'Cairo',
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color:
+                      selected ? AppColors.onPrimary : AppColors.textSecondary,
+                ),
+              ),
+            ),
           ),
         ),
       ),
