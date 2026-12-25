@@ -232,5 +232,16 @@ void main() {
     expect(find.text('يُعاد'), findsOneWidget);
     // Retake button appears ONLY ONCE (for repeatSub, not passedSub).
     expect(find.text('إعادة التسميع'), findsOneWidget);
+
+    // Design v2 filter pills (AC-5 + RF-4): filtering to pending shows empty filtered state.
+    await tester.tap(find.text('بانتظار التقييم'));
+    await tester.pumpAndSettle();
+    expect(find.text('لا توجد تسميعات في هذا القسم.'), findsOneWidget);
+    expect(find.text('اجتاز'), findsNothing);
+
+    await tester.tap(find.text('تم التقييم'));
+    await tester.pumpAndSettle();
+    expect(find.text('اجتاز'), findsOneWidget);
+    expect(find.text('يُعاد'), findsOneWidget);
   });
 }

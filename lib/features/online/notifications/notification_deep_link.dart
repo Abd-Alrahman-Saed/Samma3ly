@@ -24,6 +24,7 @@ abstract final class NotificationDeepLink {
         NotificationEventType.teacherEvaluationReminder,
     'teacher_pending_reminder': NotificationEventType.teacherPendingReminder,
     'teacher_achievement': NotificationEventType.teacherAchievement,
+    'app_update_available': NotificationEventType.appUpdateAvailable,
   };
 
   static NotificationEventType? parseType(String? raw) {
@@ -69,6 +70,7 @@ abstract final class NotificationDeepLink {
         '/online/teacher/inbox',
       NotificationEventType.teacherPendingReminder => '/online/teacher/inbox',
       NotificationEventType.teacherAchievement => '/online/teacher/inbox',
+      NotificationEventType.appUpdateAvailable => '/settings',
     };
   }
 

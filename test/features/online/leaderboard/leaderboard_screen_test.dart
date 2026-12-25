@@ -76,12 +76,14 @@ void main() {
       expect(find.byKey(const Key('leaderboard_podium')), findsOneWidget);
       expect(find.byKey(const Key('leaderboard_row_me')), findsOneWidget);
       expect(find.text('أنت'), findsOneWidget);
-      expect(find.text('9.5 / 10'), findsOneWidget);
-      expect(find.text('15 / 30 جزء'), findsOneWidget);
-      expect(find.text('8 تقييم'), findsOneWidget);
-      expect(find.text('4 شارة'), findsOneWidget);
-      expect(find.text('2 شارة'), findsOneWidget);
-      expect(find.text('4 يوم (أطول: 9)'), findsOneWidget);
+      // Single-line 3-stat ranking cards (Design v2, AC-7): streak, score, memorized juz.
+      expect(find.text('10 يوم'), findsOneWidget);
+      expect(find.text('4 يوم'), findsOneWidget);
+      expect(find.text('9.5/10'), findsWidgets);
+      expect(find.text('15/30 جزء'), findsOneWidget);
+      expect(find.text('10/30 جزء'), findsOneWidget);
+      expect(find.text('8 تقييم'), findsNothing);
+      expect(find.text('4 شارة'), findsNothing);
 
       await tester.scrollUntilVisible(find.text('بدون تقييم'), 200);
       expect(find.text('بدون تقييم'), findsOneWidget);

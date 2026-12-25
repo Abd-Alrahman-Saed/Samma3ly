@@ -1,28 +1,37 @@
-// القسم ح.5: بطاقات KPI في شاشة التقارير كانت بنسبة عرض/ارتفاع (1.7) أضيق
-// من نفس الودجت في الداشبورد (1.5)، تُسبّب فيض نص فعلي. هذا الاختبار يزرع
-// بيانات حقيقية (قيم غير صفرية لكل رقم) ويتحقق من عدم وجود أي استثناء —
-// كان هذا يفشل قبل تصحيح النسبة. كذلك يتحقق من قسم "تقرير طالب" الجديد:
-// اختيار طالب من القائمة يعرض إحصاءاته وجلساته.
-import 'package:drift/drift.dart' hide isNull;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
-import 'package:quran_mobile/core/enums/attendance_status.dart';
-import 'package:quran_mobile/data/local/database/app_database.dart';
-import 'package:quran_mobile/data/local/database/daos/session_dao.dart';
-import 'package:quran_mobile/data/local/database/daos/student_dao.dart';
+import 'package:quran_mobile/domain/entities/online/leaderboard_entry.dart';
+import 'package:quran_mobile/domain/entities/online/recitation_assignment.dart';
+import 'package:quran_mobile/domain/entities/online/recitation_submission.dart';
+import 'package:quran_mobile/domain/entities/online/teacher_student_link.dart';
+import 'package:quran_mobile/features/online/assignments/screens/teacher_assignments_screen.dart';
+import 'package:quran_mobile/features/online/dashboard/teacher_online_dashboard_section.dart';
+import 'package:quran_mobile/features/online/leaderboard/providers/leaderboard_provider.dart';
+import 'package:quran_mobile/features/online/relationships/providers/relationship_provider.dart';
 import 'package:quran_mobile/features/reports/screens/reports_screen.dart';
-import 'package:quran_mobile/providers.dart';
 
-import '../../helpers/test_database.dart';
-
-Widget _harness(AppDatabase db) {
+Widget _harness({
+  required TeacherLeaderboard leaderboard,
+  required TeacherRelationshipsState relationships,
+  List<RecitationSubmission> pendingInbox = const [],
+  List<RecitationAssignment> assignments = const [],
+}) {
   return ProviderScope(
-    overrides: [appDatabaseProvider.overrideWithValue(db)],
+    overrides: [
+      teacherLeaderboardProvider.overrideWith((_) async => leaderboard),
+      teacherRelationshipsProvider.overrideWith((_) async => relationships),
+      teacherDashboardPendingInboxProvider
+          .overrideWith((_) async => pendingInbox),
+      teacherAssignmentsProvider.overrideWith((_) async => assignments),
+    ],
     child: const MaterialApp(
       debugShowCheckedModeBanner: false,
-      home: Directionality(textDirection: TextDirection.rtl, child: ReportsScreen()),
+      home: Directionality(
+        textDirection: TextDirection.rtl,
+        child: ReportsScreen(),
+      ),
     ),
   );
 }
@@ -30,85 +39,122 @@ Widget _harness(AppDatabase db) {
 void main() {
   setUpAll(() => initializeDateFormatting('ar'));
 
-  late AppDatabase db;
+  final sampleLeaderboard = TeacherLeaderboard(
+    teacherId: 't-1',
+    teacherDisplayName: 'الشيخ أحمد',
+    generatedAt: DateTime(2026, 12, 25),
+    entries: const [
+      LeaderboardEntry(
+        rank: 1,
+        studentId: 's-1',
+        displayName: 'يوسف محمد',
+        streakDays: 7,
+        overallScore: 9.6,
+        totalEvaluatedCount: 8,
+        badgeCount: 3,
+      ),
+      LeaderboardEntry(
+        rank: 2,
+        studentId: 's-2',
+        displayName: 'سارة علي',
+        streakDays: 4,
+        overallScore: 8.8,
+        totalEvaluatedCount: 5,
+        badgeCount: 2,
+      ),
+    ],
+  );
 
-  setUp(() {
-    db = openTestDatabase();
-  });
+  final sampleRelationships = TeacherRelationshipsState(
+    activeLinks: [
+      TeacherStudentLink(
+        id: 'l-1',
+        teacherId: 't-1',
+        studentId: 's-1',
+        studentDisplayName: 'يوسف محمد',
+        status: LinkStatus.active,
+        createdAt: DateTime(2026, 12, 1),
+      ),
+      TeacherStudentLink(
+        id: 'l-2',
+        teacherId: 't-1',
+        studentId: 's-2',
+        studentDisplayName: 'سارة علي',
+        status: LinkStatus.active,
+        createdAt: DateTime(2026, 12, 2),
+      ),
+    ],
+  );
 
-  tearDown(() => db.close());
-
-  testWidgets('بطاقات KPI تُعرض بلا أي فيض في التخطيط (تحقّق نسبة العرض/الارتفاع)', (tester) async {
-    final studentDao = StudentDao(db);
-    final sessionDao = SessionDao(db);
-    final studentId = await studentDao.insert(
-      StudentsCompanion.insert(fullName: 'سارة', age: 11, phone: '1', address: 'a'),
+  testWidgets(
+      'شاشة التقارير تعرض بيانات الأونلاين فقط بلا جلسات أو صفحات/أجزاء محفوظة أوفلاين',
+      (tester) async {
+    await tester.pumpWidget(
+      _harness(
+        leaderboard: sampleLeaderboard,
+        relationships: sampleRelationships,
+      ),
     );
-    final sessionId = await sessionDao.insert(SessionsCompanion.insert(
-      studentId: Value(studentId),
-      date: DateTime(2026, 1, 1),
-      time: '17:00',
-    ));
-    await sessionDao.upsertAttendance(sessionId, studentId, AttendanceStatus.present.arabic);
-
-    await tester.pumpWidget(_harness(db));
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
-    expect(find.text('إجمالي الطلاب'), findsOneWidget);
-    expect(find.text('الجلسات'), findsOneWidget);
-    expect(find.text('نسبة الحضور'), findsOneWidget);
-    expect(find.text('الصفحات المحفوظة'), findsOneWidget);
-  });
+    expect(find.text('الطلاب الأونلاين'), findsOneWidget);
+    expect(find.text('التقييمات المكتملة'), findsOneWidget);
+    expect(find.text('متوسط التقييم'), findsOneWidget);
+    expect(find.text('بانتظار التقييم'), findsOneWidget);
+    expect(find.text('2'), findsOneWidget); // 2 online students
+    expect(find.text('13'), findsOneWidget); // 8 + 5 evaluations
+    expect(find.text('9.2/10'), findsOneWidget); // (9.6 + 8.8) / 2
 
-  testWidgets('قسم "تقرير طالب" يعرض دعوة الاختيار ابتداءً', (tester) async {
-    await tester.pumpWidget(_harness(db));
-    await tester.pumpAndSettle();
+    // Offline & memorized-juz metrics are intentionally absent.
+    expect(find.text('الجلسات'), findsNothing);
+    expect(find.text('الصفحات المحفوظة'), findsNothing);
+    expect(find.text('الأجزاء المحفوظة'), findsNothing);
+    expect(find.text('اتجاه الحضور الأسبوعي'), findsNothing);
 
-    await tester.dragUntilVisible(find.text('اختر طالباً لعرض تقريره'), find.byType(Scrollable).first, const Offset(0, -300));
-    expect(find.text('اختر طالباً لعرض تقريره'), findsOneWidget);
-  });
-
-  testWidgets('اختيار طالب من القائمة يعرض إحصاءاته وجلساته', (tester) async {
-    final studentDao = StudentDao(db);
-    final sessionDao = SessionDao(db);
-    final studentId = await studentDao.insert(
-      StudentsCompanion.insert(fullName: 'يوسف', age: 9, phone: '1', address: 'a'),
+    // Top online students rendered (scroll into view for 600px test viewport).
+    await tester.dragUntilVisible(
+      find.text('أفضل 5 طلاب أونلاين'),
+      find.byType(Scrollable).first,
+      const Offset(0, -250),
     );
-    final sessionId = await sessionDao.insert(SessionsCompanion.insert(
-      studentId: Value(studentId),
-      date: DateTime(2026, 1, 1),
-      time: '17:00',
-    ));
-    await sessionDao.upsertAttendance(sessionId, studentId, AttendanceStatus.present.arabic);
+    expect(find.text('أفضل 5 طلاب أونلاين'), findsOneWidget);
+    expect(find.text('يوسف محمد'), findsOneWidget);
+    expect(find.text('سارة علي'), findsOneWidget);
+  });
 
-    await tester.pumpWidget(_harness(db));
+  testWidgets('اختيار طالب أونلاين يعرض بطاقة تقريره بدون أجزاء محفوظة',
+      (tester) async {
+    await tester.pumpWidget(
+      _harness(
+        leaderboard: sampleLeaderboard,
+        relationships: sampleRelationships,
+      ),
+    );
     await tester.pumpAndSettle();
 
-    await tester.dragUntilVisible(find.text('اختر طالباً لعرض تقريره'), find.byType(Scrollable).first, const Offset(0, -300));
+    await tester.dragUntilVisible(
+      find.text('اختر طالباً لعرض تقريره'),
+      find.byType(Scrollable).first,
+      const Offset(0, -300),
+    );
     await tester.tap(find.text('اختر طالباً لعرض تقريره'));
     await tester.pumpAndSettle();
 
     expect(find.text('اختر طالباً'), findsOneWidget);
-    await tester.tap(find.text('يوسف').last);
+    await tester.tap(find.text('يوسف محمد').last);
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
-    await tester.dragUntilVisible(find.text('الحضور'), find.byType(Scrollable).first, const Offset(0, -300));
-    expect(find.text('الحضور'), findsOneWidget);
-    // "100%" ممكن تتكرّر (بطاقة نسبة الحضور الإجمالية بالأعلى بنفس القيمة
-    // مصادفةً) — findsWidgets بدل findsOneWidget يتجنّب هشاشة الاختبار.
-    expect(find.text('100%'), findsWidgets, reason: 'حضر الجلسة الوحيدة — 100% حضور');
-
-    // القسم ح.7: زر مشاركة تقرير الطالب — لا نضغطه (SharePlus يحتاج قناة
-    // منصّة غير متاحة في اختبارات الودجت)، نتحقق فقط من وجوده.
+    await tester.dragUntilVisible(
+      find.text('الشارات'),
+      find.byType(Scrollable).first,
+      const Offset(0, -250),
+    );
+    expect(find.text('الترتيب #1 في الحلقة'), findsOneWidget);
+    expect(find.text('7 يوم'), findsOneWidget);
+    expect(find.text('3 شارة'), findsOneWidget);
     expect(find.byTooltip('مشاركة تقرير الطالب'), findsOneWidget);
-
-    // طلب المستخدم: السورة الحالية والكمية المحفوظة من القرآن ضمن تقرير
-    // الطالب — يوسف بلا currentSurahId ولا تقدّم مُسجَّل بعد، فتُعرَض
-    // القيمتان الافتراضيتان ('—' و'0%').
-    expect(find.text('السورة الحالية'), findsOneWidget);
-    expect(find.text('المحفوظ من القرآن'), findsOneWidget);
-    expect(find.text('—'), findsOneWidget);
+    expect(find.text('الأجزاء المحفوظة'), findsNothing);
   });
 }

@@ -1,7 +1,7 @@
 name: quran_mobile
 description: نظام إدارة وتحفيظ القرآن الكريم - Flutter Mobile
 publish_to: 'none'
-version: 2.1.0+4
+version: 2.2.0+5
 
 environment:
   sdk: '>=3.2.0 <4.0.0'
@@ -89,9 +89,9 @@ dev_dependencies:
 flutter_launcher_icons:
   android: true
   ios: true
-  image_path: "assets/icon/icon.png"
-  adaptive_icon_background: "#1B5E4A"
-  adaptive_icon_foreground: "assets/icon/icon_foreground.png"
+  image_path: "assets/icon/face_app_icon_pack/app_icon_1024.png"
+  adaptive_icon_background: "#114C3D"
+  adaptive_icon_foreground: "assets/icon/face_app_icon_pack/app_icon_1024.png"
   remove_alpha_ios: true
 
 flutter:

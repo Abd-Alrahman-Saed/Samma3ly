@@ -1,0 +1,81 @@
+name: Broadcast App Update Push
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version tag to broadcast (e.g. v2.2.0)'
+        required: true
+        type: string
+      title_ar:
+        description: 'Optional custom Arabic notification title (max 120 chars)'
+        required: false
+        default: ''
+        type: string
+      body_ar:
+        description: 'Optional custom Arabic notification body (max 300 chars)'
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  broadcast-app-update:
+    name: Broadcast Release Notification
+    runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'release' && !github.event.release.draft && !github.event.release.prerelease)
+    steps:
+      - name: Verify required secrets are configured
+        env:
+          SUPABASE_PROJECT_URL: ${{ secrets.SUPABASE_PROJECT_URL }}
+          CRON_SHARED_SECRET: ${{ secrets.CRON_SHARED_SECRET }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_PROJECT_URL" ] || [ -z "$CRON_SHARED_SECRET" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "Required secrets SUPABASE_PROJECT_URL / CRON_SHARED_SECRET / SUPABASE_ANON_KEY are not configured."
+            exit 1
+          fi
+
+      - name: Invoke broadcast-app-update Edge Function
+        env:
+          SUPABASE_PROJECT_URL: ${{ secrets.SUPABASE_PROJECT_URL }}
+          CRON_SHARED_SECRET: ${{ secrets.CRON_SHARED_SECRET }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          RELEASE_VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.version || github.event.release.tag_name }}
+          CUSTOM_TITLE_AR: ${{ github.event_name == 'workflow_dispatch' && inputs.title_ar || '' }}
+          CUSTOM_BODY_AR: ${{ github.event_name == 'workflow_dispatch' && inputs.body_ar || '' }}
+        run: |
+          set -euo pipefail
+          if [ -z "$RELEASE_VERSION" ]; then
+            echo "Release version is empty."
+            exit 1
+          fi
+
+          PAYLOAD=$(jq -n \
+            --arg version "$RELEASE_VERSION" \
+            --arg title_ar "$CUSTOM_TITLE_AR" \
+            --arg body_ar "$CUSTOM_BODY_AR" \
+            '{version: $version}
+             + (if ($title_ar | length) > 0 then {title_ar: $title_ar} else {} end)
+             + (if ($body_ar | length) > 0 then {body_ar: $body_ar} else {} end)')
+
+          ENDPOINT="${SUPABASE_PROJECT_URL%/}/functions/v1/broadcast-app-update"
+          HTTP_CODE=$(curl -sS -o /tmp/broadcast_response.json -w "%{http_code}" \
+            -X POST "$ENDPOINT" \
+            -H "Content-Type: application/json" \
+            -H "apikey: ${SUPABASE_ANON_KEY}" \
+            -H "X-Cron-Secret: ${CRON_SHARED_SECRET}" \
+            -d "$PAYLOAD")
+
+          echo "HTTP status: ${HTTP_CODE}"
+          cat /tmp/broadcast_response.json
+          echo ""
+          if [ "$HTTP_CODE" -ne 200 ]; then
+            exit 1
+          fi

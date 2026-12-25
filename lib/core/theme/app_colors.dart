@@ -14,11 +14,17 @@ class AppColors {
 
   // ── Brand / surfaces ───────────────────────────────────
   static const primary = Color(0xFF1B5E4A);
+  static const primaryDark = Color(0xFF134436);
+  static const primarySoft = Color(0xFFE8F3EE);
   static const onPrimary = Color(0xFFFAF8F3);
   static const accent = Color(0xFFC9A227); // ذهبي — النجوم والزخرفة فقط
+  static const accentSoft = Color(0xFFFBF3DD);
+  static const accentBorder = Color(0xFFE6D096);
+  static const accentText = Color(0xFF96731A);
   static const appBackground = Color(0xFFFAF8F3);
   static const cardBg = Colors.white;
-  static const cardBorder = Color(0xFFEEE8DA);
+  static const cardBorder = Color(0xFFEAE3D5);
+  static const cardShadow = Color(0x0A1E2A24);
   static const inputBg = Color(0xFFFBFAF6); // شاشات الدخول/الإعداد/نموذج طالب
   static const inputBgOnCard = Colors.white; // داخل الشرائح السفلية
   static const inputBorder = Color(0xFFE7E1D3);

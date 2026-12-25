@@ -96,17 +96,26 @@ class _StudentNavButton extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         customBorder: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(10)),
+          borderRadius: BorderRadius.all(Radius.circular(14)),
         ),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minWidth: 56, minHeight: 44),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                ExcludeSemantics(child: AppIcon(icon, size: 21, color: color)),
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  curve: Curves.easeOut,
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: active ? StudentShell.studentBannerBg : Colors.transparent,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: ExcludeSemantics(child: AppIcon(icon, size: 20, color: color)),
+                ),
                 const SizedBox(height: 3),
                 ExcludeSemantics(
                   child: Text(
@@ -114,7 +123,7 @@ class _StudentNavButton extends StatelessWidget {
                     style: TextStyle(
                       fontFamily: 'Cairo',
                       fontSize: 10.5,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: active ? FontWeight.w800 : FontWeight.w600,
                       color: color,
                     ),
                   ),

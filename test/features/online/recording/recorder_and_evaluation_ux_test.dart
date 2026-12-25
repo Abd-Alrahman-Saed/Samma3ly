@@ -449,6 +449,44 @@ void main() {
   });
 
   testWidgets(
+      'StudentRecorderScreen renders studio canvas and opens portion picker bottom sheet on تغيير المقطع',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'samma3ly_recording_privacy_accepted_v1': true,
+    });
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          audioRecorderGatewayProvider
+              .overrideWithValue(_FakeRecorderGateway()),
+          audioPlayerGatewayProvider.overrideWithValue(_FakePlayerGateway()),
+        ],
+        child: const MaterialApp(
+          home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: StudentRecorderScreen(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('جاهز للتسجيل'), findsOneWidget);
+    expect(find.text('تغيير المقطع'), findsOneWidget);
+
+    await tester.tap(find.text('تغيير المقطع'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('تحديد مقطع التسميع'), findsOneWidget);
+    expect(find.text('اعتماد المقطع'), findsOneWidget);
+
+    await tester.tap(find.text('اعتماد المقطع'));
+    await tester.pumpAndSettle();
+    expect(find.text('تحديد مقطع التسميع'), findsNothing);
+  });
+
+  testWidgets(
       'TeacherEvaluationScreen loads audio using currentUserId fallback, shows student notes, retry on failure, and auto-growing general notes',
       (tester) async {
     final now = DateTime.now().toUtc();

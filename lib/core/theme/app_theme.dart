@@ -61,13 +61,81 @@ class AppTheme {
         elevation: 0,
         color: brightness == Brightness.light ? AppColors.cardBg : colorScheme.surfaceContainerLow,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14), // نصف قطر البطاقات في التصميم المعتمد
+          borderRadius: BorderRadius.circular(16),
           side: BorderSide(
             color: brightness == Brightness.light ? AppColors.cardBorder : colorScheme.outlineVariant,
             width: 1,
           ),
         ),
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      ),
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: colorScheme.primary,
+        foregroundColor: colorScheme.onPrimary,
+        elevation: 2,
+        highlightElevation: 4,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        extendedTextStyle: const TextStyle(
+          fontFamily: 'Cairo',
+          fontSize: 13.5,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: ButtonStyle(
+          backgroundColor: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.selected)) {
+              return colorScheme.primary;
+            }
+            return brightness == Brightness.light
+                ? AppColors.cardBg
+                : colorScheme.surfaceContainerLow;
+          }),
+          foregroundColor: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.selected)) {
+              return colorScheme.onPrimary;
+            }
+            return colorScheme.onSurfaceVariant;
+          }),
+          side: WidgetStatePropertyAll(
+            BorderSide(
+              color: brightness == Brightness.light
+                  ? AppColors.inputBorder
+                  : colorScheme.outlineVariant,
+            ),
+          ),
+          textStyle: const WidgetStatePropertyAll(
+            TextStyle(
+              fontFamily: 'Cairo',
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          shape: WidgetStatePropertyAll(
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: brightness == Brightness.light
+            ? AppColors.cardBg
+            : colorScheme.surfaceContainerLow,
+        selectedColor: brightness == Brightness.light
+            ? AppColors.primarySoft
+            : colorScheme.primaryContainer,
+        checkmarkColor: colorScheme.primary,
+        side: BorderSide(
+          color: brightness == Brightness.light
+              ? AppColors.inputBorder
+              : colorScheme.outlineVariant,
+        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+        labelStyle: TextStyle(
+          fontFamily: 'Cairo',
+          fontSize: 12.5,
+          fontWeight: FontWeight.w700,
+          color: colorScheme.onSurface,
+        ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
@@ -154,8 +222,8 @@ class AppTheme {
       headlineSmall: TextStyle(fontFamily: display, fontSize: 21, color: cs.onSurface),
       // عناوين شاشات فرعية (اسم الطالب في التفاصيل، "جدولة جلسة"…)
       titleLarge: TextStyle(fontFamily: display, fontSize: 17, color: cs.onSurface),
-      // "الإعداد الأولي"
-      titleMedium: TextStyle(fontFamily: display, fontSize: 20, color: cs.onSurface),
+      // حقول الإدخال والقوائم المنسدلة (Cairo دائماً — منع تسرّب Reem Kufi للـ Dropdown)
+      titleMedium: TextStyle(fontFamily: body, fontSize: 14.5, fontWeight: FontWeight.w600, color: cs.onSurface),
       // عناوين بطاقات (١٤/١٣.٥px، Cairo وزن 700)
       titleSmall: TextStyle(fontFamily: body, fontSize: 14, fontWeight: FontWeight.w700, color: cs.onSurface),
       // نص الأزرار الأساسية والحقول

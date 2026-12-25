@@ -140,7 +140,7 @@ StudentProfileSummary _sampleSummary() => StudentProfileSummary(
 
 void main() {
   testWidgets(
-    'StudentProfileScreen renders read-only rank, streak progress and earned/locked badges',
+    'StudentProfileScreen renders compact portfolio entry card without duplicated full portfolio dump',
     (tester) async {
       final summary = _sampleSummary();
       const activeLink = TeacherStudentLink(
@@ -168,19 +168,16 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('ترتيبك #1 من 5'), findsOneWidget);
-      expect(find.text('5 يوم'), findsOneWidget);
-      expect(find.textContaining('متبقي 2 يوم'), findsOneWidget);
-      expect(find.text('9.4/10'), findsOneWidget);
-      expect(find.text('12 / 30'), findsOneWidget);
-      expect(find.text('إتقان التجويد'), findsOneWidget);
-      expect(find.text('"أحسنت في أحكام المد"'), findsOneWidget);
-      expect(find.text('بداية موفقة'), findsOneWidget);
-      expect(find.text('أسبوع من المواظبة (7 يوم)'), findsOneWidget);
-      // Student cannot award badges, but can edit own memorized juz and open portfolio.
-      expect(find.byKey(const Key('award_badge_action_btn')), findsNothing);
-      expect(find.byKey(const Key('profile_edit_juz_tile')), findsOneWidget);
+      // Compact portfolio entry card summarizes key metrics and links to /student/portfolio.
       expect(find.byKey(const Key('profile_open_portfolio_btn')), findsOneWidget);
+      expect(find.textContaining('بورتفوليو الإنجازات والشارات'), findsOneWidget);
+      expect(find.textContaining('#1'), findsOneWidget);
+      expect(find.textContaining('5 يوم'), findsOneWidget);
+      expect(find.textContaining('2 شارة'), findsOneWidget);
+      // Duplicated full Portfolio dump is intentionally omitted from StudentProfileScreen (AC-7).
+      expect(find.text('إتقان التجويد'), findsNothing);
+      expect(find.text('أسبوع من المواظبة (7 يوم)'), findsNothing);
+      expect(find.byKey(const Key('profile_edit_juz_tile')), findsNothing);
     },
   );
 

@@ -2,7 +2,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:quran_mobile/core/services/app_update_service.dart';
 import 'package:quran_mobile/core/services/notification_service.dart';
+import 'package:quran_mobile/features/online/settings/app_update_provider.dart';
 import 'package:quran_mobile/data/remote/fcm_push_adapter.dart';
 import 'package:quran_mobile/data/remote/supabase_realtime_manager.dart';
 import 'package:quran_mobile/domain/entities/online/online_notification.dart';
@@ -238,6 +240,20 @@ void main() {
           'entity_id': 'abc-123',
         }),
         '/student/submissions/abc-123',
+      );
+      expect(
+        NotificationDeepLink.routeFor(
+          type: NotificationEventType.appUpdateAvailable,
+        ),
+        '/settings',
+      );
+      expect(
+        NotificationDeepLink.routeFromFcmData({
+          'type': 'app_update_available',
+          'entity_type': 'system',
+          'entity_id': '',
+        }),
+        '/settings',
       );
     });
 
@@ -507,6 +523,22 @@ void main() {
         isNull,
       );
 
+      final appUpdate = SupabaseRealtimeManager.parseNotificationRow({
+        'id': 'upd-1',
+        'recipient_id': 'u-1',
+        'type': 'app_update_available',
+        'title_ar': 'تحديث جديد لسمَّعلي (v2.2.0) متاح الآن!',
+        'body_ar': 'حدّث التطبيق الآن للاستفادة من أحدث المميزات والتحسينات.',
+        'entity_type': 'system',
+        'entity_id': null,
+        'read_at': null,
+        'created_at': '2026-12-25T10:00:00Z',
+      });
+      expect(appUpdate, isNotNull);
+      expect(appUpdate!.type, NotificationEventType.appUpdateAvailable);
+      expect(appUpdate.entityType, 'system');
+      expect(appUpdate.entityId, isNull);
+
       final manager = SupabaseRealtimeManager();
       await manager.syncUser('u-1');
       expect(manager.isSubscribed, isFalse);
@@ -614,5 +646,99 @@ void main() {
       expect(find.text('تقييم منشور'), findsOneWidget);
       expect(find.byIcon(Icons.verified_rounded), findsOneWidget);
     });
+
+    testWidgets('renders appUpdateAvailable card with update icon and category label', (tester) async {
+      final now = DateTime.now().toUtc();
+      final repo = _FakeNotificationRepo(
+        initial: [
+          OnlineNotification(
+            id: 'upd-card-1',
+            recipientId: 'u-1',
+            type: NotificationEventType.appUpdateAvailable,
+            titleAr: 'تحديث جديد لسمَّعلي (v2.2.0) متاح الآن!',
+            bodyAr: 'حدّث التطبيق الآن للاستفادة من أحدث المميزات والتحسينات.',
+            entityType: 'system',
+            createdAt: now.subtract(const Duration(minutes: 2)),
+          ),
+        ],
+      );
+      const profile = OnlineProfile(
+        id: 'u-1',
+        displayName: 'أحمد',
+        isTeacher: false,
+        isStudent: true,
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            onlineNotificationRepositoryProvider.overrideWithValue(repo),
+            onlineProfileProvider.overrideWith((ref) => profile),
+          ],
+          child: const MaterialApp(
+            home: Directionality(
+              textDirection: TextDirection.rtl,
+              child: NotificationsScreen(),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('تحديث جديد لسمَّعلي (v2.2.0) متاح الآن!'), findsOneWidget);
+      expect(find.text('تحديث التطبيق'), findsOneWidget);
+      expect(find.byIcon(Icons.system_update_rounded), findsOneWidget);
+    });
+
+    test('invalidateOnlineProvidersForNotification forces update check on appUpdateAvailable', () async {
+      final spy = _SpyAppUpdateService();
+      final container = ProviderContainer(
+        overrides: [
+          appUpdateServiceProvider.overrideWithValue(spy),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      // Initialize notifier (triggers initial non-forced startup check).
+      container.read(appUpdateProvider);
+      await Future<void>.delayed(Duration.zero);
+      expect(spy.forceFlags, [false]);
+
+      final triggerProvider = Provider<void Function(OnlineNotification)>((ref) {
+        return (n) => invalidateOnlineProvidersForNotification(ref, n);
+      });
+
+      final trigger = container.read(triggerProvider);
+      trigger(
+        OnlineNotification(
+          id: 'upd-rt-1',
+          recipientId: 'u-1',
+          type: NotificationEventType.appUpdateAvailable,
+          titleAr: 'تحديث جديد لسمَّعلي (v2.2.0) متاح الآن!',
+          bodyAr: 'حدّث التطبيق الآن للاستفادة من أحدث المميزات والتحسينات.',
+          entityType: 'system',
+          createdAt: DateTime.now().toUtc(),
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(spy.forceFlags, [false, true]);
+      expect(container.read(appUpdateProvider).availableUpdate?.latestVersion, '2.3.0');
+    });
   });
+}
+
+class _SpyAppUpdateService extends AppUpdateService {
+  final List<bool> forceFlags = [];
+
+  @override
+  Future<AppUpdateInfo?> checkForUpdate({bool force = false}) async {
+    forceFlags.add(force);
+    if (!force) return null;
+    return const AppUpdateInfo(
+      latestVersion: '2.3.0',
+      downloadUrl: 'https://github.com/Abd-Alrahman-Saed/Samma3ly/releases/download/v2.3.0/app-release.apk',
+      releasePageUrl: 'https://github.com/Abd-Alrahman-Saed/Samma3ly/releases/tag/v2.3.0',
+      releaseNotes: 'تحديث جديد',
+    );
+  }
 }
