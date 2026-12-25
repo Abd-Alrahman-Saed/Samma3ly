@@ -429,30 +429,26 @@ class _OnlineShortcutChip extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.count,
-    this.highlight = false,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback onTap;
   final int? count;
-  final bool highlight;
 
   @override
   Widget build(BuildContext context) {
-    final bg = highlight ? const Color(0xFFE8F3EE) : Colors.white;
-    final border = highlight ? AppColors.primary : AppColors.cardBorder;
     return Material(
-      color: bg,
-      borderRadius: BorderRadius.circular(12),
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(14),
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 11),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: border),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: AppColors.cardBorder),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,

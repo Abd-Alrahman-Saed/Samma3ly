@@ -850,7 +850,7 @@ class _StudentHeroCard extends StatelessWidget {
                       Expanded(
                         child: Text(
                           s.streakDays > 0
-                              ? 'سلسلة المواظبة: ${s.streakDays} يوم'
+                              ? 'سلسلة مواظبتك: ${s.streakDays} يوم'
                               : 'ابدأ سلسلة مواظبتك اليوم!',
                           style: const TextStyle(
                             fontFamily: 'Cairo',
