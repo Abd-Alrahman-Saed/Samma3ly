@@ -42,6 +42,8 @@ enum NotificationEventType {
   teacherPendingReminder,
   @JsonValue('teacher_achievement')
   teacherAchievement,
+  @JsonValue('app_update_available')
+  appUpdateAvailable,
 }
 
 @freezed

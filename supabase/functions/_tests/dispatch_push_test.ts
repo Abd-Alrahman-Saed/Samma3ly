@@ -68,6 +68,7 @@ const events = [
   "teacher_evaluation_reminder",
   "teacher_pending_reminder",
   "teacher_achievement",
+  "app_update_available",
 ];
 
 Deno.test("verified RS256 assertions, private metadata, recipient scoping, pruning and partial outages", async () => {
@@ -94,7 +95,8 @@ Deno.test("verified RS256 assertions, private metadata, recipient scoping, pruni
   const titles = new Set<string>();
   const oauth = "https://oauth2.googleapis.com/token";
   for (const type of events) {
-    const operator = type === "storage_quota_warning";
+    const systemEvent = type === "storage_quota_warning" ||
+      type === "app_update_available";
     const paths: string[] = [];
     const pruned: unknown[] = [];
     const db = (path: string, options?: RequestInit) => {
@@ -104,8 +106,8 @@ Deno.test("verified RS256 assertions, private metadata, recipient scoping, pruni
         return Promise.resolve(Response.json([{
           type,
           recipient_id: user,
-          entity_type: operator ? "system" : "submission",
-          entity_id: operator ? null : id,
+          entity_type: systemEvent ? "system" : "submission",
+          entity_id: systemEvent ? null : id,
           title_ar: useFallback ? "   " : `إشعار ${type}: عمر خالد`,
           body_ar: useFallback
             ? ""
@@ -196,8 +198,8 @@ Deno.test("verified RS256 assertions, private metadata, recipient scoping, pruni
       );
       assert(
         m.data.type === type &&
-          m.data.entity_type === (operator ? "system" : "submission") &&
-          m.data.entity_id === (operator ? "" : id) &&
+          m.data.entity_type === (systemEvent ? "system" : "submission") &&
+          m.data.entity_id === (systemEvent ? "" : id) &&
           Object.keys(m.data).length === 3,
       );
       assert(
@@ -263,5 +265,5 @@ Deno.test("verified RS256 assertions, private metadata, recipient scoping, pruni
       );
     }
   }
-  assert(eventsSeen.size === 19 && titles.size === 19);
+  assert(eventsSeen.size === 20 && titles.size === 20);
 });

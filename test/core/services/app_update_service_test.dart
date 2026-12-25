@@ -20,8 +20,9 @@ void main() {
   group('AppVersion & SemVer comparison', () {
     test('AppVersion.current matches pubspec.yaml version cleanly', () {
       final pubspec = File('pubspec.yaml').readAsStringSync();
-      final match = RegExp(r'^version:\s*([0-9]+\.[0-9]+\.[0-9]+)', multiLine: true)
-          .firstMatch(pubspec);
+      final match =
+          RegExp(r'^version:\s*([0-9]+\.[0-9]+\.[0-9]+)', multiLine: true)
+              .firstMatch(pubspec);
       expect(match, isNotNull);
       expect(AppVersion.current, match!.group(1));
     });
@@ -39,11 +40,12 @@ void main() {
     });
   });
 
-  group('AppUpdateService GitHub Releases parsing, caching & snooze', () {
+  group('AppUpdateService cooldown, timeout, and resilient cache retention', () {
     final sampleRelease = {
       'tag_name': 'v2.2.0',
       'name': 'سمَّعلي v2.2.0',
-      'html_url': 'https://github.com/Abd-Alrahman-Saed/Samma3ly/releases/tag/v2.2.0',
+      'html_url':
+          'https://github.com/Abd-Alrahman-Saed/Samma3ly/releases/tag/v2.2.0',
       'body': '<div dir="rtl">\n## مميزات جديدة\n- تحسينات رائعة\n</div>',
       'assets': [
         {
@@ -54,7 +56,12 @@ void main() {
       ],
     };
 
-    test('returns APK download URL and strips HTML wrapper tags', () async {
+    test('enforces 5-minute cooldown and 6-second timeout defaults', () {
+      expect(AppUpdateService.autoCheckInterval, const Duration(minutes: 5));
+      expect(AppUpdateService.httpTimeout, const Duration(seconds: 6));
+    });
+
+    test('uses 5-minute cache cooldown and re-checks after cooldown expires', () async {
       var httpCalls = 0;
       final client = MockClient((_) async {
         httpCalls++;
@@ -64,7 +71,7 @@ void main() {
           headers: {'content-type': 'application/json; charset=utf-8'},
         );
       });
-      final now = DateTime(2026, 12, 25, 12, 0);
+      var now = DateTime(2026, 12, 25, 12, 0);
       final service = AppUpdateService(
         httpClient: client,
         currentVersion: '2.1.0',
@@ -82,19 +89,74 @@ void main() {
       expect(info.releaseNotes, contains('تحسينات رائعة'));
       expect(httpCalls, 1);
 
-      // Second call within 6h uses cache (0 extra HTTP calls).
+      // Within 5-minute cooldown: uses cache (0 extra HTTP calls).
+      now = now.add(const Duration(minutes: 4, seconds: 59));
       final cached = await service.checkForUpdate();
       expect(cached?.latestVersion, '2.2.0');
       expect(httpCalls, 1);
 
-      // Snooze hides auto-check, but force=true still surfaces it.
-      await service.snoozeVersion('2.2.0');
-      expect(await service.checkForUpdate(force: false), isNull);
-      expect((await service.checkForUpdate(force: true))?.latestVersion, '2.2.0');
+      // After 5 minutes: performs a fresh HTTP check.
+      now = now.add(const Duration(seconds: 2));
+      final refreshed = await service.checkForUpdate();
+      expect(refreshed?.latestVersion, '2.2.0');
       expect(httpCalls, 2);
+
+      // Backward device clock jump does not pin the cooldown cache.
+      now = now.subtract(const Duration(minutes: 10));
+      final afterClockJump = await service.checkForUpdate();
+      expect(afterClockJump?.latestVersion, '2.2.0');
+      expect(httpCalls, 3);
     });
 
-    test('returns null when already on latest version or offline', () async {
+    test('retains cached newer update silently on offline, HTTP 403/500, and timeout failures', () async {
+      var mode = 'ok';
+      final client = MockClient((_) async {
+        if (mode == 'ok') {
+          return http.Response.bytes(
+            utf8.encode(jsonEncode(sampleRelease)),
+            200,
+            headers: {'content-type': 'application/json; charset=utf-8'},
+          );
+        }
+        if (mode == 'rate_limit') {
+          return http.Response('{"message":"API rate limit exceeded"}', 403);
+        }
+        if (mode == 'server_error') {
+          return http.Response('Internal Server Error', 500);
+        }
+        if (mode == 'timeout') {
+          await Future<void>.delayed(const Duration(milliseconds: 200));
+          return http.Response('{}', 200);
+        }
+        throw const SocketException('No Internet');
+      });
+
+      var now = DateTime(2026, 12, 25, 12, 0);
+      final service = AppUpdateService(
+        httpClient: client,
+        currentVersion: '2.1.0',
+        clock: () => now,
+        requestTimeout: const Duration(milliseconds: 50),
+      );
+
+      // Seed cache with a successful discovery.
+      final initial = await service.checkForUpdate();
+      expect(initial?.latestVersion, '2.2.0');
+
+      // Advance past cooldown and fail with 403, 500, timeout, and offline.
+      for (final failureMode in ['rate_limit', 'server_error', 'timeout', 'offline']) {
+        mode = failureMode;
+        now = now.add(const Duration(minutes: 6));
+        final retained = await service.checkForUpdate();
+        expect(
+          retained?.latestVersion,
+          '2.2.0',
+          reason: 'Cached update must be retained on $failureMode',
+        );
+      }
+    });
+
+    test('returns null silently when already on latest version or offline with no cache', () async {
       final upToDateClient = MockClient(
         (_) async => http.Response.bytes(
           utf8.encode(jsonEncode(sampleRelease)),
@@ -108,17 +170,30 @@ void main() {
       );
       expect(await upToDate.checkForUpdate(force: true), isNull);
 
+      SharedPreferences.setMockInitialValues({});
       final offlineClient = MockClient((_) async => throw Exception('offline'));
       final offline = AppUpdateService(
         httpClient: offlineClient,
         currentVersion: '2.1.0',
       );
       expect(await offline.checkForUpdate(force: true), isNull);
+
+      SharedPreferences.setMockInitialValues({});
+      final timeoutClient = MockClient((_) async {
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+        return http.Response('{}', 200);
+      });
+      final timedOut = AppUpdateService(
+        httpClient: timeoutClient,
+        currentVersion: '2.1.0',
+        requestTimeout: const Duration(milliseconds: 50),
+      );
+      expect(await timedOut.checkForUpdate(force: true), isNull);
     });
   });
 
   group('AppUpdateBanner widget', () {
-    testWidgets('shows banner when update is available and hides on snooze', (tester) async {
+    testWidgets('shows persistent banner with "حدّث الآن" and no snooze/close button', (tester) async {
       final client = MockClient((_) async {
         return http.Response.bytes(
           utf8.encode(
@@ -162,8 +237,45 @@ void main() {
 
       expect(find.byKey(const Key('app_update_banner')), findsOneWidget);
       expect(find.textContaining('v2.2.0'), findsOneWidget);
+      expect(find.text('حدّث الآن'), findsOneWidget);
+      expect(find.byKey(const Key('app_update_snooze_btn')), findsNothing);
+      expect(find.byIcon(Icons.close_rounded), findsNothing);
+    });
 
-      await tester.tap(find.byKey(const Key('app_update_snooze_btn')));
+    testWidgets('disappears once installed version is up to date', (tester) async {
+      final client = MockClient((_) async {
+        return http.Response.bytes(
+          utf8.encode(
+            jsonEncode({
+              'tag_name': 'v2.2.0',
+              'html_url':
+                  'https://github.com/Abd-Alrahman-Saed/Samma3ly/releases/tag/v2.2.0',
+              'body': 'تحسينات جديدة',
+              'assets': [],
+            }),
+          ),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      });
+      final service = AppUpdateService(
+        httpClient: client,
+        currentVersion: '2.2.0',
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            appUpdateServiceProvider.overrideWithValue(service),
+          ],
+          child: const MaterialApp(
+            home: Directionality(
+              textDirection: TextDirection.rtl,
+              child: Scaffold(body: AppUpdateBanner()),
+            ),
+          ),
+        ),
+      );
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('app_update_banner')), findsNothing);

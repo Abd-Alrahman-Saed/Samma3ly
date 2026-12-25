@@ -329,6 +329,12 @@ class _NotificationVisualStyle {
           accentColor: Color(0xFF15803D),
           categoryLabelAr: 'إنجاز المعلم',
         ),
+      NotificationEventType.appUpdateAvailable =>
+        const _NotificationVisualStyle(
+          icon: Icons.system_update_rounded,
+          accentColor: AppColors.primary,
+          categoryLabelAr: 'تحديث التطبيق',
+        ),
     };
   }
 }

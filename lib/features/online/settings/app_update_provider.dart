@@ -47,14 +47,6 @@ class AppUpdateNotifier extends StateNotifier<AppUpdateState> {
     );
     return info;
   }
-
-  Future<void> snoozeCurrent() async {
-    final current = state.availableUpdate;
-    if (current == null) return;
-    await _service.snoozeVersion(current.latestVersion);
-    if (!mounted) return;
-    state = state.copyWith(clearUpdate: true);
-  }
 }
 
 final appUpdateProvider =

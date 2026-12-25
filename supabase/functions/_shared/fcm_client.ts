@@ -23,6 +23,7 @@ const titles: Record<string, string> = {
   teacher_evaluation_reminder: "يا أستاذنا! عندك تسميعات مستنية تقييمك",
   teacher_pending_reminder: "فيه تسميعات مستنية تقييمك يا أستاذ",
   teacher_achievement: "عاش يا أستاذ! خلصت كل التقييمات",
+  app_update_available: "تحديث جديد لتطبيق سمَّعلي متاح الآن!",
 };
 
 const DEFAULT_PUSH_BODY = "افتح التطبيق لعرض التفاصيل";
