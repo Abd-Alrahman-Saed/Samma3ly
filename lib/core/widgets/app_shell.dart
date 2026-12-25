@@ -52,7 +52,7 @@ class AppShell extends StatelessWidget {
           color: AppColors.cardBg,
           border: Border(top: BorderSide(color: AppColors.cardBorder)),
         ),
-        padding: const EdgeInsets.fromLTRB(6, 8, 6, 10),
+        padding: const EdgeInsets.fromLTRB(6, 6, 6, 8),
         child: SafeArea(
           top: false,
           child: Row(
@@ -90,18 +90,32 @@ class _NavButton extends StatelessWidget {
       label: label,
       child: InkWell(
         onTap: onTap,
-        customBorder: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(10))),
+        customBorder: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(14))),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              ExcludeSemantics(child: AppIcon(icon, size: 21, color: color)),
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                curve: Curves.easeOut,
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+                decoration: BoxDecoration(
+                  color: active ? AppColors.primarySoft : Colors.transparent,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: ExcludeSemantics(child: AppIcon(icon, size: 20, color: color)),
+              ),
               const SizedBox(height: 3),
               ExcludeSemantics(
                 child: Text(
                   label,
-                  style: TextStyle(fontFamily: 'Cairo', fontSize: 10.5, fontWeight: FontWeight.w700, color: color),
+                  style: TextStyle(
+                    fontFamily: 'Cairo',
+                    fontSize: 10.5,
+                    fontWeight: active ? FontWeight.w800 : FontWeight.w600,
+                    color: color,
+                  ),
                 ),
               ),
             ],

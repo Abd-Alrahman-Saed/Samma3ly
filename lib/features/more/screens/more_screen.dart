@@ -22,19 +22,43 @@ class MoreScreen extends StatelessWidget {
     return Scaffold(
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 22, 20, 24),
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
           children: [
             Text('المزيد', style: Theme.of(context).textTheme.headlineSmall),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
             if (hasScope) const _OnlineMoreSection(),
+            const _SectionTitle('النظام'),
+            const SizedBox(height: 8),
             _MoreRow(
               icon: AppIcons.settings,
               label: 'الإعدادات',
               onTap: () => context.goNamed('settings'),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 18),
             const ContactDeveloperCard(),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.title);
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(start: 4),
+      child: Text(
+        title,
+        style: const TextStyle(
+          fontFamily: 'Cairo',
+          fontSize: 12.5,
+          fontWeight: FontWeight.w700,
+          color: AppColors.textSecondary,
         ),
       ),
     );
@@ -50,21 +74,12 @@ class _OnlineMoreSection extends ConsumerWidget {
     if (profile == null) return const SizedBox.shrink();
 
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const ModeSwitcherBar(),
-        if (profile.hasDualRole) const SizedBox(height: 12),
+        if (profile.hasDualRole) const SizedBox(height: 16),
         if (profile.isTeacher) ...[
-          _MoreRow(
-            icon: AppIcons.inbox,
-            label: 'صندوق التسميع الأونلاين',
-            onTap: () => context.push('/online/teacher/inbox'),
-          ),
-          const SizedBox(height: 8),
-          _MoreRow(
-            icon: AppIcons.people,
-            label: 'الطلاب وكود الدعوة',
-            onTap: () => context.go('/students'),
-          ),
+          const _SectionTitle('التعليم والمتابعة'),
           const SizedBox(height: 8),
           _MoreRow(
             icon: AppIcons.calendarCheck,
@@ -83,8 +98,10 @@ class _OnlineMoreSection extends ConsumerWidget {
             label: 'لوحة ترتيب الحلقة',
             onTap: () => context.push('/online/leaderboard'),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 16),
         ],
+        const _SectionTitle('التنبيهات'),
+        const SizedBox(height: 8),
         _MoreRow(
           icon: AppIcons.bell,
           label: 'الإشعارات السحابية',
@@ -100,6 +117,7 @@ class _OnlineMoreSection extends ConsumerWidget {
           ),
           const SizedBox(height: 8),
         ],
+        const SizedBox(height: 8),
       ],
     );
   }

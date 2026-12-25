@@ -26,6 +26,7 @@ class _StudentSubmissionsScreenState
 
   List<RecitationDraft> _drafts = const [];
   List<RecitationSubmission> _submissions = const [];
+  SubmissionStatus? _statusFilter;
   bool _loading = true;
   bool _loadingMore = false;
   bool _hasMore = true;
@@ -259,97 +260,268 @@ class _StudentSubmissionsScreenState
                     ),
                   ),
                   const SizedBox(height: 8),
-                  if (_submissions.isEmpty && _cloudErrorAr == null)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 24),
-                      child: Center(
-                        child: Text('لا توجد تسميعات مرسلة بعد.'),
-                      ),
+                  // Clean single-row filter pills
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        _SubmissionFilterPill(
+                          label: 'الكل (${_submissions.length})',
+                          selected: _statusFilter == null,
+                          onTap: () => setState(() => _statusFilter = null),
+                        ),
+                        const SizedBox(width: 8),
+                        _SubmissionFilterPill(
+                          label: 'بانتظار التقييم',
+                          selected: _statusFilter == SubmissionStatus.submitted,
+                          onTap: () => setState(
+                            () => _statusFilter = SubmissionStatus.submitted,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        _SubmissionFilterPill(
+                          label: 'تم التقييم',
+                          selected: _statusFilter == SubmissionStatus.evaluated,
+                          onTap: () => setState(
+                            () => _statusFilter = SubmissionStatus.evaluated,
+                          ),
+                        ),
+                      ],
                     ),
-                  for (final sub in _submissions)
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    sub.portion.portionLabelAr,
-                                    style: const TextStyle(
-                                      fontFamily: 'Cairo',
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ),
-                                if (sub.isLiveCall) ...[
-                                  const Chip(
-                                    avatar: Icon(
-                                      Icons.phone_in_talk_rounded,
-                                      size: 14,
-                                      color: AppColors.primary,
-                                    ),
-                                    label: Text('مكالمة / لايف'),
-                                    backgroundColor: Color(0xFFE8F3EE),
-                                  ),
-                                  const SizedBox(width: 6),
-                                ],
-                                Chip(label: Text(sub.status.arabicLabel)),
-                                if (sub.publishedOutcome != null) ...[
-                                  const SizedBox(width: 6),
-                                  Chip(
-                                    label: Text(sub.publishedOutcome!),
-                                    backgroundColor:
-                                        sub.publishedOutcome == 'اجتاز'
-                                            ? const Color(0xFFE8F3EE)
-                                            : const Color(0xFFFEE2E2),
-                                  ),
-                                ],
-                              ],
-                            ),
-                            Text(
-                              '${sub.portion.recitationType.arabicLabel} • المحاولة ${sub.attemptNumber}',
+                  ),
+                  const SizedBox(height: 10),
+                  Builder(
+                    builder: (context) {
+                      final filteredSubmissions = _submissions.where((s) {
+                        if (_statusFilter == null) return true;
+                        if (_statusFilter == SubmissionStatus.submitted) {
+                          return s.status == SubmissionStatus.submitted ||
+                              s.status == SubmissionStatus.inReview;
+                        }
+                        return s.status == _statusFilter;
+                      }).toList();
+
+                      if (filteredSubmissions.isEmpty &&
+                          _cloudErrorAr == null) {
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 24),
+                          child: Center(
+                            child: Text(
+                              _submissions.isEmpty
+                                  ? 'لا توجد تسميعات مرسلة بعد.'
+                                  : 'لا توجد تسميعات في هذا القسم.',
                               style: const TextStyle(
-                                fontSize: 12,
+                                fontFamily: 'Cairo',
+                                fontSize: 13,
                                 color: AppColors.textSecondary,
                               ),
                             ),
-                            const SizedBox(height: 8),
-                            Wrap(
-                              spacing: 8,
-                              children: [
-                                if (sub.canWithdraw)
-                                  OutlinedButton(
-                                    onPressed: () => _withdraw(sub),
-                                    child: const Text('سحب'),
-                                  ),
-                                if (sub.status == SubmissionStatus.evaluated)
-                                  ElevatedButton(
-                                    onPressed: () => context.push(
-                                      '/student/submissions/${sub.id}',
+                          ),
+                        );
+                      }
+
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (final sub in filteredSubmissions)
+                            Card(
+                      margin: const EdgeInsets.only(bottom: 10),
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        onTap: sub.status == SubmissionStatus.evaluated
+                            ? () =>
+                                context.push('/student/submissions/${sub.id}')
+                            : null,
+                        child: Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          sub.portion.portionLabelAr,
+                                          style: const TextStyle(
+                                            fontFamily: 'Cairo',
+                                            fontSize: 14.5,
+                                            fontWeight: FontWeight.w800,
+                                            color: AppColors.textPrimary,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 3),
+                                        Text(
+                                          sub.isLiveCall
+                                              ? '${sub.portion.recitationType.arabicLabel} • مكالمة / لايف'
+                                              : '${sub.portion.recitationType.arabicLabel} • المحاولة ${sub.attemptNumber}',
+                                          style: const TextStyle(
+                                            fontFamily: 'Cairo',
+                                            fontSize: 12,
+                                            color: AppColors.textSecondary,
+                                          ),
+                                        ),
+                                      ],
                                     ),
-                                    child: const Text('عرض التقييم'),
                                   ),
-                                if (sub.canRetake)
-                                  OutlinedButton(
-                                    onPressed: () => context.push(
-                                      '/student/record',
-                                      extra: StudentRecordArgs(
-                                        portion: sub.portion,
-                                        assignmentId: sub.assignmentId,
-                                        parentSubmissionId: sub.id,
+                                  const SizedBox(width: 10),
+                                  Column(
+                                    crossAxisAlignment: CrossAxisAlignment.end,
+                                    children: [
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                          vertical: 4,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: sub.status ==
+                                                  SubmissionStatus.evaluated
+                                              ? (sub.publishedOutcome == 'اجتاز'
+                                                  ? AppColors.primarySoft
+                                                  : const Color(0xFFFBEAE7))
+                                              : AppColors.accentSoft,
+                                          borderRadius:
+                                              BorderRadius.circular(999),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Text(
+                                              sub.publishedOutcome ??
+                                                  sub.status.arabicLabel,
+                                              style: TextStyle(
+                                                fontFamily: 'Cairo',
+                                                fontSize: 11.5,
+                                                fontWeight: FontWeight.w800,
+                                                color: sub.status ==
+                                                        SubmissionStatus
+                                                            .evaluated
+                                                    ? (sub.publishedOutcome ==
+                                                            'اجتاز'
+                                                        ? AppColors.primary
+                                                        : AppColors.error)
+                                                    : AppColors.accentText,
+                                              ),
+                                            ),
+                                            if (sub.publishedOutcome ==
+                                                'اجتاز') ...[
+                                              const SizedBox(width: 4),
+                                              const Icon(
+                                                Icons.check_rounded,
+                                                size: 13,
+                                                color: AppColors.primary,
+                                              ),
+                                            ],
+                                          ],
+                                        ),
                                       ),
-                                    ),
-                                    child: const Text('إعادة التسميع'),
+                                      if (sub.status ==
+                                          SubmissionStatus.evaluated) ...[
+                                        const SizedBox(height: 4),
+                                        const Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Text(
+                                              'عرض التقييم',
+                                              style: TextStyle(
+                                                fontFamily: 'Cairo',
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w700,
+                                                color: AppColors.primary,
+                                              ),
+                                            ),
+                                            Icon(
+                                              Icons.chevron_left_rounded,
+                                              size: 16,
+                                              color: AppColors.primary,
+                                            ),
+                                          ],
+                                        ),
+                                      ],
+                                    ],
                                   ),
+                                ],
+                              ),
+                              if (sub.canWithdraw || sub.canRetake) ...[
+                                const SizedBox(height: 10),
+                                Row(
+                                  children: [
+                                    if (sub.canWithdraw)
+                                      TextButton.icon(
+                                        onPressed: () => _withdraw(sub),
+                                        style: TextButton.styleFrom(
+                                          foregroundColor: AppColors.error,
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 10,
+                                            vertical: 4,
+                                          ),
+                                          minimumSize: Size.zero,
+                                          tapTargetSize:
+                                              MaterialTapTargetSize.shrinkWrap,
+                                        ),
+                                        icon: const Icon(
+                                          Icons.undo_rounded,
+                                          size: 15,
+                                        ),
+                                        label: const Text(
+                                          'سحب',
+                                          style: TextStyle(
+                                            fontFamily: 'Cairo',
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ),
+                                    if (sub.canRetake)
+                                      OutlinedButton.icon(
+                                        onPressed: () => context.push(
+                                          '/student/record',
+                                          extra: StudentRecordArgs(
+                                            portion: sub.portion,
+                                            assignmentId: sub.assignmentId,
+                                            parentSubmissionId: sub.id,
+                                          ),
+                                        ),
+                                        style: OutlinedButton.styleFrom(
+                                          foregroundColor: AppColors.primary,
+                                          side: const BorderSide(
+                                            color: AppColors.primary,
+                                          ),
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 12,
+                                            vertical: 6,
+                                          ),
+                                          minimumSize: Size.zero,
+                                        ),
+                                        icon: const Icon(
+                                          Icons.replay_rounded,
+                                          size: 15,
+                                        ),
+                                        label: const Text(
+                                          'إعادة التسميع',
+                                          style: TextStyle(
+                                            fontFamily: 'Cairo',
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
                               ],
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ),
+                        ],
+                      );
+                    },
+                  ),
                   if (_hasMore) ...[
                     const SizedBox(height: 12),
                     OutlinedButton(
@@ -366,6 +538,57 @@ class _StudentSubmissionsScreenState
                 ],
               ),
             ),
+    );
+  }
+}
+
+class _SubmissionFilterPill extends StatelessWidget {
+  const _SubmissionFilterPill({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: Material(
+        color: selected ? AppColors.primary : Colors.white,
+        borderRadius: BorderRadius.circular(999),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(999),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 150),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(
+                color: selected ? AppColors.primary : AppColors.inputBorder,
+              ),
+            ),
+            child: ExcludeSemantics(
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontFamily: 'Cairo',
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color:
+                      selected ? AppColors.onPrimary : AppColors.textSecondary,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

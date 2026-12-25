@@ -38,8 +38,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('صندوق التسميع الأونلاين'), findsOneWidget);
-      expect(find.text('الطلاب وكود الدعوة'), findsOneWidget);
+      // Bottom-nav duplicates intentionally omitted from MoreScreen (Design v2).
+      expect(find.text('صندوق التسميع الأونلاين'), findsNothing);
+      expect(find.text('الطلاب وكود الدعوة'), findsNothing);
       expect(find.text('مهام التسميع الأونلاين'), findsOneWidget);
       expect(find.text('تقييم مكالمة مباشرة'), findsOneWidget);
       expect(find.text('لوحة ترتيب الحلقة'), findsOneWidget);

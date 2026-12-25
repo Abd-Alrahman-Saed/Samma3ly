@@ -285,12 +285,13 @@ class _PodiumColumn extends StatelessWidget {
         const SizedBox(height: 6),
         Text(
           entry.displayName,
-          maxLines: 1,
+          maxLines: 2,
           overflow: TextOverflow.ellipsis,
           textAlign: TextAlign.center,
           style: TextStyle(
             fontFamily: 'Cairo',
-            fontSize: 12.5,
+            fontSize: 12,
+            height: 1.25,
             fontWeight: entry.isMe ? FontWeight.w800 : FontWeight.w700,
             color: entry.isMe ? AppColors.primary : AppColors.textPrimary,
           ),
@@ -363,15 +364,15 @@ class _LeaderboardRowCard extends StatelessWidget {
       key: Key(entry.isMe ? 'leaderboard_row_me' : 'leaderboard_row_${entry.rank}'),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: entry.isMe ? const Color(0xFFEAF5F0) : Colors.white,
-        borderRadius: BorderRadius.circular(14),
+        color: entry.isMe ? AppColors.primarySoft : Colors.white,
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: entry.isMe ? AppColors.primary : AppColors.cardBorder,
-          width: entry.isMe ? 1.6 : 1,
+          width: entry.isMe ? 1.5 : 1,
         ),
       ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Container(
             width: 36,
@@ -379,13 +380,13 @@ class _LeaderboardRowCard extends StatelessWidget {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: rankBg,
-              borderRadius: BorderRadius.circular(10),
+              shape: BoxShape.circle,
             ),
             child: Text(
               '#${entry.rank}',
               style: TextStyle(
                 fontFamily: 'Cairo',
-                fontSize: 13,
+                fontSize: 12.5,
                 fontWeight: FontWeight.w800,
                 color: rankColor,
               ),
@@ -406,7 +407,7 @@ class _LeaderboardRowCard extends StatelessWidget {
                         style: const TextStyle(
                           fontFamily: 'Cairo',
                           fontSize: 14,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w800,
                           color: AppColors.textPrimary,
                         ),
                       ),
@@ -430,7 +431,7 @@ class _LeaderboardRowCard extends StatelessWidget {
                           'أنت',
                           style: TextStyle(
                             fontFamily: 'Cairo',
-                            fontSize: 11,
+                            fontSize: 10.5,
                             fontWeight: FontWeight.w700,
                             color: Colors.white,
                           ),
@@ -439,39 +440,33 @@ class _LeaderboardRowCard extends StatelessWidget {
                     ],
                   ],
                 ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
+                const SizedBox(height: 6),
+                Row(
                   children: [
-                    _MetricChip(
-                      icon: Icons.local_fire_department_rounded,
-                      iconColor: const Color(0xFFEA580C),
-                      label: entry.longestStreakDays > entry.streakDays
-                          ? '${entry.streakDays} يوم (أطول: ${entry.longestStreakDays})'
-                          : '${entry.streakDays} يوم',
+                    Flexible(
+                      child: _MetricChip(
+                        icon: Icons.local_fire_department_rounded,
+                        iconColor: AppColors.accentText,
+                        label: '${entry.streakDays} يوم',
+                      ),
                     ),
-                    _MetricChip(
-                      icon: Icons.star_rounded,
-                      iconColor: const Color(0xFFD97706),
-                      label: entry.overallScore != null
-                          ? '${entry.overallScore!.toStringAsFixed(1)} / 10'
-                          : 'بدون تقييم',
+                    const SizedBox(width: 10),
+                    Flexible(
+                      child: _MetricChip(
+                        icon: Icons.star_rounded,
+                        iconColor: AppColors.accent,
+                        label: entry.overallScore != null
+                            ? '${entry.overallScore!.toStringAsFixed(1)}/10'
+                            : 'بدون تقييم',
+                      ),
                     ),
-                    _MetricChip(
-                      icon: Icons.menu_book_rounded,
-                      iconColor: AppColors.primary,
-                      label: '${entry.memorizedJuzCount} / 30 جزء',
-                    ),
-                    _MetricChip(
-                      icon: Icons.assignment_turned_in_outlined,
-                      iconColor: const Color(0xFF0F766E),
-                      label: '${entry.totalEvaluatedCount} تقييم',
-                    ),
-                    _MetricChip(
-                      icon: Icons.military_tech_rounded,
-                      iconColor: const Color(0xFF7C3AED),
-                      label: '${entry.badgeCount} شارة',
+                    const SizedBox(width: 10),
+                    Flexible(
+                      child: _MetricChip(
+                        icon: Icons.menu_book_rounded,
+                        iconColor: AppColors.primary,
+                        label: '${entry.memorizedJuzCount}/30 جزء',
+                      ),
                     ),
                   ],
                 ),
@@ -497,28 +492,25 @@ class _MetricChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: AppColors.appBackground,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 14, color: iconColor),
-          const SizedBox(width: 4),
-          Text(
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 13.5, color: iconColor),
+        const SizedBox(width: 3),
+        Flexible(
+          child: Text(
             label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               fontFamily: 'Cairo',
               fontSize: 11.5,
               fontWeight: FontWeight.w600,
-              color: AppColors.textPrimary,
+              color: AppColors.textSecondary,
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
