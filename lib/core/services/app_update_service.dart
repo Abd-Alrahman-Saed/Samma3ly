@@ -176,10 +176,11 @@ class AppUpdateService {
 
       if (!force) {
         final lastMs = prefs.getInt(_prefLastCheckMs);
-        if (lastMs != null &&
-            cachedInfo != null &&
-            (nowMs - lastMs) < autoCheckInterval.inMilliseconds) {
-          return _ifNewer(cachedInfo);
+        if (lastMs != null && cachedInfo != null) {
+          final elapsedMs = nowMs - lastMs;
+          if (elapsedMs >= 0 && elapsedMs < autoCheckInterval.inMilliseconds) {
+            return _ifNewer(cachedInfo);
+          }
         }
       }
 

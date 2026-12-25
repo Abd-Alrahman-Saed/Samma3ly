@@ -100,6 +100,12 @@ void main() {
       final refreshed = await service.checkForUpdate();
       expect(refreshed?.latestVersion, '2.2.0');
       expect(httpCalls, 2);
+
+      // Backward device clock jump does not pin the cooldown cache.
+      now = now.subtract(const Duration(minutes: 10));
+      final afterClockJump = await service.checkForUpdate();
+      expect(afterClockJump?.latestVersion, '2.2.0');
+      expect(httpCalls, 3);
     });
 
     test('retains cached newer update silently on offline, HTTP 403/500, and timeout failures', () async {

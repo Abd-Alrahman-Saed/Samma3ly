@@ -9,6 +9,7 @@ import '../../assignments/screens/teacher_assignments_screen.dart';
 import '../../badges/providers/badges_provider.dart';
 import '../../leaderboard/providers/leaderboard_provider.dart';
 import '../../relationships/providers/relationship_provider.dart';
+import '../../settings/app_update_provider.dart';
 import '../notification_deep_link.dart';
 
 /// Incremented whenever a Realtime notification signals new/updated teacher
@@ -240,8 +241,9 @@ void invalidateOnlineProvidersForNotification(
     case NotificationEventType.revisionReminder:
     case NotificationEventType.streakWarning:
     case NotificationEventType.teacherAchievement:
-    case NotificationEventType.appUpdateAvailable:
       break;
+    case NotificationEventType.appUpdateAvailable:
+      unawaited(ref.read(appUpdateProvider.notifier).checkForUpdate(force: true));
     case NotificationEventType.teacherEvaluationReminder:
     case NotificationEventType.teacherPendingReminder:
       ref.read(teacherInboxRefreshTickProvider.notifier).state++;
