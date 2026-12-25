@@ -10,6 +10,7 @@ import 'package:quran_mobile/core/widgets/error_banner.dart';
 import 'package:quran_mobile/core/widgets/app_update_banner.dart';
 import 'package:quran_mobile/core/widgets/home_quote_banner.dart';
 import 'package:quran_mobile/core/widgets/kpi_card.dart';
+import 'package:quran_mobile/core/widgets/mode_switcher_bar.dart';
 import 'package:quran_mobile/core/widgets/score_display.dart';
 import 'package:quran_mobile/core/widgets/session_card.dart';
 import 'package:quran_mobile/core/widgets/skeletons.dart';
@@ -73,19 +74,22 @@ class DashboardScreen extends ConsumerWidget {
                     child: AppUpdateBanner(),
                   ),
                   const Padding(
-                    padding: EdgeInsets.fromLTRB(20, 12, 20, 4),
+                    padding: EdgeInsets.fromLTRB(20, 10, 20, 4),
                     child: HomeQuoteBanner.teacher(),
                   ),
-                  if (isOnlineTeacher) const TeacherOnlineDashboardSection(),
-                  const SizedBox(height: 16),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    child: _LiveCallEvaluationButton(
-                      onTap: () =>
-                          context.push('/online/teacher/live-evaluation'),
+                  if (isOnlineTeacher)
+                    const TeacherOnlineDashboardSection()
+                  else ...[
+                    const SizedBox(height: 14),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: _LiveCallEvaluationButton(
+                        onTap: () =>
+                            context.push('/online/teacher/live-evaluation'),
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 18),
+                  ],
+                  const SizedBox(height: 16),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 20),
                     child: _KpiGrid(data: data),
@@ -152,38 +156,57 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 22, 20, 4),
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 4),
       child: Row(
         children: [
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('مرحباً بك', style: TextStyle(fontFamily: 'Cairo', fontSize: 12.5, color: AppColors.textSecondary)),
+                const Text('مرحباً بك', style: TextStyle(fontFamily: 'Cairo', fontSize: 12, color: AppColors.textSecondary)),
                 const SizedBox(height: 2),
-                Text(teacherName, style: const TextStyle(fontFamily: 'Reem Kufi', fontSize: 21, color: AppColors.textPrimary)),
+                Text(
+                  teacherName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontFamily: 'Reem Kufi', fontSize: 21, color: AppColors.textPrimary),
+                ),
               ],
             ),
           ),
           if (showNotifications) ...[
-            IconButton(
-              tooltip: 'الإشعارات السحابية',
-              onPressed: onOpenNotifications,
-              icon: const Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Icon(Icons.notifications_none_rounded, size: 26, color: AppColors.primary),
-                  Positioned(
-                    top: -4,
-                    left: -4,
-                    child: UnreadNotificationBadge(),
+            const ModeSwitcherBar(compact: true),
+            const SizedBox(width: 6),
+            Material(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: onOpenNotifications,
+                child: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppColors.cardBorder),
                   ),
-                ],
+                  alignment: Alignment.center,
+                  child: const Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Icon(Icons.notifications_none_rounded, size: 22, color: AppColors.primary),
+                      Positioned(
+                        top: -5,
+                        left: -5,
+                        child: UnreadNotificationBadge(),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
-            const SizedBox(width: 4),
-          ],
-          const AppLogoMark(size: 44, radius: 13, iconSize: 22, showBadge: false),
+          ] else
+            const AppLogoMark(size: 44, radius: 13, iconSize: 22, showBadge: false),
         ],
       ),
     );
@@ -422,7 +445,7 @@ class _TopStudentRow extends StatelessWidget {
                 const AppIcon(AppIcons.star, size: 14, color: AppColors.accent),
                 const SizedBox(width: 6),
               ],
-              ScoreDisplay(score: student.averageScore),
+              ScoreDisplay(score: student.averageScore, pill: true),
             ],
           ),
         ),

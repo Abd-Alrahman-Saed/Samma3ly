@@ -50,21 +50,140 @@ class TeacherOnlineDashboardSection extends ConsumerWidget {
         children: [
           if (profile.isFounder) ...[
             const FounderPrivilegeCard(),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
           ],
-          // Quick-access row for Online Teacher workflows
+          // Unified Emerald Hero Action Card (Pending Inbox + Live Call)
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topRight,
+                end: Alignment.bottomLeft,
+                colors: [AppColors.primary, AppColors.primaryDark],
+              ),
+              borderRadius: BorderRadius.circular(18),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x1F1B5E4A),
+                  blurRadius: 14,
+                  offset: Offset(0, 6),
+                ),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'تسميعات بانتظار التقييم',
+                        style: TextStyle(
+                          fontFamily: 'Cairo',
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.onPrimary,
+                        ),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: pendingList.isNotEmpty
+                            ? AppColors.accentSoft
+                            : AppColors.onPrimary.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        pendingList.isNotEmpty
+                            ? '${pendingList.length} جديدة'
+                            : 'مكتمل ✓',
+                        style: TextStyle(
+                          fontFamily: 'Cairo',
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w800,
+                          color: pendingList.isNotEmpty
+                              ? AppColors.accentText
+                              : AppColors.onPrimary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        onPressed: () async {
+                          await context.push('/online/teacher/inbox');
+                          ref.invalidate(teacherDashboardPendingInboxProvider);
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.accentSoft,
+                          foregroundColor: AppColors.primaryDark,
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(vertical: 11),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        icon: const Icon(Icons.inbox_rounded, size: 17),
+                        label: const Text(
+                          'فتح الصندوق',
+                          style: TextStyle(
+                            fontFamily: 'Cairo',
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () =>
+                            context.push('/online/teacher/live-evaluation'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppColors.onPrimary,
+                          side: BorderSide(
+                            color: AppColors.onPrimary.withValues(alpha: 0.35),
+                          ),
+                          backgroundColor:
+                              AppColors.onPrimary.withValues(alpha: 0.1),
+                          padding: const EdgeInsets.symmetric(vertical: 11),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        icon: const Icon(Icons.phone_in_talk_rounded, size: 17),
+                        label: const Text(
+                          'تقييم لايف',
+                          style: TextStyle(
+                            fontFamily: 'Cairo',
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          // Secondary compact shortcuts row (Leaderboard + Assignments)
           Row(
             children: [
               Expanded(
                 child: _OnlineShortcutChip(
-                  icon: Icons.inbox_outlined,
-                  label: 'التسميعات',
-                  count: pendingList.length,
-                  highlight: pendingList.isNotEmpty,
-                  onTap: () async {
-                    await context.push('/online/teacher/inbox');
-                    ref.invalidate(teacherDashboardPendingInboxProvider);
-                  },
+                  icon: Icons.emoji_events_outlined,
+                  label: 'لوحة الترتيب',
+                  onTap: () => context.push('/online/leaderboard'),
                 ),
               ),
               const SizedBox(width: 8),
@@ -79,62 +198,9 @@ class TeacherOnlineDashboardSection extends ConsumerWidget {
                   },
                 ),
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _OnlineShortcutChip(
-                  icon: Icons.group_outlined,
-                  label: 'الطلاب',
-                  onTap: () => context.go('/students'),
-                ),
-              ),
             ],
           ),
-          const SizedBox(height: 10),
-          Material(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            child: InkWell(
-              onTap: () => context.push('/online/leaderboard'),
-              borderRadius: BorderRadius.circular(12),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 11,
-                ),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.cardBorder),
-                ),
-                child: const Row(
-                  children: [
-                    Icon(
-                      Icons.emoji_events_outlined,
-                      color: Color(0xFFB45309),
-                      size: 20,
-                    ),
-                    SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        'لوحة الترتيب والمواظبة',
-                        style: TextStyle(
-                          fontFamily: 'Cairo',
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                    ),
-                    Icon(
-                      Icons.chevron_left,
-                      color: AppColors.textSecondary,
-                      size: 20,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
 
           // Pending Recitations (New Submissions)
           Row(

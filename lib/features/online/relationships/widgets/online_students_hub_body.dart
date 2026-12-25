@@ -326,43 +326,111 @@ class _OnlineStudentsHubBodyState extends ConsumerState<OnlineStudentsHubBody> {
                   ),
                 ),
               ],
-              // Invite Code Card
+              // Compact Invite Code Card (Share/Copy primary; Regenerate safely in overflow menu)
               Container(
                 key: const Key('teacher_invite_code_card'),
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(16),
                   border: Border.all(color: AppColors.cardBorder),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Text(
-                      'كود دعوة الطلاب للحلقة',
-                      style: TextStyle(
-                        fontFamily: 'Cairo',
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    if (data.activeInviteCode != null) ...[
-                      SelectableText(
-                        data.activeInviteCode!.code,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 3,
-                          color: AppColors.primary,
+                    Row(
+                      children: [
+                        Container(
+                          width: 4,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            color: AppColors.primary,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 10),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'كود دعوة الحلقة',
+                                style: TextStyle(
+                                  fontFamily: 'Cairo',
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                              if (data.activeInviteCode != null)
+                                SelectableText(
+                                  data.activeInviteCode!.code,
+                                  style: const TextStyle(
+                                    fontFamily: 'Cairo',
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 2.5,
+                                    color: AppColors.primary,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                        if (data.activeInviteCode != null)
+                          PopupMenuButton<String>(
+                            tooltip: 'خيارات الكود',
+                            enabled: !_busy,
+                            icon: const Icon(
+                              Icons.more_vert_rounded,
+                              color: AppColors.textSecondary,
+                            ),
+                            onSelected: (value) {
+                              if (value == 'regenerate') _generateCode();
+                            },
+                            itemBuilder: (_) => const [
+                              PopupMenuItem(
+                                value: 'regenerate',
+                                child: Row(
+                                  children: [
+                                    Icon(Icons.refresh_rounded, size: 18, color: AppColors.error),
+                                    SizedBox(width: 8),
+                                    Text(
+                                      'إلغاء وتوليد كود جديد',
+                                      style: TextStyle(
+                                        fontFamily: 'Cairo',
+                                        fontSize: 13,
+                                        color: AppColors.error,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    if (data.activeInviteCode != null)
                       Row(
                         children: [
                           Expanded(
-                            child: OutlinedButton(
+                            child: ElevatedButton.icon(
+                              onPressed: () => SharePlus.instance.share(
+                                ShareParams(
+                                  text:
+                                      'كود الانضمام لحلقة التسميع في تطبيق سمَّعلي: ${data.activeInviteCode!.code}',
+                                ),
+                              ),
+                              style: ElevatedButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(vertical: 11),
+                              ),
+                              icon: const Icon(Icons.share_rounded, size: 17),
+                              label: const Text('مشاركة الكود'),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: ElevatedButton.icon(
                               onPressed: () {
                                 Clipboard.setData(
                                   ClipboardData(
@@ -374,33 +442,24 @@ class _OnlineStudentsHubBodyState extends ConsumerState<OnlineStudentsHubBody> {
                                   'تم نسخ كود الدعوة',
                                 );
                               },
-                              child: const Text('نسخ'),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: OutlinedButton(
-                              onPressed: () => SharePlus.instance.share(
-                                ShareParams(
-                                  text:
-                                      'كود الانضمام لحلقة التسميع في تطبيق سمَّعلي: ${data.activeInviteCode!.code}',
-                                ),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppColors.primarySoft,
+                                foregroundColor: AppColors.primary,
+                                elevation: 0,
+                                padding: const EdgeInsets.symmetric(vertical: 11),
                               ),
-                              child: const Text('مشاركة'),
+                              icon: const Icon(Icons.copy_rounded, size: 17),
+                              label: const Text('نسخ'),
                             ),
                           ),
                         ],
+                      )
+                    else
+                      ElevatedButton.icon(
+                        onPressed: _busy ? null : _generateCode,
+                        icon: const Icon(Icons.add_link_rounded, size: 18),
+                        label: const Text('توليد كود دعوة'),
                       ),
-                      const SizedBox(height: 8),
-                    ],
-                    ElevatedButton(
-                      onPressed: _busy ? null : _generateCode,
-                      child: Text(
-                        data.activeInviteCode == null
-                            ? 'توليد كود دعوة'
-                            : 'إلغاء وتوليد كود جديد',
-                      ),
-                    ),
                   ],
                 ),
               ),
@@ -562,72 +621,167 @@ class _OnlineStudentsHubBodyState extends ConsumerState<OnlineStudentsHubBody> {
               else
                 for (final link in filteredActive)
                   Card(
-                    margin: const EdgeInsets.only(bottom: 8),
-                    child: ListTile(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
                       onTap: () => _openStudentProfile(link),
-                      leading: CircleAvatar(
-                        backgroundColor: AppColors.primary,
-                        child: Text(
-                          (link.studentDisplayName ?? 'ط').isNotEmpty
-                              ? (link.studentDisplayName ?? 'ط')[0]
-                              : 'ط',
-                          style: const TextStyle(
-                            fontFamily: 'Cairo',
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.onPrimary,
-                          ),
-                        ),
-                      ),
-                      title: Text(
-                        link.studentDisplayName ?? 'طالب',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontFamily: 'Cairo',
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      subtitle: Text(
-                        'ارتباط نشط • محفوظ: ${link.memorizedJuzCount} جزء',
-                        style: const TextStyle(
-                          fontFamily: 'Cairo',
-                          fontSize: 12,
-                        ),
-                      ),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconButton(
-                            key: Key('award_badge_${link.studentId}'),
-                            tooltip: 'منح شارة / جائزة',
-                            onPressed: _busy ? null : () => _awardBadge(link),
-                            icon: const Icon(
-                              Icons.card_giftcard_rounded,
-                              color: Color(0xFFD97706),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Row(
+                              children: [
+                                CircleAvatar(
+                                  radius: 21,
+                                  backgroundColor: AppColors.primary,
+                                  child: Text(
+                                    (link.studentDisplayName ?? 'ط').isNotEmpty
+                                        ? (link.studentDisplayName ?? 'ط')[0]
+                                        : 'ط',
+                                    style: const TextStyle(
+                                      fontFamily: 'Cairo',
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w800,
+                                      color: AppColors.onPrimary,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        link.studentDisplayName ?? 'طالب',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontFamily: 'Cairo',
+                                          fontSize: 14.5,
+                                          fontWeight: FontWeight.w800,
+                                          color: AppColors.textPrimary,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        'محفوظ: ${link.memorizedJuzCount} جزء من 30',
+                                        style: const TextStyle(
+                                          fontFamily: 'Cairo',
+                                          fontSize: 12,
+                                          color: AppColors.textSecondary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                PopupMenuButton<String>(
+                                  tooltip: 'خيارات الطالب',
+                                  enabled: !_busy,
+                                  icon: const Icon(
+                                    Icons.more_vert_rounded,
+                                    size: 20,
+                                    color: AppColors.textSecondary,
+                                  ),
+                                  onSelected: (value) {
+                                    if (value == 'unlink') {
+                                      _terminateLink(link);
+                                    }
+                                  },
+                                  itemBuilder: (_) => const [
+                                    PopupMenuItem(
+                                      value: 'unlink',
+                                      child: Row(
+                                        children: [
+                                          Icon(
+                                            Icons.link_off_rounded,
+                                            size: 18,
+                                            color: AppColors.error,
+                                          ),
+                                          SizedBox(width: 8),
+                                          Text(
+                                            'إنهاء الارتباط',
+                                            style: TextStyle(
+                                              fontFamily: 'Cairo',
+                                              fontSize: 13,
+                                              color: AppColors.error,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
                             ),
-                          ),
-                          IconButton(
-                            key: Key('edit_juz_${link.studentId}'),
-                            tooltip: 'تعديل الأجزاء المحفوظة',
-                            onPressed:
-                                _busy ? null : () => _editMemorizedJuz(link),
-                            icon: const Icon(
-                              Icons.menu_book_outlined,
-                              color: AppColors.primary,
+                            const SizedBox(height: 10),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(999),
+                              child: LinearProgressIndicator(
+                                value: (link.memorizedJuzCount.clamp(0, 30)) / 30,
+                                minHeight: 5,
+                                backgroundColor: AppColors.dividerLight,
+                                color: AppColors.primary,
+                              ),
                             ),
-                          ),
-                          TextButton(
-                            onPressed:
-                                _busy ? null : () => _terminateLink(link),
-                            style: TextButton.styleFrom(
-                              foregroundColor: AppColors.error,
-                              padding: const EdgeInsets.symmetric(horizontal: 6),
-                              minimumSize: Size.zero,
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            const SizedBox(height: 10),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: OutlinedButton.icon(
+                                    key: Key('award_badge_${link.studentId}'),
+                                    onPressed: _busy ? null : () => _awardBadge(link),
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: AppColors.accentText,
+                                      backgroundColor: AppColors.accentSoft,
+                                      side: const BorderSide(color: AppColors.accentBorder),
+                                      padding: const EdgeInsets.symmetric(vertical: 7),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                    ),
+                                    icon: const Icon(Icons.card_giftcard_rounded, size: 16),
+                                    label: const Text(
+                                      'منح شارة',
+                                      style: TextStyle(
+                                        fontFamily: 'Cairo',
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: OutlinedButton.icon(
+                                    key: Key('edit_juz_${link.studentId}'),
+                                    onPressed: _busy ? null : () => _editMemorizedJuz(link),
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: AppColors.primary,
+                                      backgroundColor: AppColors.primarySoft,
+                                      side: BorderSide(
+                                        color: AppColors.primary.withValues(alpha: 0.2),
+                                      ),
+                                      padding: const EdgeInsets.symmetric(vertical: 7),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                    ),
+                                    icon: const Icon(Icons.menu_book_outlined, size: 16),
+                                    label: const Text(
+                                      'تعديل الأجزاء',
+                                      style: TextStyle(
+                                        fontFamily: 'Cairo',
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
-                            child: const Text('إنهاء'),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
