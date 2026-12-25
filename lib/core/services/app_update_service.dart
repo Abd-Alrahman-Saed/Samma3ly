@@ -6,7 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Single source of truth for the running app version (verified against
 /// `pubspec.yaml` in `test/core/services/app_update_service_test.dart`).
 abstract final class AppVersion {
-  static const String current = '2.1.0';
+  static const String current = '2.2.0';
 }
 
 @immutable
