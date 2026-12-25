@@ -240,6 +240,7 @@ void invalidateOnlineProvidersForNotification(
     case NotificationEventType.revisionReminder:
     case NotificationEventType.streakWarning:
     case NotificationEventType.teacherAchievement:
+    case NotificationEventType.appUpdateAvailable:
       break;
     case NotificationEventType.teacherEvaluationReminder:
     case NotificationEventType.teacherPendingReminder:

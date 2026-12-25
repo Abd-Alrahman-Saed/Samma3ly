@@ -55,4 +55,5 @@ const _$NotificationEventTypeEnumMap = {
       'teacher_evaluation_reminder',
   NotificationEventType.teacherPendingReminder: 'teacher_pending_reminder',
   NotificationEventType.teacherAchievement: 'teacher_achievement',
+  NotificationEventType.appUpdateAvailable: 'app_update_available',
 };

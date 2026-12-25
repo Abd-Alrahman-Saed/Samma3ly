@@ -239,6 +239,20 @@ void main() {
         }),
         '/student/submissions/abc-123',
       );
+      expect(
+        NotificationDeepLink.routeFor(
+          type: NotificationEventType.appUpdateAvailable,
+        ),
+        '/settings',
+      );
+      expect(
+        NotificationDeepLink.routeFromFcmData({
+          'type': 'app_update_available',
+          'entity_type': 'system',
+          'entity_id': '',
+        }),
+        '/settings',
+      );
     });
 
     test('onlinePushNotificationId stays strictly in 900,000,000+ range', () {
@@ -507,6 +521,22 @@ void main() {
         isNull,
       );
 
+      final appUpdate = SupabaseRealtimeManager.parseNotificationRow({
+        'id': 'upd-1',
+        'recipient_id': 'u-1',
+        'type': 'app_update_available',
+        'title_ar': 'تحديث جديد لسمَّعلي (v2.2.0) متاح الآن!',
+        'body_ar': 'حدّث التطبيق الآن للاستفادة من أحدث المميزات والتحسينات.',
+        'entity_type': 'system',
+        'entity_id': null,
+        'read_at': null,
+        'created_at': '2026-12-25T10:00:00Z',
+      });
+      expect(appUpdate, isNotNull);
+      expect(appUpdate!.type, NotificationEventType.appUpdateAvailable);
+      expect(appUpdate.entityType, 'system');
+      expect(appUpdate.entityId, isNull);
+
       final manager = SupabaseRealtimeManager();
       await manager.syncUser('u-1');
       expect(manager.isSubscribed, isFalse);
@@ -613,6 +643,49 @@ void main() {
       expect(find.text('تم نشر تقييم صفحة 50'), findsOneWidget);
       expect(find.text('تقييم منشور'), findsOneWidget);
       expect(find.byIcon(Icons.verified_rounded), findsOneWidget);
+    });
+
+    testWidgets('renders appUpdateAvailable card with update icon and category label', (tester) async {
+      final now = DateTime.now().toUtc();
+      final repo = _FakeNotificationRepo(
+        initial: [
+          OnlineNotification(
+            id: 'upd-card-1',
+            recipientId: 'u-1',
+            type: NotificationEventType.appUpdateAvailable,
+            titleAr: 'تحديث جديد لسمَّعلي (v2.2.0) متاح الآن!',
+            bodyAr: 'حدّث التطبيق الآن للاستفادة من أحدث المميزات والتحسينات.',
+            entityType: 'system',
+            createdAt: now.subtract(const Duration(minutes: 2)),
+          ),
+        ],
+      );
+      const profile = OnlineProfile(
+        id: 'u-1',
+        displayName: 'أحمد',
+        isTeacher: false,
+        isStudent: true,
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            onlineNotificationRepositoryProvider.overrideWithValue(repo),
+            onlineProfileProvider.overrideWith((ref) => profile),
+          ],
+          child: const MaterialApp(
+            home: Directionality(
+              textDirection: TextDirection.rtl,
+              child: NotificationsScreen(),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('تحديث جديد لسمَّعلي (v2.2.0) متاح الآن!'), findsOneWidget);
+      expect(find.text('تحديث التطبيق'), findsOneWidget);
+      expect(find.byIcon(Icons.system_update_rounded), findsOneWidget);
     });
   });
 }
