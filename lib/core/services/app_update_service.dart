@@ -27,33 +27,35 @@ class AppUpdateInfo {
 }
 
 /// Checks GitHub Releases (`Abd-Alrahman-Saed/Samma3ly`) for newer versions
-/// with caching and 24-hour snooze support. Zero external dependencies beyond
-/// `http` and `shared_preferences`.
+/// with 5-minute cooldown, 6-second HTTP timeout, and resilient cache retention
+/// on network failures. Zero external dependencies beyond `http` and
+/// `shared_preferences`.
 class AppUpdateService {
   AppUpdateService({
     http.Client? httpClient,
     String? currentVersion,
     DateTime Function()? clock,
+    Duration? requestTimeout,
   })  : _httpClient = httpClient ?? http.Client(),
         _currentVersion = currentVersion ?? AppVersion.current,
-        _clock = clock ?? DateTime.now;
+        _clock = clock ?? DateTime.now,
+        _requestTimeout = requestTimeout ?? httpTimeout;
 
   static const String latestReleaseEndpoint =
       'https://api.github.com/repos/Abd-Alrahman-Saed/Samma3ly/releases/latest';
   static const String fallbackReleasesPage =
       'https://github.com/Abd-Alrahman-Saed/Samma3ly/releases/latest';
 
-  static const Duration autoCheckInterval = Duration(hours: 6);
-  static const Duration snoozeDuration = Duration(hours: 24);
+  static const Duration autoCheckInterval = Duration(minutes: 5);
+  static const Duration httpTimeout = Duration(seconds: 6);
 
   static const String _prefLastCheckMs = 'app_update_last_check_ms';
   static const String _prefCachedJson = 'app_update_cached_json';
-  static const String _prefSnoozedVersion = 'app_update_snoozed_version';
-  static const String _prefSnoozedUntilMs = 'app_update_snoozed_until_ms';
 
   final http.Client _httpClient;
   final String _currentVersion;
   final DateTime Function() _clock;
+  final Duration _requestTimeout;
 
   /// Parses a SemVer string like `v2.1.0`, `2.1.0+4`, or `2.1.0-beta.1`
   /// into `(major, minor, patch, isPreRelease)`. Returns `null` if invalid.
@@ -140,74 +142,76 @@ class AppUpdateService {
     );
   }
 
+  AppUpdateInfo? _readCachedUpdate(SharedPreferences prefs) {
+    final cached = prefs.getString(_prefCachedJson);
+    if (cached == null || cached.isEmpty) return null;
+    try {
+      final decoded = jsonDecode(cached);
+      if (decoded is Map<String, dynamic>) {
+        return parseGitHubReleaseJson(decoded);
+      }
+    } catch (_) {
+      // Ignore corrupt cache; next successful check will refresh it.
+    }
+    return null;
+  }
+
+  AppUpdateInfo? _ifNewer(AppUpdateInfo? info) {
+    if (info == null) return null;
+    return isNewerVersion(info.latestVersion, _currentVersion) ? info : null;
+  }
+
   /// Checks whether a newer version is available.
-  /// - When [force] is `false` (startup check), respects the 6-hour cache and
-  ///   24-hour user snooze.
-  /// - When [force] is `true` (manual "Check for updates" button), bypasses
-  ///   cache & snooze and queries GitHub directly.
+  /// - When [force] is `false` (startup check), respects the 5-minute cooldown.
+  /// - When [force] is `true` (manual "Check for updates" button), queries
+  ///   GitHub directly.
+  /// - Always retains any previously cached newer release on failure (offline,
+  ///   timeout, HTTP 403/5xx) and never surfaces errors to callers.
   Future<AppUpdateInfo?> checkForUpdate({bool force = false}) async {
+    AppUpdateInfo? cachedInfo;
     try {
       final prefs = await SharedPreferences.getInstance();
       final nowMs = _clock().millisecondsSinceEpoch;
-      AppUpdateInfo? info;
+      cachedInfo = _readCachedUpdate(prefs);
 
       if (!force) {
         final lastMs = prefs.getInt(_prefLastCheckMs);
-        final cached = prefs.getString(_prefCachedJson);
         if (lastMs != null &&
-            cached != null &&
+            cachedInfo != null &&
             (nowMs - lastMs) < autoCheckInterval.inMilliseconds) {
-          final decoded = jsonDecode(cached);
-          if (decoded is Map<String, dynamic>) {
-            info = parseGitHubReleaseJson(decoded);
-          }
+          return _ifNewer(cachedInfo);
         }
       }
 
-      if (info == null) {
-        final res = await _httpClient
-            .get(
-              Uri.parse(latestReleaseEndpoint),
-              headers: const {
-                'Accept': 'application/vnd.github+json',
-                'User-Agent': 'Samma3ly-Mobile/${AppVersion.current}',
-              },
-            )
-            .timeout(const Duration(seconds: 8));
-        if (res.statusCode != 200) return null;
-        final rawBody = utf8.decode(res.bodyBytes);
-        final decoded = jsonDecode(rawBody);
-        if (decoded is! Map<String, dynamic>) return null;
-        info = parseGitHubReleaseJson(decoded);
-        if (info == null) return null;
-        await prefs.setInt(_prefLastCheckMs, nowMs);
-        await prefs.setString(_prefCachedJson, rawBody);
+      final res = await _httpClient
+          .get(
+            Uri.parse(latestReleaseEndpoint),
+            headers: const {
+              'Accept': 'application/vnd.github+json',
+              'User-Agent': 'Samma3ly-Mobile/${AppVersion.current}',
+            },
+          )
+          .timeout(_requestTimeout);
+      if (res.statusCode != 200) {
+        return _ifNewer(cachedInfo);
       }
-
-      if (!isNewerVersion(info.latestVersion, _currentVersion)) {
-        return null;
+      final rawBody = utf8.decode(res.bodyBytes);
+      final decoded = jsonDecode(rawBody);
+      if (decoded is! Map<String, dynamic>) {
+        return _ifNewer(cachedInfo);
       }
-
-      if (!force) {
-        final snoozedVer = prefs.getString(_prefSnoozedVersion);
-        final snoozedUntil = prefs.getInt(_prefSnoozedUntilMs) ?? 0;
-        if (snoozedVer == info.latestVersion && nowMs < snoozedUntil) {
-          return null;
-        }
+      final freshInfo = parseGitHubReleaseJson(decoded);
+      if (freshInfo == null) {
+        return _ifNewer(cachedInfo);
       }
+      await prefs.setInt(_prefLastCheckMs, nowMs);
+      await prefs.setString(_prefCachedJson, rawBody);
 
-      return info;
+      return _ifNewer(freshInfo);
     } catch (_) {
-      // Silent degradation when offline or rate-limited.
-      return null;
+      // Silent degradation when offline, timed out, or rate-limited:
+      // preserve any previously cached newer update.
+      return _ifNewer(cachedInfo);
     }
-  }
-
-  Future<void> snoozeVersion(String version) async {
-    final prefs = await SharedPreferences.getInstance();
-    final untilMs =
-        _clock().add(snoozeDuration).millisecondsSinceEpoch;
-    await prefs.setString(_prefSnoozedVersion, version);
-    await prefs.setInt(_prefSnoozedUntilMs, untilMs);
   }
 }

@@ -78,10 +78,7 @@ Future<void> showAppUpdateDialog(
       ),
       actions: [
         TextButton(
-          onPressed: () {
-            Navigator.pop(ctx);
-            ref.read(appUpdateProvider.notifier).snoozeCurrent();
-          },
+          onPressed: () => Navigator.pop(ctx),
           child: const Text('لاحقاً'),
         ),
         ElevatedButton.icon(
@@ -90,7 +87,7 @@ Future<void> showAppUpdateDialog(
             launchAppUpdateDownload(context, info);
           },
           icon: const Icon(Icons.download_rounded, size: 18),
-          label: const Text('تحميل التحديث'),
+          label: const Text('حدّث الآن'),
         ),
       ],
     ),
@@ -112,8 +109,8 @@ Future<void> runManualUpdateCheck(BuildContext context, WidgetRef ref) async {
   }
 }
 
-/// Non-intrusive home banner shown on Teacher Dashboard & Student Home
-/// ONLY when a newer GitHub Release is available.
+/// Persistent home banner shown on Teacher Dashboard & Student Home
+/// whenever a newer GitHub Release is available until the user updates.
 class AppUpdateBanner extends ConsumerWidget {
   const AppUpdateBanner({super.key});
 
@@ -174,14 +171,6 @@ class AppUpdateBanner extends ConsumerWidget {
                   ],
                 ),
               ),
-              IconButton(
-                key: const Key('app_update_snooze_btn'),
-                tooltip: 'تذكيرني لاحقاً',
-                icon: const Icon(Icons.close_rounded, size: 18),
-                color: AppColors.textSecondary,
-                onPressed: () =>
-                    ref.read(appUpdateProvider.notifier).snoozeCurrent(),
-              ),
             ],
           ),
           const SizedBox(height: 10),
@@ -192,7 +181,7 @@ class AppUpdateBanner extends ConsumerWidget {
                   key: const Key('app_update_download_btn'),
                   onPressed: () => launchAppUpdateDownload(context, update),
                   icon: const Icon(Icons.download_rounded, size: 17),
-                  label: const Text('تحميل التحديث'),
+                  label: const Text('حدّث الآن'),
                   style: ElevatedButton.styleFrom(
                     minimumSize: const Size(0, 40),
                     padding: const EdgeInsets.symmetric(horizontal: 12),
