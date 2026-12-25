@@ -71,162 +71,108 @@ class StudentHomePlaceholderScreen extends ConsumerWidget {
             } catch (_) {}
           },
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
             children: [
-              const ModeSwitcherBar(),
-              if (profile?.hasDualRole == true) const SizedBox(height: 12),
+              // Clean compact header (no bulky mode banner eating top space)
               Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Expanded(
-                    child: Wrap(
-                      spacing: 8,
-                      runSpacing: 4,
-                      crossAxisAlignment: WrapCrossAlignment.center,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           'مرحباً ${profile?.displayName ?? "يا طالب القرآن"}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: Theme.of(context).textTheme.headlineSmall,
                         ),
-                        if (profile?.isFounder == true)
+                        if (profile?.isFounder == true) ...[
+                          const SizedBox(height: 4),
                           const FounderCrownPill(compact: true),
+                        ],
                       ],
                     ),
                   ),
-                  InkWell(
-                    onTap: () => context.push('/online/notifications'),
+                  const SizedBox(width: 8),
+                  const ModeSwitcherBar(compact: true),
+                  const SizedBox(width: 6),
+                  Material(
+                    color: Colors.white,
                     borderRadius: BorderRadius.circular(12),
-                    child: const Padding(
-                      padding: EdgeInsets.all(8),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.notifications_outlined,
-                            color: StudentShell.studentAccent,
-                          ),
-                          SizedBox(width: 4),
-                          UnreadNotificationBadge(),
-                        ],
+                    child: InkWell(
+                      onTap: () => context.push('/online/notifications'),
+                      borderRadius: BorderRadius.circular(12),
+                      child: Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: AppColors.cardBorder),
+                        ),
+                        alignment: Alignment.center,
+                        child: const Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            Icon(
+                              Icons.notifications_none_rounded,
+                              size: 22,
+                              color: StudentShell.studentAccent,
+                            ),
+                            Positioned(
+                              top: -5,
+                              left: -5,
+                              child: UnreadNotificationBadge(),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 12),
-              if (hasActiveTeacher && summaryAsync != null)
-                summaryAsync.when(
-                  loading: () => const SizedBox.shrink(),
-                  error: (_, __) => const SizedBox.shrink(),
-                  data: (summary) {
-                    if (summary == null) return const SizedBox.shrink();
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: _StudentHomeStreakBanner(
-                        summary: summary,
-                        onTap: () => context.push('/student/portfolio'),
-                      ),
-                    );
-                  },
-                ),
               const AppUpdateBanner(),
-              const HomeQuoteBanner.student(),
-              const SizedBox(height: 12),
-              const StudentConnectionCard(showTerminateAction: false),
+              // Unified Emerald & Gold Hero Card (Streak + Rank + Primary Record CTA)
               if (hasActiveTeacher) ...[
-                const SizedBox(height: 14),
-                ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(
-                    minimumSize: const Size(double.infinity, 54),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 14,
-                    ),
-                  ),
-                  onPressed: () async {
+                _StudentHeroCard(
+                  summary: summaryAsync?.valueOrNull,
+                  onRecord: () async {
                     await context.push('/student/record');
                     ref.invalidate(studentHomeRecentSubmissionsProvider);
                   },
-                  icon: const Icon(Icons.mic),
-                  label: const Text('تسجيل تسميع جديد'),
+                  onOpenPortfolio: () => context.push('/student/portfolio'),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 12),
+                // Compact Quick Access Row (full non-truncated Arabic labels)
                 Row(
                   children: [
                     Expanded(
                       child: Material(
                         color: Colors.white,
-                        borderRadius: BorderRadius.circular(12),
-                        child: InkWell(
-                          key: const Key('student_home_portfolio_btn'),
-                          onTap: () => context.push('/student/portfolio'),
-                          borderRadius: BorderRadius.circular(12),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 11,
-                            ),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: AppColors.cardBorder),
-                            ),
-                            child: const Row(
-                              children: [
-                                Icon(
-                                  Icons.military_tech_rounded,
-                                  color: Color(0xFF7C3AED),
-                                  size: 20,
-                                ),
-                                SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    'بورتفوليو الإنجازات',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontFamily: 'Cairo',
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppColors.textPrimary,
-                                    ),
-                                  ),
-                                ),
-                                Icon(
-                                  Icons.chevron_left,
-                                  color: AppColors.textSecondary,
-                                  size: 18,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Material(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(14),
                         child: InkWell(
                           onTap: () => context.push('/online/leaderboard'),
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(14),
                           child: Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 12,
-                              vertical: 11,
+                              vertical: 12,
                             ),
                             decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(14),
                               border: Border.all(color: AppColors.cardBorder),
                             ),
                             child: const Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Icon(
                                   Icons.emoji_events_outlined,
-                                  color: Color(0xFFB45309),
-                                  size: 20,
+                                  color: AppColors.accentText,
+                                  size: 19,
                                 ),
-                                SizedBox(width: 8),
-                                Expanded(
+                                SizedBox(width: 7),
+                                Flexible(
                                   child: Text(
                                     'ترتيب الحلقة',
                                     maxLines: 1,
@@ -239,10 +185,51 @@ class StudentHomePlaceholderScreen extends ConsumerWidget {
                                     ),
                                   ),
                                 ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Material(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(14),
+                        child: InkWell(
+                          key: const Key('student_home_portfolio_btn'),
+                          onTap: () => context.push('/student/portfolio'),
+                          borderRadius: BorderRadius.circular(14),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 12,
+                            ),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: AppColors.cardBorder),
+                            ),
+                            child: const Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
                                 Icon(
-                                  Icons.chevron_left,
-                                  color: AppColors.textSecondary,
-                                  size: 18,
+                                  Icons.military_tech_outlined,
+                                  color: AppColors.primary,
+                                  size: 19,
+                                ),
+                                SizedBox(width: 7),
+                                Flexible(
+                                  child: Text(
+                                    'إنجازاتي وشاراتي',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontFamily: 'Cairo',
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.textPrimary,
+                                    ),
+                                  ),
                                 ),
                               ],
                             ),
@@ -252,7 +239,11 @@ class StudentHomePlaceholderScreen extends ConsumerWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 12),
+                const HomeQuoteBanner.student(),
+                const SizedBox(height: 12),
+                const StudentConnectionCard(showTerminateAction: false),
+                const SizedBox(height: 16),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -273,10 +264,10 @@ class StudentHomePlaceholderScreen extends ConsumerWidget {
                 ),
                 if (activeAssignments.isEmpty)
                   Container(
-                    padding: const EdgeInsets.all(12),
+                    padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
                       color: Colors.white,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(14),
                       border: Border.all(color: AppColors.cardBorder),
                     ),
                     child: const Text(
@@ -294,10 +285,10 @@ class StudentHomePlaceholderScreen extends ConsumerWidget {
                       margin: const EdgeInsets.only(bottom: 8),
                       child: ListTile(
                         leading: const CircleAvatar(
-                          backgroundColor: Color(0xFFFBF3DD),
+                          backgroundColor: AppColors.accentSoft,
                           child: Icon(
                             Icons.assignment_turned_in_outlined,
-                            color: Color(0xFFB45309),
+                            color: AppColors.accentText,
                             size: 19,
                           ),
                         ),
@@ -305,7 +296,7 @@ class StudentHomePlaceholderScreen extends ConsumerWidget {
                           a.portion.portionLabelAr,
                           style: const TextStyle(
                             fontFamily: 'Cairo',
-                            fontSize: 13,
+                            fontSize: 13.5,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -432,6 +423,10 @@ class StudentHomePlaceholderScreen extends ConsumerWidget {
                     );
                   },
                 ),
+              ] else ...[
+                const HomeQuoteBanner.student(),
+                const SizedBox(height: 12),
+                const StudentConnectionCard(showTerminateAction: false),
               ],
             ],
           ),
@@ -797,118 +792,148 @@ class StudentProfileScreen extends ConsumerWidget {
   }
 }
 
-class _StudentHomeStreakBanner extends StatelessWidget {
-  const _StudentHomeStreakBanner({
+class _StudentHeroCard extends StatelessWidget {
+  const _StudentHeroCard({
     required this.summary,
-    required this.onTap,
+    required this.onRecord,
+    required this.onOpenPortfolio,
   });
 
-  final StudentProfileSummary summary;
-  final VoidCallback onTap;
+  final StudentProfileSummary? summary;
+  final VoidCallback onRecord;
+  final VoidCallback onOpenPortfolio;
 
   @override
   Widget build(BuildContext context) {
-    final next = summary.nextStreakMilestone;
-    final progress = (next != null && next.streakThreshold > 0)
-        ? (summary.streakDays / next.streakThreshold).clamp(0.0, 1.0)
-        : 1.0;
+    final s = summary;
+    final next = s?.nextStreakMilestone;
+    final progress = (s != null && next != null && next.streakThreshold > 0)
+        ? (s.streakDays / next.streakThreshold).clamp(0.0, 1.0)
+        : (s != null ? 1.0 : 0.0);
 
-    return Material(
-      color: const Color(0xFFFFF7ED),
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        key: const Key('student_home_streak_banner'),
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
-        child: Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0xFFFED7AA)),
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [AppColors.primary, AppColors.primaryDark],
+        ),
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x1F1B5E4A),
+            blurRadius: 14,
+            offset: Offset(0, 6),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (s != null) ...[
+            InkWell(
+              key: const Key('student_home_streak_banner'),
+              onTap: onOpenPortfolio,
+              borderRadius: BorderRadius.circular(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Container(
-                    width: 42,
-                    height: 42,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFFEDD5),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Icon(
-                      Icons.local_fire_department_rounded,
-                      color: Color(0xFFEA580C),
-                      size: 25,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          summary.streakDays > 0
-                              ? 'سلسلة مواظبتك: ${summary.streakDays} يوم'
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.local_fire_department_rounded,
+                        color: AppColors.accent,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          s.streakDays > 0
+                              ? 'سلسلة المواظبة: ${s.streakDays} يوم'
                               : 'ابدأ سلسلة مواظبتك اليوم!',
                           style: const TextStyle(
                             fontFamily: 'Cairo',
                             fontSize: 14.5,
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFF9A3412),
+                            color: AppColors.onPrimary,
                           ),
                         ),
-                        Text(
-                          summary.totalPeers > 0
-                              ? 'الترتيب #${summary.rank} • ${summary.badgeCount} شارة • اضغط لعرض البورتفوليو'
-                              : '${summary.badgeCount} شارة • اضغط لعرض البورتفوليو',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontFamily: 'Cairo',
-                            fontSize: 11.5,
-                            color: Color(0xFFC2410C),
+                      ),
+                      if (s.totalPeers > 0)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.accentSoft,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            '#${s.rank} في الحلقة',
+                            style: const TextStyle(
+                              fontFamily: 'Cairo',
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.accentText,
+                            ),
                           ),
                         ),
-                      ],
+                    ],
+                  ),
+                  if (next != null) ...[
+                    const SizedBox(height: 10),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(999),
+                      child: LinearProgressIndicator(
+                        value: progress,
+                        minHeight: 6,
+                        backgroundColor:
+                            AppColors.onPrimary.withValues(alpha: 0.18),
+                        valueColor:
+                            const AlwaysStoppedAnimation(AppColors.accent),
+                      ),
                     ),
-                  ),
-                  const Icon(
-                    Icons.chevron_left,
-                    color: Color(0xFFEA580C),
-                  ),
+                    const SizedBox(height: 5),
+                    Text(
+                      next.daysRemaining > 0
+                          ? 'متبقي ${next.daysRemaining} يوم للوصول إلى شارة "${next.titleAr}"'
+                          : 'أوشكت على فتح شارة "${next.titleAr}"!',
+                      style: TextStyle(
+                        fontFamily: 'Cairo',
+                        fontSize: 11.5,
+                        color: AppColors.onPrimary.withValues(alpha: 0.85),
+                      ),
+                    ),
+                  ],
                 ],
               ),
-              if (next != null) ...[
-                const SizedBox(height: 10),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(999),
-                  child: LinearProgressIndicator(
-                    value: progress,
-                    minHeight: 6,
-                    backgroundColor: const Color(0xFFFED7AA),
-                    valueColor: const AlwaysStoppedAnimation(Color(0xFFEA580C)),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  next.daysRemaining > 0
-                      ? 'متبقي ${next.daysRemaining} يوم للوصول إلى شارة "${next.titleAr}"'
-                      : 'أوشكت على فتح شارة "${next.titleAr}"!',
-                  style: const TextStyle(
-                    fontFamily: 'Cairo',
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF9A3412),
-                  ),
-                ),
-              ],
-            ],
+            ),
+            const SizedBox(height: 14),
+          ],
+          ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.accentSoft,
+              foregroundColor: AppColors.primaryDark,
+              elevation: 0,
+              minimumSize: const Size(double.infinity, 50),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+            onPressed: onRecord,
+            icon: const Icon(Icons.mic_rounded, size: 20),
+            label: const Text(
+              'تسجيل تسميع جديد',
+              style: TextStyle(
+                fontFamily: 'Cairo',
+                fontSize: 14.5,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
