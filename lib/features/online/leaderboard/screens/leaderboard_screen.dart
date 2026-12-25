@@ -285,12 +285,13 @@ class _PodiumColumn extends StatelessWidget {
         const SizedBox(height: 6),
         Text(
           entry.displayName,
-          maxLines: 1,
+          maxLines: 2,
           overflow: TextOverflow.ellipsis,
           textAlign: TextAlign.center,
           style: TextStyle(
             fontFamily: 'Cairo',
-            fontSize: 12.5,
+            fontSize: 12,
+            height: 1.25,
             fontWeight: entry.isMe ? FontWeight.w800 : FontWeight.w700,
             color: entry.isMe ? AppColors.primary : AppColors.textPrimary,
           ),
@@ -440,38 +441,32 @@ class _LeaderboardRowCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 6),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 4,
+                Row(
                   children: [
-                    _MetricChip(
-                      icon: Icons.local_fire_department_rounded,
-                      iconColor: AppColors.accentText,
-                      label: entry.longestStreakDays > entry.streakDays
-                          ? '${entry.streakDays} يوم (أطول: ${entry.longestStreakDays})'
-                          : '${entry.streakDays} يوم',
+                    Flexible(
+                      child: _MetricChip(
+                        icon: Icons.local_fire_department_rounded,
+                        iconColor: AppColors.accentText,
+                        label: '${entry.streakDays} يوم',
+                      ),
                     ),
-                    _MetricChip(
-                      icon: Icons.star_rounded,
-                      iconColor: AppColors.accent,
-                      label: entry.overallScore != null
-                          ? '${entry.overallScore!.toStringAsFixed(1)} / 10'
-                          : 'بدون تقييم',
+                    const SizedBox(width: 10),
+                    Flexible(
+                      child: _MetricChip(
+                        icon: Icons.star_rounded,
+                        iconColor: AppColors.accent,
+                        label: entry.overallScore != null
+                            ? '${entry.overallScore!.toStringAsFixed(1)}/10'
+                            : 'بدون تقييم',
+                      ),
                     ),
-                    _MetricChip(
-                      icon: Icons.menu_book_rounded,
-                      iconColor: AppColors.primary,
-                      label: '${entry.memorizedJuzCount} / 30 جزء',
-                    ),
-                    _MetricChip(
-                      icon: Icons.assignment_turned_in_outlined,
-                      iconColor: AppColors.textSecondary,
-                      label: '${entry.totalEvaluatedCount} تقييم',
-                    ),
-                    _MetricChip(
-                      icon: Icons.military_tech_rounded,
-                      iconColor: AppColors.accentText,
-                      label: '${entry.badgeCount} شارة',
+                    const SizedBox(width: 10),
+                    Flexible(
+                      child: _MetricChip(
+                        icon: Icons.menu_book_rounded,
+                        iconColor: AppColors.primary,
+                        label: '${entry.memorizedJuzCount}/30 جزء',
+                      ),
                     ),
                   ],
                 ),
@@ -502,13 +497,17 @@ class _MetricChip extends StatelessWidget {
       children: [
         Icon(icon, size: 13.5, color: iconColor),
         const SizedBox(width: 3),
-        Text(
-          label,
-          style: const TextStyle(
-            fontFamily: 'Cairo',
-            fontSize: 11.5,
-            fontWeight: FontWeight.w600,
-            color: AppColors.textSecondary,
+        Flexible(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontFamily: 'Cairo',
+              fontSize: 11.5,
+              fontWeight: FontWeight.w600,
+              color: AppColors.textSecondary,
+            ),
           ),
         ),
       ],

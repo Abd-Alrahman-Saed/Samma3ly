@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../../../core/errors/app_error.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/services/app_update_service.dart';
 import '../../../../core/widgets/app_snackbar.dart';
@@ -18,9 +17,6 @@ import '../../../../online_providers.dart';
 import '../../assignments/screens/student_assignments_screen.dart';
 import '../../badges/providers/badges_provider.dart';
 import '../../badges/widgets/badge_visuals.dart';
-import '../../badges/widgets/edit_memorized_juz_dialog.dart';
-import '../../badges/widgets/student_badges_section.dart';
-import '../../badges/widgets/student_profile_summary_section.dart';
 import '../../notifications/providers/notifications_provider.dart';
 import '../../notifications/screens/notifications_screen.dart';
 import '../../relationships/providers/relationship_provider.dart';
@@ -479,127 +475,12 @@ class StudentProfileScreen extends ConsumerWidget {
                 const SizedBox(height: 12),
               ],
               if (hasActiveTeacher) ...[
-                Material(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(14),
-                  child: InkWell(
-                    key: const Key('profile_open_portfolio_btn'),
-                    onTap: () => context.push('/student/portfolio'),
-                    borderRadius: BorderRadius.circular(14),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 12,
-                      ),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: AppColors.cardBorder),
-                      ),
-                      child: const Row(
-                        children: [
-                          Icon(
-                            Icons.military_tech_rounded,
-                            color: Color(0xFF7C3AED),
-                            size: 22,
-                          ),
-                          SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              'فتح بورتفوليو الإنجازات والشارات',
-                              style: TextStyle(
-                                fontFamily: 'Cairo',
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.textPrimary,
-                              ),
-                            ),
-                          ),
-                          Icon(
-                            Icons.chevron_left,
-                            color: AppColors.textSecondary,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+                _CompactPortfolioEntryCard(
+                  summary: summaryAsync?.valueOrNull,
+                  onTap: () => context.push('/student/portfolio'),
                 ),
                 const SizedBox(height: 12),
               ],
-              if (hasActiveTeacher && summaryAsync != null)
-                summaryAsync.when(
-                  loading: () => const Padding(
-                    padding: EdgeInsets.only(bottom: 12),
-                    child: LinearProgressIndicator(minHeight: 3),
-                  ),
-                  error: (e, _) => Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 10,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: AppColors.cardBorder),
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(
-                            Icons.error_outline,
-                            color: AppColors.error,
-                            size: 18,
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              e is AppError
-                                  ? e.message
-                                  : 'تعذر تحميل ملخص الإنجازات والشارات.',
-                              style: const TextStyle(
-                                fontFamily: 'Cairo',
-                                fontSize: 12,
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                          ),
-                          TextButton(
-                            onPressed: () => ref
-                                .invalidate(studentProfileSummaryProvider(null)),
-                            child: const Text('إعادة المحاولة'),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  data: (summary) {
-                    if (summary == null) return const SizedBox.shrink();
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        StudentProfileSummarySection(
-                          summary: summary,
-                          isTeacherView: false,
-                          onEditMemorizedJuz: () => showEditMemorizedJuzDialog(
-                            context,
-                            ref,
-                            studentId: summary.studentId,
-                            studentName: summary.displayName.isNotEmpty
-                                ? summary.displayName
-                                : 'طالب القرآن',
-                            initialJuzCount: summary.memorizedJuzCount,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        StudentBadgesSection(
-                          summary: summary,
-                          isTeacherView: false,
-                        ),
-                        const SizedBox(height: 12),
-                      ],
-                    );
-                  },
-                ),
               const _EditableStudentProfileCard(),
               const SizedBox(height: 12),
               Material(
@@ -1046,6 +927,95 @@ class _EditableStudentProfileCardState
                 : const Text('حفظ بيانات الملف الشخصي'),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _CompactPortfolioEntryCard extends StatelessWidget {
+  const _CompactPortfolioEntryCard({
+    required this.summary,
+    required this.onTap,
+  });
+
+  final StudentProfileSummary? summary;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = summary;
+    final subtitle = s == null
+        ? 'استعرض ترتيبك وسلسلة مواظبتك وشاراتك'
+        : [
+            if (s.totalPeers > 0) 'الترتيب #${s.rank}',
+            '${s.streakDays} يوم',
+            '${s.badgeCount} شارة',
+          ].join(' • ');
+
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        key: const Key('profile_open_portfolio_btn'),
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: AppColors.cardBorder),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: AppColors.primarySoft,
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                alignment: Alignment.center,
+                child: const Icon(
+                  Icons.military_tech_rounded,
+                  color: AppColors.primary,
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'بورتفوليو الإنجازات والشارات',
+                      style: TextStyle(
+                        fontFamily: 'Cairo',
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontFamily: 'Cairo',
+                        fontSize: 11.5,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(
+                Icons.chevron_left,
+                color: AppColors.textSecondary,
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
