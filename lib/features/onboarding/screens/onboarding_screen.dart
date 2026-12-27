@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:quran_mobile/core/theme/app_colors.dart';
+import 'package:quran_mobile/features/onboarding/data/tutorial_store.dart';
 
 class _GuideSection {
   const _GuideSection({
@@ -186,7 +187,14 @@ const List<_GuideSection> _studentGuideSections = [
 class OnboardingScreen extends StatefulWidget {
   final String nextRoute;
 
-  const OnboardingScreen({super.key, this.nextRoute = 'dashboard'});
+  /// Roles whose quick tutorial the signed-in account may replay from here.
+  final Set<TutorialRole> tutorialRoles;
+
+  const OnboardingScreen({
+    super.key,
+    this.nextRoute = 'dashboard',
+    this.tutorialRoles = const {},
+  });
 
   @override
   State<OnboardingScreen> createState() => _OnboardingScreenState();
@@ -213,6 +221,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Widget build(BuildContext context) {
     final sections =
         _isStudentTab ? _studentGuideSections : _teacherGuideSections;
+    final tutorialRole =
+        _isStudentTab ? TutorialRole.student : TutorialRole.teacher;
 
     return Scaffold(
       backgroundColor: AppColors.appBackground,
@@ -270,7 +280,21 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 separatorBuilder: (_, __) => const SizedBox(height: 12),
                 itemBuilder: (context, index) {
                   if (index == 0) {
-                    return _GuideHeroBanner(isStudent: _isStudentTab);
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _GuideHeroBanner(isStudent: _isStudentTab),
+                        if (widget.tutorialRoles.contains(tutorialRole)) ...[
+                          const SizedBox(height: 10),
+                          OutlinedButton.icon(
+                            key: const Key('guide_replay_tutorial_btn'),
+                            onPressed: () => context.push(tutorialRole.path),
+                            icon: const Icon(Icons.play_circle_outline_rounded),
+                            label: const Text('شاهد الجولة السريعة'),
+                          ),
+                        ],
+                      ],
+                    );
                   }
                   return _GuideSectionCard(
                     stepNumber: index,

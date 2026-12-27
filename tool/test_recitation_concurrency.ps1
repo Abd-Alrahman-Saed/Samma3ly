@@ -1,4 +1,4 @@
-#Requires -Version 7.0
+﻿#Requires -Version 7.0
 # Run from this checkout after the local Supabase migrations and pgTAP tests.
 # Independent psql sessions coordinate via observed PostgreSQL locks.
 $ErrorActionPreference = 'Stop'
@@ -161,7 +161,7 @@ SELECT pg_advisory_xact_lock(hashtextextended('$run',0));
 SELECT EXISTS (SELECT FROM pg_stat_activity a JOIN pg_locks l ON l.pid = a.pid
   WHERE a.application_name = '$run-gate' AND l.locktype = 'advisory' AND l.granted);
 "@ 'exclusive start barrier'
-    $workers = foreach ($i in 1..4) {
+    $workers = foreach ($i in 1..5) {
         $clientId = [guid]::NewGuid()
         Start-RecitationSession "upload$i" @"
 BEGIN;
@@ -176,20 +176,20 @@ COMMIT;
 "@
     }
     Wait-RecitationCondition @"
-SELECT count(*) = 4 FROM pg_stat_activity w JOIN pg_stat_activity g
+SELECT count(*) = 5 FROM pg_stat_activity w JOIN pg_stat_activity g
   ON g.pid = ANY(pg_blocking_pids(w.pid))
   WHERE w.application_name LIKE '$run-upload%' AND g.application_name = '$run-gate';
-"@ 'four concurrent prepare requests at the barrier'
+"@ 'five concurrent prepare requests at the barrier'
     $null = Complete-RecitationSession $gate -Commit
     $results = foreach ($worker in $workers) { Complete-RecitationSession $worker }
     $stored = Invoke-RecitationSql @"
 SELECT count(DISTINCT client_submission_id) FROM public.upload_intents
 WHERE student_id = '$uploader' AND status = 'uploading';
 "@
-    if (@($results -eq 'false').Count -ne 3 -or @($results -eq 'QUOTA_DAILY').Count -ne 1 -or $stored -ne '3') {
-        throw "Expected three reservations and one QUOTA_DAILY. Got $results, stored $stored."
+    if (@($results -eq 'false').Count -ne 4 -or @($results -eq 'QUOTA_DAILY').Count -ne 1 -or $stored -ne '4') {
+        throw "Expected four reservations and one QUOTA_DAILY. Got $results, stored $stored."
     }
-    Write-Output 'PASS: four concurrent preparations produced three reservations and one QUOTA_DAILY.'
+    Write-Output 'PASS: five concurrent preparations produced four reservations and one QUOTA_DAILY.'
 }
 finally {
     # Closing stdin rolls back any holder left open after an assertion failed.

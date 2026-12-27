@@ -72,9 +72,9 @@ class FakeListSubmissionRepo implements SubmissionRepository {
   @override
   Future<QuotaStatus> fetchStudentQuotaStatus() async => const QuotaStatus(
         usedToday: 0,
-        maxPerDay: 3,
+        maxPerDay: 4,
         usedLast30Days: 0,
-        maxPer30Days: 25,
+        maxPer30Days: 125,
         pendingCount: 0,
         maxPending: 5,
       );
