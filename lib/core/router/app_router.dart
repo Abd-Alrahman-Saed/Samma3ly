@@ -22,7 +22,9 @@ import 'package:quran_mobile/features/online/submissions/screens/submission_summ
 import 'package:quran_mobile/features/online/teacher_inbox/screens/teacher_inbox_screen.dart';
 import 'package:quran_mobile/online_providers.dart';
 import 'package:quran_mobile/features/auth/screens/setup_screen.dart';
+import 'package:quran_mobile/features/onboarding/data/tutorial_store.dart';
 import 'package:quran_mobile/features/onboarding/screens/onboarding_screen.dart';
+import 'package:quran_mobile/features/onboarding/screens/tutorial_screen.dart';
 import 'package:quran_mobile/features/dashboard/screens/dashboard_screen.dart';
 import 'package:quran_mobile/features/students/screens/student_list_screen.dart';
 import 'package:quran_mobile/features/students/screens/student_details_screen.dart';
@@ -97,8 +99,22 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         return null;
       }
 
-      if (location == '/student' || location.startsWith('/student/')) {
+      if (location == TutorialRole.student.path) {
         return onlineProfile.isStudent ? null : '/';
+      }
+      if (location == TutorialRole.teacher.path) {
+        return onlineProfile.isTeacher ? null : '/student';
+      }
+
+      if (location == '/student' || location.startsWith('/student/')) {
+        if (!onlineProfile.isStudent) return '/';
+        // Only the home screens lead to the tutorial, so links from
+        // notifications still open their target.
+        if (location == '/student' &&
+            TutorialStore.shouldShow(TutorialRole.student, onlineProfile.id)) {
+          return TutorialRole.student.path;
+        }
+        return null;
       }
 
       if (location.startsWith('/online/teacher')) {
@@ -116,6 +132,11 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         return '/student';
       }
 
+      if (location == '/' &&
+          TutorialStore.shouldShow(TutorialRole.teacher, onlineProfile.id)) {
+        return TutorialRole.teacher.path;
+      }
+
       return null;
     },
     routes: [
@@ -127,8 +148,23 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/onboarding',
         name: 'onboarding',
-        builder: (_, state) => OnboardingScreen(nextRoute: state.uri.queryParameters['next'] ?? 'dashboard'),
+        builder: (_, state) => OnboardingScreen(
+          nextRoute: state.uri.queryParameters['next'] ?? 'dashboard',
+          tutorialRoles: {
+            if (onlineProfile?.isStudent ?? false) TutorialRole.student,
+            if (onlineProfile?.isTeacher ?? false) TutorialRole.teacher,
+          },
+        ),
       ),
+      for (final role in TutorialRole.values)
+        GoRoute(
+          path: role.path,
+          name: '${role.name}Tutorial',
+          builder: (_, __) => TutorialScreen(
+            role: role,
+            userId: onlineProfile?.id ?? '',
+          ),
+        ),
       GoRoute(
         path: '/online/onboarding',
         name: 'onlineOnboarding',

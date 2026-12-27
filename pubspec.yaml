@@ -99,6 +99,7 @@ flutter:
 
   assets:
     - assets/badges/
+    - assets/tutorial/
 
   # Sprint 1, item 1.5: this file is a variable font (its own `wght` axis
   # covers 400–700). Registering it four times under different `weight:`
