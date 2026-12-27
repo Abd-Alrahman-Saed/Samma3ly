@@ -254,9 +254,9 @@ class SupabaseSubmissionRepo implements SubmissionRepository {
 
       return QuotaStatus(
         usedToday: today,
-        maxPerDay: 3,
+        maxPerDay: 4,
         usedLast30Days: recentRows.length,
-        maxPer30Days: 25,
+        maxPer30Days: 125,
         pendingCount: pendingRows.length,
         maxPending: 5,
       );

@@ -287,7 +287,7 @@ sequenceDiagram
     App->>Local: Persist Draft + client_submission_id (UUIDv4)
     Student->>App: Confirm Submit
     App->>EF1: POST {client_submission_id, size_bytes, duration_sec, segments, assignment_id}
-    EF1->>DB: Check active link, teacher!=student, quotas (3/d,25/30d,5 pend), bucket <90%
+    EF1->>DB: Check active link, teacher!=student, quotas (4/d,125/30d,5 pend), bucket <90%
     EF1->>DB: Upsert upload_intents(status='uploading', expires=+24h)
     EF1-->>App: {upload_mode: 'direct'|'tus', object_path, signed_upload_token}
     App->>Stg: Streaming PUT (<=6MB) or TUS Resumable (>6MB) with progress/cancel

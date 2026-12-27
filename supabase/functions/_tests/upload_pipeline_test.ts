@@ -402,8 +402,8 @@ Deno.test("TS-010 local upload pipeline", async (t) => {
     );
     for (
       const [code, count, age, status] of [
-        ["QUOTA_DAILY", 3, 0, "evaluated"],
-        ["QUOTA_MONTHLY", 25, 2, "evaluated"],
+        ["QUOTA_DAILY", 4, 0, "evaluated"],
+        ["QUOTA_MONTHLY", 125, 2, "evaluated"],
         ["QUOTA_PENDING", 5, 2, "submitted"],
       ] as const
     ) {

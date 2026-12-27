@@ -326,7 +326,7 @@ SELECT is(
   'AC-3: unrelated teacher sees 0 live_call submissions via RLS'
 );
 
--- 9. AC-2 Quota isolation: >= max_submissions_per_day (3) live_call evaluations
+-- 9. AC-2 Quota isolation: >= max_submissions_per_day (4) live_call evaluations
 -- must not block Student A from preparing an audio_recording upload.
 SELECT pg_temp.login('teacher_a');
 SELECT rpc_publish_live_evaluation(
