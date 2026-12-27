@@ -80,8 +80,12 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         return prefersStudentHome ? '/student' : '/';
       }
 
-      if (location == '/online/onboarding' ||
+      // Shared screens, open to every role. A route missing here sends
+      // student-only accounts back to /student.
+      if (location == '/onboarding' ||
+          location == '/online/onboarding' ||
           location == '/online/notifications' ||
+          location == '/online/notification-settings' ||
           location == '/online/leaderboard') {
         return null;
       }
