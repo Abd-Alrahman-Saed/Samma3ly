@@ -307,6 +307,14 @@ void main() {
         'متبقي 6 ساعات لحذف الصوت',
       );
       expect(
+        AudioRetentionFormatter.formatQuotaError('QUOTA_DAILY'),
+        'وصلت للحد اليومي للتسميعات (4 تسميعات يومياً).',
+      );
+      expect(
+        AudioRetentionFormatter.formatQuotaError('QUOTA_MONTHLY'),
+        'وصلت للحد الشهري للتسميعات (125 تسميعاً خلال 30 يوماً).',
+      );
+      expect(
         AudioRetentionFormatter.formatQuotaError('STORAGE_CIRCUIT_BREAKER'),
         contains('مسودة محلية'),
       );
@@ -316,6 +324,48 @@ void main() {
         ),
         contains('90%'),
       );
+    });
+
+    test('QuotaStatus enforces 4/day and 125/30d boundaries', () {
+      const allowedFourthDaily = QuotaStatus(
+        usedToday: 3,
+        maxPerDay: 4,
+        usedLast30Days: 0,
+        maxPer30Days: 125,
+        pendingCount: 0,
+        maxPending: 5,
+      );
+      expect(allowedFourthDaily.canSubmit, isTrue);
+
+      const rejectedFifthDaily = QuotaStatus(
+        usedToday: 4,
+        maxPerDay: 4,
+        usedLast30Days: 4,
+        maxPer30Days: 125,
+        pendingCount: 0,
+        maxPending: 5,
+      );
+      expect(rejectedFifthDaily.canSubmit, isFalse);
+
+      const allowedFinalMonthly = QuotaStatus(
+        usedToday: 0,
+        maxPerDay: 4,
+        usedLast30Days: 124,
+        maxPer30Days: 125,
+        pendingCount: 0,
+        maxPending: 5,
+      );
+      expect(allowedFinalMonthly.canSubmit, isTrue);
+
+      const rejectedOverMonthly = QuotaStatus(
+        usedToday: 0,
+        maxPerDay: 4,
+        usedLast30Days: 125,
+        maxPer30Days: 125,
+        pendingCount: 0,
+        maxPending: 5,
+      );
+      expect(rejectedOverMonthly.canSubmit, isFalse);
     });
   });
 

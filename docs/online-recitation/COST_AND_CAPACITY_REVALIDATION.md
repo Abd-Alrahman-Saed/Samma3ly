@@ -86,7 +86,7 @@ Assumptions: 12 recordings/student/month, 4-minute average duration, `48 kbps` t
 ### 6.1 Cost Release Blockers (Must Pass Before Production Launch)
 1. Verified Supabase project is on **Free Plan** with **zero payment method attached** (`BC-001`, `AC-032`).
 2. Verified Firebase project is on **Spark Plan** (FCM only; Storage & Cloud Functions disabled) with **zero payment method attached**.
-3. Verified `90%` global upload circuit breaker and per-student quotas (`3/d`, `25/30d`, `5 pending`, `10 MB`) pass automated negative tests (`AC-032`).
+3. Verified `90%` global upload circuit breaker and per-student quotas (`4/d`, `125/30d`, `5 pending`, `10 MB`) pass automated negative tests (`AC-032`).
 4. Verified `retention-sweep` runs cleanly on both `pg_cron` and GitHub Actions without `cron.job_run_details` bloat (`AC-031`).
 5. Verified real-device `AC-015` audio file size is `<= 1.6 MB / 4 min` (`NFR-022`).
 

@@ -39,8 +39,8 @@ abstract final class AudioRetentionFormatter {
 
   static String formatQuotaError(String errorCode) {
     return switch (errorCode) {
-      'QUOTA_DAILY' => 'وصلت للحد اليومي للتسميعات (3 تسميعات يومياً).',
-      'QUOTA_MONTHLY' => 'وصلت للحد الشهري للتسميعات (25 تسميعاً خلال 30 يوماً).',
+      'QUOTA_DAILY' => 'وصلت للحد اليومي للتسميعات (4 تسميعات يومياً).',
+      'QUOTA_MONTHLY' => 'وصلت للحد الشهري للتسميعات (125 تسميعاً خلال 30 يوماً).',
       'QUOTA_PENDING' =>
         'لديك 5 تسميعات بانتظار التقييم. انتظر تقييم معلمك قبل إرسال تسميع جديد.',
       'STORAGE_CIRCUIT_BREAKER' =>

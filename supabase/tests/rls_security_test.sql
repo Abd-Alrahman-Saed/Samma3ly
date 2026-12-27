@@ -235,7 +235,7 @@ SELECT throws_ok($$SELECT internal_prepare_upload(pg_temp.uid('student_a'),pg_te
   64,5,pg_temp.val('metadata')::jsonb)$$,'P0001','QUOTA_DAILY','live reservation holds final slot');
 SELECT is(internal_prepare_upload(pg_temp.uid('student_a'),pg_temp.uid('upload'),
   64,5,pg_temp.val('metadata')::jsonb)->>'storage_path',pg_temp.val('path'),'retry excludes itself');
-UPDATE quota_config SET max_submissions_per_day = 3 WHERE id = 1;
+UPDATE quota_config SET max_submissions_per_day = 4 WHERE id = 1;
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.login('student_b');
 SELECT is_empty($$SELECT FROM upload_intents WHERE client_submission_id = pg_temp.uid('upload')$$,'foreign intent hidden');
@@ -310,10 +310,10 @@ SELECT pg_temp.keep('free', (pg_temp.val('metadata')::jsonb - 'assignment_id')::
 UPDATE quota_config SET max_submissions_per_day = 1 WHERE id = 1;
 SELECT throws_ok($$SELECT internal_prepare_upload(pg_temp.uid('student_a'),pg_temp.uid('retake'),
   64,5,pg_temp.val('free')::jsonb)$$,'P0001','QUOTA_DAILY','daily cap');
-UPDATE quota_config SET max_submissions_per_day = 3, max_submissions_per_30d = 1 WHERE id = 1;
+UPDATE quota_config SET max_submissions_per_day = 4, max_submissions_per_30d = 1 WHERE id = 1;
 SELECT throws_ok($$SELECT internal_prepare_upload(pg_temp.uid('student_a'),pg_temp.uid('retake'),
   64,5,pg_temp.val('free')::jsonb)$$,'P0001','QUOTA_MONTHLY','rolling cap');
-UPDATE quota_config SET max_submissions_per_30d = 25, max_pending_submissions = 1 WHERE id = 1;
+UPDATE quota_config SET max_submissions_per_30d = 125, max_pending_submissions = 1 WHERE id = 1;
 SELECT throws_ok($$SELECT internal_prepare_upload(pg_temp.uid('student_a'),pg_temp.uid('retake'),
   64,5,pg_temp.val('free')::jsonb)$$,'P0001','QUOTA_PENDING','pending cap');
 UPDATE quota_config SET max_pending_submissions = 5 WHERE id = 1;
