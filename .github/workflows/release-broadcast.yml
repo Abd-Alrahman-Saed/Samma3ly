@@ -1,8 +1,6 @@
 name: Broadcast App Update Push
 
 on:
-  release:
-    types: [published]
   workflow_dispatch:
     inputs:
       version:
@@ -27,9 +25,6 @@ jobs:
   broadcast-app-update:
     name: Broadcast Release Notification
     runs-on: ubuntu-latest
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event_name == 'release' && !github.event.release.draft && !github.event.release.prerelease)
     steps:
       - name: Verify required secrets are configured
         env:
@@ -47,9 +42,9 @@ jobs:
           SUPABASE_PROJECT_URL: ${{ secrets.SUPABASE_PROJECT_URL }}
           CRON_SHARED_SECRET: ${{ secrets.CRON_SHARED_SECRET }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
-          RELEASE_VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.version || github.event.release.tag_name }}
-          CUSTOM_TITLE_AR: ${{ github.event_name == 'workflow_dispatch' && inputs.title_ar || '' }}
-          CUSTOM_BODY_AR: ${{ github.event_name == 'workflow_dispatch' && inputs.body_ar || '' }}
+          RELEASE_VERSION: ${{ inputs.version }}
+          CUSTOM_TITLE_AR: ${{ inputs.title_ar }}
+          CUSTOM_BODY_AR: ${{ inputs.body_ar }}
         run: |
           set -euo pipefail
           if [ -z "$RELEASE_VERSION" ]; then
