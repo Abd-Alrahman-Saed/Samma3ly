@@ -4,6 +4,8 @@ import '../../../../data/local/database/app_database.dart';
 import '../../../../domain/entities/online/teacher_student_link.dart';
 import '../../../../online_providers.dart';
 import '../../../../providers.dart';
+import '../../auth/data/cached_online_session_store.dart';
+import '../../dashboard/providers/swr_helpers.dart';
 
 class TeacherRelationshipsState {
   const TeacherRelationshipsState({
@@ -30,30 +32,44 @@ final teacherRelationshipsProvider =
   );
 });
 
-final studentActiveLinkProvider =
-    FutureProvider.autoDispose<TeacherStudentLink?>((ref) async {
-  ref.watch(onlineRoleSwitchEpochProvider);
-  final profile = ref.watch(onlineProfileProvider);
-  if (profile == null || !profile.isStudent) return null;
+class StudentActiveLinkNotifier
+    extends AutoDisposeAsyncNotifier<TeacherStudentLink?> {
+  @override
+  Future<TeacherStudentLink?> build() async {
+    ref.watch(onlineRoleSwitchEpochProvider);
+    final profile = ref.watch(onlineProfileProvider);
+    if (profile == null || !profile.isStudent) return null;
 
-  final store = ref.watch(cachedOnlineSessionStoreProvider);
-  try {
-    final link = await ref
-        .watch(relationshipRepositoryProvider)
-        .fetchStudentActiveOrPendingLink();
-    if (link != null && link.isActive) {
-      await store.saveStudentLink(link);
-    } else {
-      await store.clearStudentLink();
-    }
-    return link;
-  } catch (e) {
-    if (e is AuthError) rethrow;
-    final cached = await store.loadStudentLink(profile.id);
-    if (cached != null) return cached;
-    rethrow;
+    var active = true;
+    ref.onDispose(() => active = false);
+
+    final store = ref.read(cachedOnlineSessionStoreProvider);
+    final repo = ref.read(relationshipRepositoryProvider);
+    final preloaded =
+        CachedOnlineSessionStore.preloadedStudentLinkFor(profile.id);
+
+    return loadWithSwr<TeacherStudentLink?>(
+      preloaded: preloaded,
+      readCache: () => store.loadStudentLink(profile.id),
+      fetchFresh: repo.fetchStudentActiveOrPendingLink,
+      saveCache: (link) async {
+        if (link != null && link.isActive) {
+          await store.saveStudentLink(link);
+        } else {
+          await store.clearStudentLink();
+        }
+      },
+      onFresh: (link) => state = AsyncValue.data(link),
+      onError: (e, st) => state = AsyncValue.error(e, st),
+      isActive: () => active,
+    );
   }
-});
+}
+
+final studentActiveLinkProvider = AsyncNotifierProvider.autoDispose<
+    StudentActiveLinkNotifier, TeacherStudentLink?>(
+  StudentActiveLinkNotifier.new,
+);
 
 /// Coordinates 1-to-1 local student linking during teacher approval (`RULE-006`).
 class RelationshipApprovalService {

@@ -37,6 +37,7 @@ import 'domain/services/online/quran_portion_resolver.dart';
 import 'domain/services/online/submission_upload_orchestrator.dart';
 import 'features/online/auth/data/cached_online_session_store.dart';
 import 'features/online/auth/providers/online_auth_provider.dart';
+import 'features/online/dashboard/data/home_snapshot_cache.dart';
 import 'features/online/evaluation/data/live_evaluation_draft_store.dart';
 import 'providers.dart';
 
@@ -93,6 +94,10 @@ final fcmPushAdapterProvider = Provider<FcmPushAdapter>((ref) {
 
 final cachedOnlineSessionStoreProvider = Provider<CachedOnlineSessionStore>(
   (ref) => const CachedOnlineSessionStore(),
+);
+
+final homeSnapshotCacheProvider = Provider<HomeSnapshotCache>(
+  (ref) => const HomeSnapshotCache(),
 );
 
 final liveEvaluationDraftStoreProvider = Provider<LiveEvaluationDraftStore>(
