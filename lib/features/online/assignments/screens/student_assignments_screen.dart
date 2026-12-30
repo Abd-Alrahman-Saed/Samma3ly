@@ -6,6 +6,7 @@ import '../../../../domain/entities/online/quran_portion.dart';
 import '../../../../domain/entities/online/recitation_assignment.dart';
 import '../../../../domain/entities/online/recitation_draft.dart';
 import '../../../../online_providers.dart';
+import '../../dashboard/providers/swr_helpers.dart';
 
 class StudentRecordArgs {
   const StudentRecordArgs({
@@ -21,11 +22,34 @@ class StudentRecordArgs {
   final RecitationDraft? draft;
 }
 
-final studentAssignmentsProvider =
-    FutureProvider.autoDispose<List<RecitationAssignment>>((ref) async {
-  ref.watch(onlineRoleSwitchEpochProvider);
-  return ref.watch(assignmentRepositoryProvider).listStudentAssignments();
-});
+class StudentAssignmentsNotifier
+    extends AutoDisposeAsyncNotifier<List<RecitationAssignment>> {
+  @override
+  Future<List<RecitationAssignment>> build() async {
+    ref.watch(onlineRoleSwitchEpochProvider);
+    final profile = ref.watch(onlineProfileProvider);
+    if (profile == null || !profile.isStudent) return const [];
+
+    var active = true;
+    ref.onDispose(() => active = false);
+
+    final cache = ref.read(homeSnapshotCacheProvider);
+    final repo = ref.read(assignmentRepositoryProvider);
+    return loadWithSwr<List<RecitationAssignment>>(
+      readCache: () => cache.loadStudentAssignments(profile.id),
+      fetchFresh: repo.listStudentAssignments,
+      saveCache: (items) => cache.saveStudentAssignments(profile.id, items),
+      onFresh: (items) => state = AsyncValue.data(items),
+      onError: (e, st) => state = AsyncValue.error(e, st),
+      isActive: () => active,
+    );
+  }
+}
+
+final studentAssignmentsProvider = AsyncNotifierProvider.autoDispose<
+    StudentAssignmentsNotifier, List<RecitationAssignment>>(
+  StudentAssignmentsNotifier.new,
+);
 
 class StudentAssignmentsScreen extends ConsumerWidget {
   const StudentAssignmentsScreen({super.key});

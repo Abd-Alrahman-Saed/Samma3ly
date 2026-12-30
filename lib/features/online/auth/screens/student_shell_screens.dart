@@ -15,24 +15,45 @@ import '../../../../domain/entities/online/recitation_submission.dart';
 import '../../../../domain/entities/online/student_badge.dart';
 import '../../../../online_providers.dart';
 import '../../assignments/screens/student_assignments_screen.dart';
+import '../../auth/data/cached_online_session_store.dart';
 import '../../badges/providers/badges_provider.dart';
 import '../../badges/widgets/badge_visuals.dart';
+import '../../dashboard/providers/swr_helpers.dart';
 import '../../notifications/providers/notifications_provider.dart';
 import '../../notifications/screens/notifications_screen.dart';
 import '../../relationships/providers/relationship_provider.dart';
 import '../../relationships/widgets/student_connection_card.dart';
 import '../widgets/cloud_account_settings_section.dart';
 
-final studentHomeRecentSubmissionsProvider =
-    FutureProvider.autoDispose<List<RecitationSubmission>>((ref) async {
-  ref.watch(onlineRoleSwitchEpochProvider);
-  ref.watch(studentSubmissionsRefreshTickProvider);
-  final profile = ref.watch(onlineProfileProvider);
-  if (profile == null || !profile.isStudent) return const [];
-  return ref
-      .watch(submissionRepositoryProvider)
-      .listStudentSubmissions(offset: 0, limit: 5);
-});
+class StudentHomeRecentSubmissionsNotifier
+    extends AutoDisposeAsyncNotifier<List<RecitationSubmission>> {
+  @override
+  Future<List<RecitationSubmission>> build() async {
+    ref.watch(onlineRoleSwitchEpochProvider);
+    ref.watch(studentSubmissionsRefreshTickProvider);
+    final profile = ref.watch(onlineProfileProvider);
+    if (profile == null || !profile.isStudent) return const [];
+
+    var active = true;
+    ref.onDispose(() => active = false);
+
+    final cache = ref.read(homeSnapshotCacheProvider);
+    final repo = ref.read(submissionRepositoryProvider);
+    return loadWithSwr<List<RecitationSubmission>>(
+      readCache: () => cache.loadStudentRecentSubmissions(profile.id),
+      fetchFresh: () => repo.listStudentSubmissions(offset: 0, limit: 5),
+      saveCache: (items) => cache.saveStudentRecentSubmissions(profile.id, items),
+      onFresh: (items) => state = AsyncValue.data(items),
+      onError: (e, st) => state = AsyncValue.error(e, st),
+      isActive: () => active,
+    );
+  }
+}
+
+final studentHomeRecentSubmissionsProvider = AsyncNotifierProvider.autoDispose<
+    StudentHomeRecentSubmissionsNotifier, List<RecitationSubmission>>(
+  StudentHomeRecentSubmissionsNotifier.new,
+);
 
 class StudentHomePlaceholderScreen extends ConsumerWidget {
   const StudentHomePlaceholderScreen({super.key});
@@ -40,7 +61,11 @@ class StudentHomePlaceholderScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(onlineProfileProvider);
-    final link = ref.watch(studentActiveLinkProvider).valueOrNull;
+    final linkAsync = ref.watch(studentActiveLinkProvider);
+    final link = linkAsync.valueOrNull ??
+        (linkAsync.isLoading && profile != null && profile.isStudent
+            ? CachedOnlineSessionStore.preloadedStudentLinkFor(profile.id)
+            : null);
     final hasActiveTeacher = link != null && link.isActive;
     final summaryAsync = hasActiveTeacher
         ? ref.watch(studentProfileSummaryProvider(null))
@@ -438,7 +463,11 @@ class StudentProfileScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(onlineProfileProvider);
-    final link = ref.watch(studentActiveLinkProvider).valueOrNull;
+    final linkAsync = ref.watch(studentActiveLinkProvider);
+    final link = linkAsync.valueOrNull ??
+        (linkAsync.isLoading && profile != null && profile.isStudent
+            ? CachedOnlineSessionStore.preloadedStudentLinkFor(profile.id)
+            : null);
     final hasActiveTeacher = link != null && link.isActive;
     final summaryAsync = hasActiveTeacher
         ? ref.watch(studentProfileSummaryProvider(null))

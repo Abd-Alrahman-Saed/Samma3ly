@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_mobile/domain/entities/online/online_profile.dart';
+import 'package:quran_mobile/domain/entities/online/recitation_assignment.dart';
 import 'package:quran_mobile/domain/entities/online/teacher_student_link.dart';
 import 'package:quran_mobile/features/more/screens/more_screen.dart';
 import 'package:quran_mobile/features/online/assignments/screens/teacher_assignments_screen.dart';
@@ -84,7 +85,9 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            teacherAssignmentsProvider.overrideWith((ref) async => const []),
+            teacherAssignmentsProvider.overrideWith(
+              () => _FixedTeacherAssignmentsNotifier(const []),
+            ),
             teacherRelationshipsProvider.overrideWith((ref) async => relState),
           ],
           child: const MaterialApp(
@@ -104,4 +107,12 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+}
+
+class _FixedTeacherAssignmentsNotifier extends TeacherAssignmentsNotifier {
+  _FixedTeacherAssignmentsNotifier(this._items);
+  final List<RecitationAssignment> _items;
+
+  @override
+  Future<List<RecitationAssignment>> build() async => _items;
 }

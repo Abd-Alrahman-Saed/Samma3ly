@@ -52,29 +52,41 @@ class _QuranAppState extends ConsumerState<QuranApp> {
   @override
   void initState() {
     super.initState();
-    Future.microtask(() async {
+    NotificationService.instance.setOnSelectPayload(_navigateToRoute);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final fcm = ref.read(fcmPushAdapterProvider);
-      fcm.setNavigationHandler(_navigateToRoute);
-      NotificationService.instance.setOnSelectPayload(_navigateToRoute);
-
-      await fcm.tryInitialize();
-      if (!mounted) return;
-
-      final profile = ref.read(onlineProfileProvider);
-      if (profile != null) {
-        await ref.read(supabaseRealtimeManagerProvider).syncUser(profile.id);
-        await fcm.syncUser(profile.id);
-      }
-
-      if (!_initialPushQueried && mounted) {
-        _initialPushQueried = true;
-        final initialRoute = await fcm.handleInitialMessage();
-        if (initialRoute != null && ref.read(onlineProfileProvider) != null) {
-          _flushPendingPushRoute();
-        }
-      }
+      unawaited(_initDeferredServices());
     });
+  }
+
+  Future<void> _initDeferredServices() async {
+    if (!mounted) return;
+    final fcm = ref.read(fcmPushAdapterProvider);
+    fcm.setNavigationHandler(_navigateToRoute);
+
+    // Initialize local notifications (including timezone DB) after first frame
+    // so cold start paints immediately without blocking the splash screen.
+    await Future.wait([
+      NotificationService.instance.init(),
+      fcm.tryInitialize(),
+    ]);
+    if (!mounted) return;
+
+    final profile = ref.read(onlineProfileProvider);
+    if (profile != null) {
+      await Future.wait([
+        ref.read(supabaseRealtimeManagerProvider).syncUser(profile.id),
+        fcm.syncUser(profile.id),
+      ]);
+    }
+
+    if (!_initialPushQueried && mounted) {
+      _initialPushQueried = true;
+      final initialRoute = await fcm.handleInitialMessage();
+      if (initialRoute != null && ref.read(onlineProfileProvider) != null) {
+        _flushPendingPushRoute();
+      }
+    }
   }
 
   @override
