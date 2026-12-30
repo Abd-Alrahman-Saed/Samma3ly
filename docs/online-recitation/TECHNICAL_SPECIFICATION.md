@@ -265,7 +265,7 @@ Triggered automatically on the Teacher device immediately after `rpc_publish_eva
 - **Configurable Policy Table (`public.quota_config`, single row):**
   - `max_submissions_per_day = 3`
   - `max_submissions_per_30d = 25`
-  - `max_pending_submissions = 5`
+  - `max_pending_submissions = 5` *(deprecated/unused — pending limit removed in `0026_remove_pending_submissions_limit.sql`)*
   - `max_audio_size_bytes = 10485760` (`10 MB`)
   - `max_audio_duration_sec = 900` (`15 min`)
   - `evaluated_retention_days = 14`

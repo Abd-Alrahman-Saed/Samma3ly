@@ -314,8 +314,9 @@ UPDATE quota_config SET max_submissions_per_day = 4, max_submissions_per_30d = 1
 SELECT throws_ok($$SELECT internal_prepare_upload(pg_temp.uid('student_a'),pg_temp.uid('retake'),
   64,5,pg_temp.val('free')::jsonb)$$,'P0001','QUOTA_MONTHLY','rolling cap');
 UPDATE quota_config SET max_submissions_per_30d = 125, max_pending_submissions = 1 WHERE id = 1;
-SELECT throws_ok($$SELECT internal_prepare_upload(pg_temp.uid('student_a'),pg_temp.uid('retake'),
-  64,5,pg_temp.val('free')::jsonb)$$,'P0001','QUOTA_PENDING','pending cap');
+SELECT lives_ok($$SELECT internal_prepare_upload(pg_temp.uid('student_a'),pg_temp.uid('retake'),
+  64,5,pg_temp.val('free')::jsonb)$$,'pending cap removed: allows upload even with pending >= max_pending_submissions');
+DELETE FROM upload_intents WHERE student_id = pg_temp.uid('student_a') AND client_submission_id = pg_temp.uid('retake');
 UPDATE quota_config SET max_pending_submissions = 5 WHERE id = 1;
 UPDATE ops_heartbeat SET cached_storage_bytes = 900000000 WHERE id = 1;
 SELECT throws_ok($$SELECT internal_prepare_upload(pg_temp.uid('student_a'),pg_temp.uid('retake'),

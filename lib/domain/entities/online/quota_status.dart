@@ -20,7 +20,7 @@ abstract class QuotaStatus with _$QuotaStatus {
     required int usedLast30Days,
     required int maxPer30Days,
     required int pendingCount,
-    required int maxPending,
+    int? maxPending,
     @Default(CircuitBreakerState.normal) CircuitBreakerState circuitBreaker,
   }) = _QuotaStatus;
 
@@ -29,8 +29,7 @@ abstract class QuotaStatus with _$QuotaStatus {
   bool get canSubmit =>
       circuitBreaker != CircuitBreakerState.paused &&
       usedToday < maxPerDay &&
-      usedLast30Days < maxPer30Days &&
-      pendingCount < maxPending;
+      usedLast30Days < maxPer30Days;
 
   factory QuotaStatus.fromJson(Map<String, dynamic> json) =>
       _$QuotaStatusFromJson(json);

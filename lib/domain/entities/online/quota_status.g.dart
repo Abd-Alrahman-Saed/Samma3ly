@@ -12,7 +12,7 @@ _QuotaStatus _$QuotaStatusFromJson(Map<String, dynamic> json) => _QuotaStatus(
       usedLast30Days: (json['usedLast30Days'] as num).toInt(),
       maxPer30Days: (json['maxPer30Days'] as num).toInt(),
       pendingCount: (json['pendingCount'] as num).toInt(),
-      maxPending: (json['maxPending'] as num).toInt(),
+      maxPending: (json['maxPending'] as num?)?.toInt(),
       circuitBreaker: $enumDecodeNullable(
               _$CircuitBreakerStateEnumMap, json['circuitBreaker']) ??
           CircuitBreakerState.normal,

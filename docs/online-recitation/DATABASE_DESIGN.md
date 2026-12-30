@@ -326,7 +326,7 @@ CREATE TABLE public.quota_config (
   id                         smallint PRIMARY KEY DEFAULT 1 CHECK (id = 1),
   max_submissions_per_day    smallint NOT NULL DEFAULT 3,
   max_submissions_per_30d    smallint NOT NULL DEFAULT 25,
-  max_pending_submissions    smallint NOT NULL DEFAULT 5,
+  max_pending_submissions    smallint NOT NULL DEFAULT 5, -- deprecated/unused since 0026_remove_pending_submissions_limit.sql
   max_audio_size_bytes       integer NOT NULL DEFAULT 10485760,
   max_audio_duration_sec     integer NOT NULL DEFAULT 900,
   evaluated_retention_days   smallint NOT NULL DEFAULT 14,

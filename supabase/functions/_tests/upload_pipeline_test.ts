@@ -404,7 +404,6 @@ Deno.test("TS-010 local upload pipeline", async (t) => {
       const [code, count, age, status] of [
         ["QUOTA_DAILY", 4, 0, "evaluated"],
         ["QUOTA_MONTHLY", 125, 2, "evaluated"],
-        ["QUOTA_PENDING", 5, 2, "submitted"],
       ] as const
     ) {
       await t.step(code + " at submission " + (count + 1), async () => {
@@ -440,6 +439,52 @@ Deno.test("TS-010 local upload pipeline", async (t) => {
         }
       });
     }
+    await t.step("unlimited pending submissions allow 6th and 7th", async () => {
+      const makeRow = (ageDays: number) => ({
+        ...pair,
+        link_id: link.id,
+        client_submission_id: crypto.randomUUID(),
+        status: "submitted",
+        submitted_at: new Date(Date.now() - ageDays * 86400000).toISOString(),
+        recitation_type: "revision",
+        selection_mode: "surah_ayah",
+        portion_label_ar: "الفاتحة",
+        audio_storage_path: student.id + "/" + crypto.randomUUID() + ".m4a",
+        audio_size_bytes: 100,
+        audio_duration_sec: 2,
+        audio_expires_at: new Date(Date.now() + 86400000).toISOString(),
+      });
+      // Seed 5 pending submissions from 2 days ago (so daily UTC limit is unaffected).
+      const rows = Array.from({ length: 5 }, () => makeRow(2));
+      const ids = rows.map((r) => r.client_submission_id);
+      check(
+        !(await admin.from("recitation_submissions").insert(rows)).error,
+        "Seed 5 pending submissions",
+      );
+      const intentIds: string[] = [];
+      try {
+        // 6th pending submission should succeed.
+        const sixthBody = request();
+        intentIds.push(sixthBody.client_submission_id);
+        await start(sixthBody, 200);
+        // 7th pending submission should also succeed.
+        const seventhBody = request();
+        intentIds.push(seventhBody.client_submission_id);
+        await start(seventhBody, 200);
+      } finally {
+        await admin.from("upload_intents").delete().in(
+          "client_submission_id",
+          intentIds,
+        );
+        check(
+          !(await admin.from("recitation_submissions").delete().in(
+            "client_submission_id",
+            ids,
+          )).error,
+          "Clean pending quota fixture",
+        );
+      }
+    });
     await t.step("90% circuit breaker at initiate and finalize", async () => {
       const { body } = await upload(silence);
       data(
