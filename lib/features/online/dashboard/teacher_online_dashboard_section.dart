@@ -10,19 +10,41 @@ import '../../../online_providers.dart';
 import '../assignments/screens/teacher_assignments_screen.dart';
 import '../badges/widgets/badge_visuals.dart';
 import '../notifications/providers/notifications_provider.dart';
+import 'providers/swr_helpers.dart';
 
-final teacherDashboardPendingInboxProvider =
-    FutureProvider.autoDispose<List<RecitationSubmission>>((ref) async {
-  ref.watch(onlineRoleSwitchEpochProvider);
-  ref.watch(teacherInboxRefreshTickProvider);
-  final profile = ref.watch(onlineProfileProvider);
-  if (profile == null || !profile.isTeacher) return const [];
-  return ref.watch(submissionRepositoryProvider).listTeacherInbox(
+class TeacherDashboardPendingInboxNotifier
+    extends AutoDisposeAsyncNotifier<List<RecitationSubmission>> {
+  @override
+  Future<List<RecitationSubmission>> build() async {
+    ref.watch(onlineRoleSwitchEpochProvider);
+    ref.watch(teacherInboxRefreshTickProvider);
+    final profile = ref.watch(onlineProfileProvider);
+    if (profile == null || !profile.isTeacher) return const [];
+
+    var active = true;
+    ref.onDispose(() => active = false);
+
+    final cache = ref.read(homeSnapshotCacheProvider);
+    final repo = ref.read(submissionRepositoryProvider);
+    return loadWithSwr<List<RecitationSubmission>>(
+      readCache: () => cache.loadTeacherInbox(profile.id),
+      fetchFresh: () => repo.listTeacherInbox(
         status: SubmissionStatus.submitted,
         offset: 0,
         limit: 5,
-      );
-});
+      ),
+      saveCache: (items) => cache.saveTeacherInbox(profile.id, items),
+      onFresh: (items) => state = AsyncValue.data(items),
+      onError: (e, st) => state = AsyncValue.error(e, st),
+      isActive: () => active,
+    );
+  }
+}
+
+final teacherDashboardPendingInboxProvider = AsyncNotifierProvider.autoDispose<
+    TeacherDashboardPendingInboxNotifier, List<RecitationSubmission>>(
+  TeacherDashboardPendingInboxNotifier.new,
+);
 
 class TeacherOnlineDashboardSection extends ConsumerWidget {
   const TeacherOnlineDashboardSection({super.key});

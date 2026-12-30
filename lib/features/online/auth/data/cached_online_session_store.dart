@@ -13,19 +13,42 @@ class CachedOnlineSessionStore {
   static const _studentLinkKey = 'samma3ly_cached_student_link_v1';
 
   static OnlineProfile? _preloadedProfile;
+  static TeacherStudentLink? _preloadedStudentLink;
 
   /// Synchronous snapshot populated by [preload] during `bootstrap()`.
   static OnlineProfile? get preloadedProfile => _preloadedProfile;
 
-  /// Clears the static preloaded snapshot (used in tests and on sign-out).
-  static void clearPreloaded() {
-    _preloadedProfile = null;
+  /// Synchronous snapshot of the student's last active link populated by
+  /// [preload] during `bootstrap()`.
+  static TeacherStudentLink? get preloadedStudentLink => _preloadedStudentLink;
+
+  /// Returns the cached active link synchronously only when it matches [studentId].
+  static TeacherStudentLink? preloadedStudentLinkFor(String studentId) {
+    final link = _preloadedStudentLink;
+    if (link == null || link.studentId != studentId || !link.isActive) {
+      return null;
+    }
+    return link;
   }
 
-  /// Warms up the cached [OnlineProfile] before `runApp()` so cold start
-  /// routes directly to `/` or `/student` with zero loading flash.
+  /// Clears the static preloaded snapshots (used in tests and on sign-out).
+  static void clearPreloaded() {
+    _preloadedProfile = null;
+    _preloadedStudentLink = null;
+  }
+
+  /// Warms up the cached [OnlineProfile] (and active student link) before
+  /// `runApp()` so cold start routes directly to `/` or `/student` with zero
+  /// loading flash and no student-home waterfall.
   static Future<void> preload() async {
-    _preloadedProfile = await const CachedOnlineSessionStore().loadProfile();
+    const store = CachedOnlineSessionStore();
+    final profile = await store.loadProfile();
+    _preloadedProfile = profile;
+    if (profile != null && profile.isStudent) {
+      _preloadedStudentLink = await store.loadStudentLink(profile.id);
+    } else {
+      _preloadedStudentLink = null;
+    }
   }
 
   Future<OnlineProfile?> loadProfile() async {
@@ -72,6 +95,7 @@ class CachedOnlineSessionStore {
       if (decoded is! Map<String, dynamic>) return null;
       final link = TeacherStudentLink.fromJson(decoded);
       if (link.studentId != studentId || !link.isActive) return null;
+      _preloadedStudentLink = link;
       return link;
     } catch (_) {
       return null;
@@ -83,6 +107,7 @@ class CachedOnlineSessionStore {
       await clearStudentLink();
       return;
     }
+    _preloadedStudentLink = link;
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_studentLinkKey, jsonEncode(link.toJson()));
@@ -92,6 +117,7 @@ class CachedOnlineSessionStore {
   }
 
   Future<void> clearStudentLink() async {
+    _preloadedStudentLink = null;
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_studentLinkKey);
@@ -102,6 +128,7 @@ class CachedOnlineSessionStore {
 
   Future<void> clearAll() async {
     _preloadedProfile = null;
+    _preloadedStudentLink = null;
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_profileKey);

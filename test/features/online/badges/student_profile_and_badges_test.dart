@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_mobile/domain/entities/online/leaderboard_entry.dart';
 import 'package:quran_mobile/domain/entities/online/online_profile.dart';
+import 'package:quran_mobile/domain/entities/online/recitation_assignment.dart';
+import 'package:quran_mobile/domain/entities/online/recitation_submission.dart';
 import 'package:quran_mobile/domain/entities/online/student_badge.dart';
 import 'package:quran_mobile/domain/entities/online/teacher_student_link.dart';
 import 'package:quran_mobile/domain/entities/student.dart';
@@ -138,6 +140,40 @@ StudentProfileSummary _sampleSummary() => StudentProfileSummary(
       ],
     );
 
+class _FixedStudentActiveLinkNotifier extends StudentActiveLinkNotifier {
+  _FixedStudentActiveLinkNotifier(this._link);
+  final TeacherStudentLink? _link;
+
+  @override
+  Future<TeacherStudentLink?> build() async => _link;
+}
+
+class _FixedStudentProfileSummaryNotifier
+    extends StudentProfileSummaryNotifier {
+  _FixedStudentProfileSummaryNotifier(this._summary);
+  final StudentProfileSummary? _summary;
+
+  @override
+  Future<StudentProfileSummary?> build(String? arg) async => _summary;
+}
+
+class _FixedStudentAssignmentsNotifier extends StudentAssignmentsNotifier {
+  _FixedStudentAssignmentsNotifier(this._items);
+  final List<RecitationAssignment> _items;
+
+  @override
+  Future<List<RecitationAssignment>> build() async => _items;
+}
+
+class _FixedStudentRecentSubmissionsNotifier
+    extends StudentHomeRecentSubmissionsNotifier {
+  _FixedStudentRecentSubmissionsNotifier(this._items);
+  final List<RecitationSubmission> _items;
+
+  @override
+  Future<List<RecitationSubmission>> build() async => _items;
+}
+
 void main() {
   testWidgets(
     'StudentProfileScreen renders compact portfolio entry card without duplicated full portfolio dump',
@@ -154,9 +190,12 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            studentActiveLinkProvider.overrideWith((ref) async => activeLink),
-            studentProfileSummaryProvider(null)
-                .overrideWith((ref) async => summary),
+            studentActiveLinkProvider.overrideWith(
+              () => _FixedStudentActiveLinkNotifier(activeLink),
+            ),
+            studentProfileSummaryProvider.overrideWith(
+              () => _FixedStudentProfileSummaryNotifier(summary),
+            ),
           ],
           child: const MaterialApp(
             home: Directionality(
@@ -190,8 +229,9 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            studentProfileSummaryProvider(null)
-                .overrideWith((ref) async => summary),
+            studentProfileSummaryProvider.overrideWith(
+              () => _FixedStudentProfileSummaryNotifier(summary),
+            ),
             leaderboardRepositoryProvider.overrideWithValue(fakeLbRepo),
           ],
           child: const MaterialApp(
@@ -247,12 +287,18 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            studentActiveLinkProvider.overrideWith((ref) async => activeLink),
-            studentProfileSummaryProvider(null)
-                .overrideWith((ref) async => summary),
-            studentAssignmentsProvider.overrideWith((ref) async => const []),
-            studentHomeRecentSubmissionsProvider
-                .overrideWith((ref) async => const []),
+            studentActiveLinkProvider.overrideWith(
+              () => _FixedStudentActiveLinkNotifier(activeLink),
+            ),
+            studentProfileSummaryProvider.overrideWith(
+              () => _FixedStudentProfileSummaryNotifier(summary),
+            ),
+            studentAssignmentsProvider.overrideWith(
+              () => _FixedStudentAssignmentsNotifier(const []),
+            ),
+            studentHomeRecentSubmissionsProvider.overrideWith(
+              () => _FixedStudentRecentSubmissionsNotifier(const []),
+            ),
           ],
           child: const MaterialApp(
             home: Directionality(
@@ -289,8 +335,9 @@ void main() {
             studentByIdProvider(42).overrideWith((ref) async => localStudent),
             surahListProvider.overrideWith((ref) async => const []),
             studentCloudIdProvider(42).overrideWith((ref) async => 's-1'),
-            studentProfileSummaryProvider('s-1')
-                .overrideWith((ref) async => summary),
+            studentProfileSummaryProvider.overrideWith(
+              () => _FixedStudentProfileSummaryNotifier(summary),
+            ),
             juzQuarterProgressProvider(42)
                 .overrideWith((ref) async => const <(int, int)>{}),
             goalsByStudentProvider(42).overrideWith((ref) async => const []),
@@ -367,7 +414,9 @@ void main() {
         ProviderScope(
           overrides: [
             onlineProfileProvider.overrideWithValue(founderProfile),
-            studentProfileSummaryProvider(null).overrideWith((ref) async => null),
+            studentProfileSummaryProvider.overrideWith(
+              () => _FixedStudentProfileSummaryNotifier(null),
+            ),
           ],
           child: const MaterialApp(
             home: Directionality(

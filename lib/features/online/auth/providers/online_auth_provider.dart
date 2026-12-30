@@ -171,6 +171,7 @@ class OnlineAuthNotifier extends StateNotifier<AsyncValue<OnlineProfile?>> {
   Future<void> signOut() async {
     await _ref.read(cloudAuthRepositoryProvider).signOut();
     await _ref.read(cachedOnlineSessionStoreProvider).clearAll();
+    await _ref.read(homeSnapshotCacheProvider).clearAll();
     if (mounted) {
       state = const AsyncValue.data(null);
       await _ref.read(appModeProvider.notifier).reset();
@@ -180,6 +181,7 @@ class OnlineAuthNotifier extends StateNotifier<AsyncValue<OnlineProfile?>> {
   Future<void> deleteCloudAccount() async {
     await _ref.read(cloudAuthRepositoryProvider).deleteCloudAccount();
     await _ref.read(cachedOnlineSessionStoreProvider).clearAll();
+    await _ref.read(homeSnapshotCacheProvider).clearAll();
     if (mounted) {
       state = const AsyncValue.data(null);
       await _ref.read(appModeProvider.notifier).reset();

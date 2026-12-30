@@ -12,6 +12,22 @@ import 'package:quran_mobile/features/online/leaderboard/providers/leaderboard_p
 import 'package:quran_mobile/features/online/relationships/providers/relationship_provider.dart';
 import 'package:quran_mobile/features/reports/screens/reports_screen.dart';
 
+class _FixedInboxNotifier extends TeacherDashboardPendingInboxNotifier {
+  _FixedInboxNotifier(this._items);
+  final List<RecitationSubmission> _items;
+
+  @override
+  Future<List<RecitationSubmission>> build() async => _items;
+}
+
+class _FixedAssignmentsNotifier extends TeacherAssignmentsNotifier {
+  _FixedAssignmentsNotifier(this._items);
+  final List<RecitationAssignment> _items;
+
+  @override
+  Future<List<RecitationAssignment>> build() async => _items;
+}
+
 Widget _harness({
   required TeacherLeaderboard leaderboard,
   required TeacherRelationshipsState relationships,
@@ -22,9 +38,12 @@ Widget _harness({
     overrides: [
       teacherLeaderboardProvider.overrideWith((_) async => leaderboard),
       teacherRelationshipsProvider.overrideWith((_) async => relationships),
-      teacherDashboardPendingInboxProvider
-          .overrideWith((_) async => pendingInbox),
-      teacherAssignmentsProvider.overrideWith((_) async => assignments),
+      teacherDashboardPendingInboxProvider.overrideWith(
+        () => _FixedInboxNotifier(pendingInbox),
+      ),
+      teacherAssignmentsProvider.overrideWith(
+        () => _FixedAssignmentsNotifier(assignments),
+      ),
     ],
     child: const MaterialApp(
       debugShowCheckedModeBanner: false,

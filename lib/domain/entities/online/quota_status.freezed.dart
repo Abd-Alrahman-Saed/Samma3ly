@@ -19,7 +19,7 @@ mixin _$QuotaStatus {
   int get usedLast30Days;
   int get maxPer30Days;
   int get pendingCount;
-  int get maxPending;
+  int? get maxPending;
   CircuitBreakerState get circuitBreaker;
 
   /// Create a copy of QuotaStatus
@@ -76,7 +76,7 @@ abstract mixin class $QuotaStatusCopyWith<$Res> {
       int usedLast30Days,
       int maxPer30Days,
       int pendingCount,
-      int maxPending,
+      int? maxPending,
       CircuitBreakerState circuitBreaker});
 }
 
@@ -97,7 +97,7 @@ class _$QuotaStatusCopyWithImpl<$Res> implements $QuotaStatusCopyWith<$Res> {
     Object? usedLast30Days = null,
     Object? maxPer30Days = null,
     Object? pendingCount = null,
-    Object? maxPending = null,
+    Object? maxPending = freezed,
     Object? circuitBreaker = null,
   }) {
     return _then(_self.copyWith(
@@ -121,10 +121,10 @@ class _$QuotaStatusCopyWithImpl<$Res> implements $QuotaStatusCopyWith<$Res> {
           ? _self.pendingCount
           : pendingCount // ignore: cast_nullable_to_non_nullable
               as int,
-      maxPending: null == maxPending
+      maxPending: freezed == maxPending
           ? _self.maxPending
           : maxPending // ignore: cast_nullable_to_non_nullable
-              as int,
+              as int?,
       circuitBreaker: null == circuitBreaker
           ? _self.circuitBreaker
           : circuitBreaker // ignore: cast_nullable_to_non_nullable
@@ -232,7 +232,7 @@ extension QuotaStatusPatterns on QuotaStatus {
             int usedLast30Days,
             int maxPer30Days,
             int pendingCount,
-            int maxPending,
+            int? maxPending,
             CircuitBreakerState circuitBreaker)?
         $default, {
     required TResult orElse(),
@@ -274,7 +274,7 @@ extension QuotaStatusPatterns on QuotaStatus {
             int usedLast30Days,
             int maxPer30Days,
             int pendingCount,
-            int maxPending,
+            int? maxPending,
             CircuitBreakerState circuitBreaker)
         $default,
   ) {
@@ -314,7 +314,7 @@ extension QuotaStatusPatterns on QuotaStatus {
             int usedLast30Days,
             int maxPer30Days,
             int pendingCount,
-            int maxPending,
+            int? maxPending,
             CircuitBreakerState circuitBreaker)?
         $default,
   ) {
@@ -344,7 +344,7 @@ class _QuotaStatus extends QuotaStatus {
       required this.usedLast30Days,
       required this.maxPer30Days,
       required this.pendingCount,
-      required this.maxPending,
+      this.maxPending,
       this.circuitBreaker = CircuitBreakerState.normal})
       : super._();
   factory _QuotaStatus.fromJson(Map<String, dynamic> json) =>
@@ -361,7 +361,7 @@ class _QuotaStatus extends QuotaStatus {
   @override
   final int pendingCount;
   @override
-  final int maxPending;
+  final int? maxPending;
   @override
   @JsonKey()
   final CircuitBreakerState circuitBreaker;
@@ -427,7 +427,7 @@ abstract mixin class _$QuotaStatusCopyWith<$Res>
       int usedLast30Days,
       int maxPer30Days,
       int pendingCount,
-      int maxPending,
+      int? maxPending,
       CircuitBreakerState circuitBreaker});
 }
 
@@ -448,7 +448,7 @@ class __$QuotaStatusCopyWithImpl<$Res> implements _$QuotaStatusCopyWith<$Res> {
     Object? usedLast30Days = null,
     Object? maxPer30Days = null,
     Object? pendingCount = null,
-    Object? maxPending = null,
+    Object? maxPending = freezed,
     Object? circuitBreaker = null,
   }) {
     return _then(_QuotaStatus(
@@ -472,10 +472,10 @@ class __$QuotaStatusCopyWithImpl<$Res> implements _$QuotaStatusCopyWith<$Res> {
           ? _self.pendingCount
           : pendingCount // ignore: cast_nullable_to_non_nullable
               as int,
-      maxPending: null == maxPending
+      maxPending: freezed == maxPending
           ? _self.maxPending
           : maxPending // ignore: cast_nullable_to_non_nullable
-              as int,
+              as int?,
       circuitBreaker: null == circuitBreaker
           ? _self.circuitBreaker
           : circuitBreaker // ignore: cast_nullable_to_non_nullable

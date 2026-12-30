@@ -54,15 +54,12 @@ abstract final class SupabaseErrorMapper {
     }
     if (code.contains('QUOTA_DAILY') ||
         code.contains('QUOTA_MONTHLY') ||
-        code.contains('QUOTA_PENDING') ||
         code.contains('QUOTA_EXCEEDED')) {
       final matched = code.contains('QUOTA_DAILY')
           ? 'QUOTA_DAILY'
           : code.contains('QUOTA_MONTHLY')
               ? 'QUOTA_MONTHLY'
-              : code.contains('QUOTA_PENDING')
-                  ? 'QUOTA_PENDING'
-                  : 'QUOTA_EXCEEDED';
+              : 'QUOTA_EXCEEDED';
       return AppError.quotaExceeded(
         message: fallbackMessage ??
             AudioRetentionFormatter.formatQuotaError(matched),
