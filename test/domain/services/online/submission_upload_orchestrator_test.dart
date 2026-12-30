@@ -110,7 +110,6 @@ class FakeSubmissionRepo implements SubmissionRepository {
         usedLast30Days: 0,
         maxPer30Days: 125,
         pendingCount: 0,
-        maxPending: 5,
       );
 
   @override

@@ -326,14 +326,13 @@ void main() {
       );
     });
 
-    test('QuotaStatus enforces 4/day and 125/30d boundaries', () {
+    test('QuotaStatus enforces 4/day and 125/30d boundaries without pending cap', () {
       const allowedFourthDaily = QuotaStatus(
         usedToday: 3,
         maxPerDay: 4,
         usedLast30Days: 0,
         maxPer30Days: 125,
         pendingCount: 0,
-        maxPending: 5,
       );
       expect(allowedFourthDaily.canSubmit, isTrue);
 
@@ -343,7 +342,6 @@ void main() {
         usedLast30Days: 4,
         maxPer30Days: 125,
         pendingCount: 0,
-        maxPending: 5,
       );
       expect(rejectedFifthDaily.canSubmit, isFalse);
 
@@ -353,7 +351,6 @@ void main() {
         usedLast30Days: 124,
         maxPer30Days: 125,
         pendingCount: 0,
-        maxPending: 5,
       );
       expect(allowedFinalMonthly.canSubmit, isTrue);
 
@@ -363,9 +360,36 @@ void main() {
         usedLast30Days: 125,
         maxPer30Days: 125,
         pendingCount: 0,
-        maxPending: 5,
       );
       expect(rejectedOverMonthly.canSubmit, isFalse);
+
+      const allowedWithFivePending = QuotaStatus(
+        usedToday: 0,
+        maxPerDay: 4,
+        usedLast30Days: 5,
+        maxPer30Days: 125,
+        pendingCount: 5,
+      );
+      expect(allowedWithFivePending.canSubmit, isTrue);
+
+      const allowedWithSixPending = QuotaStatus(
+        usedToday: 1,
+        maxPerDay: 4,
+        usedLast30Days: 6,
+        maxPer30Days: 125,
+        pendingCount: 6,
+      );
+      expect(allowedWithSixPending.canSubmit, isTrue);
+
+      const allowedWithManyPending = QuotaStatus(
+        usedToday: 2,
+        maxPerDay: 4,
+        usedLast30Days: 10,
+        maxPer30Days: 125,
+        pendingCount: 10,
+        maxPending: 5,
+      );
+      expect(allowedWithManyPending.canSubmit, isTrue);
     });
   });
 

@@ -258,7 +258,6 @@ class SupabaseSubmissionRepo implements SubmissionRepository {
         usedLast30Days: recentRows.length,
         maxPer30Days: 125,
         pendingCount: pendingRows.length,
-        maxPending: 5,
       );
     } catch (e) {
       throw SupabaseErrorMapper.map(e);
